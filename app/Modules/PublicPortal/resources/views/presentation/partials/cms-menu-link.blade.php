@@ -1,0 +1,1 @@
+<a href="{{ $item['url'] }}" @if($item['new_tab']) target="_blank" rel="noopener noreferrer" @endif @if(url()->current()===$item['url']) aria-current="page" @endif>{{ $item['label'] }}@if($item['new_tab']) <span aria-hidden="true">↗</span><span class="sr-only"> (opens in new tab)</span>@endif</a>

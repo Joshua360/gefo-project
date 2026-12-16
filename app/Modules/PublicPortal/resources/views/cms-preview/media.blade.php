@@ -1,0 +1,8 @@
+@extends('gef-demo-auth::layout')
+@section('title', 'Media library')
+@section('content')
+<section class="workspace-heading"><div><p class="eyebrow">F03 / F06 · MEDIA</p><h1>Media library</h1><p class="muted">Browse the illustrations currently bundled with the public portal.</p></div><button class="button primary" disabled>Upload media · F03 planned</button></section>
+<div class="notice">These are conceptual illustrations, not official project photos. Future uploads will be handled by the shared EDMS service.</div>
+<section class="panel" data-filter-panel><div class="panel-head"><div><h2>Media assets</h2><p>{{ count($assets) }} bundled files</p></div><label class="search-field"><span class="sr-only">Filter media</span><input type="search" data-filter placeholder="Search media"></label></div><div class="media-grid">@foreach ($assets as $asset)<article class="media-card" data-filter-row><button type="button" class="media-open" data-media-src="{{ asset('gef-portal-preview/images/'.$asset['file']) }}" data-media-title="{{ $asset['title'] }}" aria-label="Preview {{ $asset['title'] }}"><img src="{{ asset('gef-portal-preview/images/'.$asset['file']) }}" alt="{{ $asset['title'] }}"></button><div><h3>{{ $asset['title'] }}</h3><small>{{ $asset['file'] }} · {{ $asset['type'] }}</small></div></article>@endforeach</div><p class="empty-filter" data-filter-empty hidden>No matching assets.</p></section>
+<dialog id="media-dialog"><div class="dialog-head"><h2 id="media-title">Media preview</h2><button class="button secondary compact" data-close-dialog type="button">Close</button></div><img id="media-image" alt=""></dialog>
+@endsection

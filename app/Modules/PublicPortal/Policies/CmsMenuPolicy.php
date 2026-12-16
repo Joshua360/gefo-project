@@ -1,0 +1,31 @@
+<?php
+namespace App\Modules\PublicPortal\Policies;
+
+use App\Models\User;
+use App\Modules\PublicPortal\Models\Cms\CmsMenu;
+use Illuminate\Support\Facades\Gate;
+
+final class CmsMenuPolicy
+{
+    private function allowed(User $user): bool
+    {
+        if (! app()->environment(['local', 'testing']) || ! $user->exists) {
+            return false;
+        }
+        $current = User::query()->find($user->getKey());
+        return $current !== null && Gate::forUser($current)->allows('gef-demo-cms');
+    }
+
+    public function viewAny(User $user): bool { return $this->allowed($user); }
+    public function view(User $user, CmsMenu $banner): bool { return $this->allowed($user); }
+    public function create(User $user): bool { return $this->allowed($user); }
+    public function update(User $user, CmsMenu $banner): bool { return $this->allowed($user); }
+    public function delete(User $user, CmsMenu $banner): bool { return false; }
+    public function deleteAny(User $user): bool { return false; }
+    public function forceDelete(User $user, CmsMenu $banner): bool { return false; }
+    public function forceDeleteAny(User $user): bool { return false; }
+    public function restore(User $user, CmsMenu $banner): bool { return false; }
+    public function restoreAny(User $user): bool { return false; }
+    public function replicate(User $user, CmsMenu $banner): bool { return false; }
+    public function reorder(User $user): bool { return false; }
+}

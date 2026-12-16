@@ -1,0 +1,43 @@
+/* Shared GEF visual assets. The CMS upload pipeline is intentionally untouched. */
+/* Logo-first hierarchy: preserve the intrinsic image aspect ratio. */
+.gef-brand-image,.wordmark .gef-brand-image{display:block;width:160px;height:auto;max-width:100%;max-height:88px;object-fit:contain;object-position:right center;flex-shrink:0;padding:0;background:#fff;border-radius:5px}
+.site-header .brand{gap:4px;min-width:0}
+.site-header .brand>span:last-child,.wordmark>span:last-child{min-width:0}
+.site-header .brand strong{font-size:1.15rem;line-height:1.2;letter-spacing:-.015em;font-weight:700;overflow-wrap:anywhere}
+.site-header .brand small{font-size:.78rem;line-height:1.35;letter-spacing:0;margin-top:3px}
+.wordmark .gef-brand-image{width:140px;max-height:72px}
+.wordmark strong,.header-inner .wordmark strong{font-size:1rem;line-height:1.25;font-weight:650;letter-spacing:0}
+.wordmark small{font-size:.75rem;line-height:1.35;margin-top:3px}
+.wordmark,.sidebar>.wordmark{gap:4px}
+.sidebar .wordmark .gef-brand-image{width:100px;max-height:65px}
+.sidebar .wordmark strong{font-size:.85rem}
+.sidebar .wordmark small{font-size:.72rem}
+.gef-footer-logo{display:block;width:165px;height:auto;max-width:100%;max-height:94px;object-fit:contain;object-position:left center;background:#fff;border-radius:6px;padding:4px;margin:0 0 4px}
+.site-footer .footer-brand{font-size:1.15rem;line-height:1.3;letter-spacing:0}
+.gef-admin-brand{display:flex;align-items:center;gap:4px;height:100%;max-width:100%;min-width:0}
+.fi-body .fi-logo:has(.gef-admin-brand){height:3.25rem!important;max-width:100%}
+.fi-body .fi-sidebar-header-logo-ctn{min-width:0}
+.fi-body .fi-sidebar-header:has(.gef-admin-brand){padding-inline:12px}
+.gef-admin-brand-image{display:block;width:112px;max-width:100%;height:auto;max-height:52px;object-fit:contain;object-position:right center;background:#fff;border-radius:5px;padding:0;flex-shrink:1;min-width:0}
+.gef-admin-brand-copy{display:flex;flex-direction:column;min-width:max-content;line-height:1.25;letter-spacing:0}
+.gef-admin-brand-copy strong{font-size:.8rem;font-weight:700;white-space:nowrap}
+.gef-admin-brand-copy small{font-size:.72rem;font-weight:500;opacity:.9}
+.gef-photo-focal{min-height:164px;isolation:isolate;overflow:hidden;color:#fff;background:#174634;border-top-width:3px}
+.gef-photo-focal::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#082a22a8 0%,#082a22a6 32%,#082a22ed 100%)}
+.gef-focal-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .25s ease}
+.gef-photo-focal:hover .gef-focal-image{transform:scale(1.045)}
+.gef-photo-focal .focal-index,.gef-photo-focal .focal-name,.gef-photo-focal .focal-arrow{color:#fff}
+.gef-photo-focal:hover{color:#fff}
+.gef-photo-cycle::before{background:linear-gradient(90deg,#063b28 15%,#063b28ed 45%,#063b288c 100%);inset:0;z-index:-1}
+.gef-cycle-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}
+.gef-heading-with-photo{padding-right:0;gap:32px;align-items:stretch}
+.gef-heading-with-photo>div:first-child{align-self:center;flex:1;padding-block:6px}
+.gef-heading-photo{width:32%;min-width:0;max-height:220px;object-fit:cover;align-self:stretch;border-radius:9px 0 0 9px;flex-shrink:0}
+.gef-project-photo{margin:0;position:relative;overflow:hidden;background:#dce9dd;min-height:156px}
+.gef-project-photo img{width:100%;height:100%;min-height:156px;object-fit:cover;position:absolute;inset:0}
+.gef-project-photo figcaption{position:absolute;bottom:8px;left:8px;right:8px;background:#173b2d;color:#fff;border-radius:4px;padding:4px 7px;font-size:.65rem;margin:0}
+@media(max-width:760px){.site-header .brand .gef-brand-image{width:116px;max-height:64px}.site-header .brand strong{font-size:1rem}.site-header .brand small{font-size:.75rem}.header-inner .wordmark .gef-brand-image{width:110px;max-height:64px}.header-inner .wordmark strong{font-size:.9rem}.wordmark small{font-size:.72rem}.gef-photo-focal{min-height:132px}.gef-heading-with-photo{padding:23px 20px;flex-direction:column;gap:14px}.gef-heading-photo{width:100%;height:140px;max-height:140px;border-radius:8px}.gef-project-photo{min-height:175px}.gef-photo-cycle::before{background:#063b28df}}
+@media(prefers-reduced-motion:reduce){.gef-focal-image{transition:none}}
+@media print{.gef-heading-photo,.gef-project-photo,.gef-cycle-image,.gef-focal-image{display:none!important}.gef-photo-focal{color:#111;background:#fff}.gef-photo-focal .focal-index,.gef-photo-focal .focal-name,.gef-photo-focal .focal-arrow{color:#111}.gef-photo-focal::before{display:none}}
+
+@media(max-width:380px){.site-header .brand .gef-brand-image{width:100px}.header-inner .wordmark .gef-brand-image{width:94px}.header-inner .wordmark{gap:4px}.header-inner .wordmark strong{font-size:.85rem}}

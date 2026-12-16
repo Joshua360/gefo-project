@@ -1,7 +1,18 @@
 <?php
 
-use App\Providers\AppServiceProvider;
-
 return [
-    AppServiceProvider::class,
+    App\Modules\PublicPortal\Providers\PublicPortalDemoDataServiceProvider::class,
+    App\Modules\PublicPortal\Providers\PublicPortalServiceProvider::class,
+    App\Providers\AppServiceProvider::class,
+    App\Shared\DemoAuth\Providers\DemoAuthServiceProvider::class,
+    App\Modules\PublicPortal\Providers\PublicPortalPresentationServiceProvider::class,
+    App\Providers\Filament\AdminPanelProvider::class,
+    App\Modules\PublicPortal\Providers\CmsArticleManagementServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsBannerManagementServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsSiteConfigurationServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsPublicationServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsPageManagementServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsAuditServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsMediaLibraryServiceProvider::class,
 ];
+

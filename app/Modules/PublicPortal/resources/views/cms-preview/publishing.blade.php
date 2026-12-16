@@ -1,0 +1,7 @@
+@extends('gef-demo-auth::layout')
+@section('title', 'Publishing queue')
+@section('content')
+<section class="workspace-heading"><div><p class="eyebrow">F04 / F06 · EDITORIAL APPROVAL</p><h1>Publishing queue</h1><p class="muted">Review how editorial submissions will flow through the shared approval service.</p></div><span class="pill neutral">Workflow preview</span></section>
+<div class="notice"><strong>Example submissions only.</strong> Actual approvals, notifications and publication actions require F04. No approval decisions can be recorded here.</div>
+<section class="panel" data-filter-panel><div class="panel-head"><div><h2>Review inbox</h2><p>{{ count($items) }} example submissions</p></div><label class="search-field"><span class="sr-only">Filter submissions</span><input type="search" data-filter placeholder="Search queue"></label></div><div class="table-wrap"><table><thead><tr><th>Submission</th><th>Type</th><th>Submitted by</th><th>State</th><th>Action</th></tr></thead><tbody>@foreach ($items as $item)<tr data-filter-row><td><strong>{{ $item['title'] }}</strong></td><td>{{ $item['type'] }}</td><td>{{ $item['source'] }}</td><td><span class="pill neutral">{{ $item['state'] }}</span></td><td><button class="button secondary compact" disabled>Review · planned</button></td></tr>@endforeach</tbody></table></div><p class="empty-filter" data-filter-empty hidden>No matching submissions.</p></section>
+@endsection

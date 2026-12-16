@@ -1,0 +1,7 @@
+@extends('gef-demo-auth::layout')
+@section('title', 'Homepage banners')
+@section('content')
+<section class="workspace-heading"><div><p class="eyebrow">F06 · HOMEPAGE</p><h1>Homepage banners</h1><p class="muted">Preview the placement of prominent public messages and featured content.</p></div><button class="button primary" disabled>Add banner · planned</button></section>
+<div class="notice">Banner configuration and scheduling will be implemented in the database-backed CMS. No banner changes are saved.</div>
+<div class="split-grid"><section class="panel"><div class="panel-head"><h2>Featured banner example</h2><span class="pill neutral">Sample</span></div><img class="banner-image" src="{{ \App\Shared\BrandAssets::image('photo-home') }}" alt="Illustrative banner image"><div class="editor-fields"><h3>A sustainable future for Kenya</h3><p>Explore environmental projects, investments and public resources.</p><a class="button secondary" href="{{ route('gef.portal.home') }}">Open homepage ↗</a></div></section><section class="panel"><div class="panel-head"><h2>Configuration preview</h2></div><div class="editor-fields"><label class="field">Headline<input value="A sustainable future for Kenya" readonly></label><label class="field">Call-to-action label<input value="Explore projects" readonly></label><label class="field">Target<input value="/portal/projects" readonly></label><label class="field">Display order<input value="1" readonly></label><button class="button primary" disabled>Save banner · planned</button></div></section></div>
+@endsection

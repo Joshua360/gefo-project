@@ -1,0 +1,10 @@
+<?php
+
+return [
+    App\Modules\PublicPortal\Providers\PublicPortalDemoDataServiceProvider::class,
+    App\Modules\PublicPortal\Providers\PublicPortalServiceProvider::class,
+    App\Providers\AppServiceProvider::class,
+    App\Shared\DemoAuth\Providers\DemoAuthServiceProvider::class,
+];
+
+komogapassword

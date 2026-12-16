@@ -1,0 +1,7 @@
+@extends('gef-portal-preview::layout')
+@section('title','Search')
+@section('content')
+@include('gef-portal-preview::partials.heading',['title'=>'Search the portal','subtitle'=>'Discover sample project records, articles, documents and public information pages.'])
+<form class="card search-form" action="{{ route('gef.portal.search') }}" method="get"><label>Search term<input type="search" name="q" value="{{ $q }}" maxlength="120" placeholder="Try Climate or GEF"></label><button class="btn" type="submit">Search ↗</button></form>
+@if($q === '')<div class="empty"><h3>Find what you are looking for</h3><p>Enter a search term to get started, or explore one of these sections.</p><div class="actions"><a class="btn subtle" href="{{ route('gef.portal.projects.index') }}">Projects</a><a class="btn subtle" href="{{ route('gef.portal.documents') }}">Documents</a><a class="btn subtle" href="{{ route('gef.portal.news.index') }}">News &amp; media</a></div></div>@else<div class="section-head"><h2>{{ count($results) }} results for “{{ $q }}”</h2></div><div class="stack search-results">@forelse($results as $result)<article class="card"><span class="pill">{{ $result['type'] }}</span><h3><a href="{{ $result['url'] }}">{{ $result['title'] }} ↗</a></h3><p>{{ $result['description'] }}</p></article>@empty<div class="empty"><h3>No matching records</h3><p>Try a shorter or different search term.</p></div>@endforelse</div>@endif
+@endsection

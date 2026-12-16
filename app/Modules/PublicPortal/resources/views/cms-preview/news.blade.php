@@ -1,0 +1,6 @@
+@extends('gef-demo-auth::layout')
+@section('title', 'News & articles')
+@section('content')
+<section class="workspace-heading"><div><p class="eyebrow">F06 · EDITORIAL</p><h1>News & articles</h1><p class="muted">Editorial register based on the existing public news fixtures.</p></div><button class="button primary" disabled>New article · planned</button></section>
+<section class="panel" data-filter-panel><div class="panel-head"><div><h2>Article register</h2><p>{{ count($articles) }} example articles</p></div><label class="search-field"><span class="sr-only">Filter articles</span><input type="search" data-filter placeholder="Search articles"></label></div><div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>State</th><th>Public preview</th></tr></thead><tbody>@foreach ($articles as $article)<tr data-filter-row><td><strong>{{ $article['title'] }}</strong><small>{{ $article['summary'] }}</small></td><td>{{ $article['category'] }}</td><td><span class="pill neutral">Illustrative</span></td><td><a class="text-link" href="{{ route('gef.portal.news.show', ['slug'=>$article['slug']]) }}">Open article ↗</a></td></tr>@endforeach</tbody></table></div><p class="empty-filter" data-filter-empty hidden>No matching articles.</p></section>
+@endsection
