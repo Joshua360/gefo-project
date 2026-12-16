@@ -1,0 +1,33 @@
+# Never place secrets or local machine state in the container build context.
+.git
+.env
+.env.*
+!.env.example
+!.env.docker.example
+*.zip
+*.sql
+*.sqlite
+*.sqlite3
+*.log
+.phpunit.result.cache
+auth.json
+
+# Rebuilt inside the image.
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+bootstrap/cache/*
+
+# Writable runtime data must live on a persistent volume.
+storage/*
+
+# Local editor, tools and test output.
+.idea
+.vscode
+.cursor
+.codex
+.phpunit.cache
+coverage
+.gitlab

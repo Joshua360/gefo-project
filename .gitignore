@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Docker Compose local credentials
+/.env.docker
+/.env.docker.*
+!/.env.docker.example

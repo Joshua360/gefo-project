@@ -22,8 +22,15 @@ final class CreateDemoUser extends Command
 
         // Refuse to write to any database other than the local GEF development DB.
         $connection = DB::connection();
+        // The Compose service `db` is acceptable ONLY for an explicitly enabled
+        // local Docker development environment; remote DB hosts stay blocked.
+        $allowedHosts = ['127.0.0.1', 'localhost', '::1'];
+        if (config('gef_demo_auth.local_docker', false) === true) {
+            $allowedHosts[] = 'db';
+        }
+
         if ($connection->getDriverName() !== 'pgsql'
-            || ! in_array($connection->getConfig('host'), ['127.0.0.1', 'localhost', '::1'], true)
+            || ! in_array($connection->getConfig('host'), $allowedHosts, true)
             || $connection->selectOne('SELECT current_database() AS name')->name !== 'gef_platform') {
             $this->error('Expected the local PostgreSQL gef_platform database. Check .env.');
             return self::FAILURE;
