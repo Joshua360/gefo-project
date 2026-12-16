@@ -17,6 +17,11 @@ final class CmsArticleRevision extends Model
         return ['created_at' => 'immutable_datetime', 'revision_number' => 'integer'];
     }
 
+    public function mediaAsset(): BelongsTo
+    {
+        return $this->belongsTo(CmsMediaAsset::class, 'media_asset_id');
+    }
+
     public function article(): BelongsTo
     {
         return $this->belongsTo(CmsArticle::class, 'article_id');

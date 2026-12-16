@@ -31,6 +31,7 @@ final class EditCmsArticle extends EditRecord
             'title' => $revision->title,
             'summary' => $revision->summary,
             'category_id' => $revision->category_id,
+            'media_asset_id' => $revision->media_asset_id,
             'body' => CmsBody::forEditor($revision->body, $revision->body_format),
         ];
     }

@@ -36,9 +36,9 @@ final class PublishedPortalContent
     {
         if (isset($this->cache['articles'])) return $this->cache['articles'];
         $articles = Schema::hasTable('cms_articles')
-            ? CmsArticle::query()->published()->with('publishedRevision.category')->orderByDesc('published_at')->orderByDesc('id')->get()->filter(fn ($a)=>$a->publishedRevision !== null)->map(function ($a) {
+            ? CmsArticle::query()->published()->with('publishedRevision.category','publishedRevision.mediaAsset')->orderByDesc('published_at')->orderByDesc('id')->get()->filter(fn ($a)=>$a->publishedRevision !== null)->map(function ($a) {
                 $r=$a->publishedRevision;
-                return ['slug'=>$a->slug,'title'=>$r->title,'summary'=>$r->summary ?? '', 'category'=>$r->category?->name ?? 'News','body'=>$r->body,'body_format'=>$r->body_format,'published_at'=>$a->published_at->format('d M Y'),'fixture'=>false];
+                return ['slug'=>$a->slug,'title'=>$r->title,'summary'=>$r->summary ?? '', 'category'=>$r->category?->name ?? 'News','body'=>$r->body,'body_format'=>$r->body_format,'media_asset_id'=>$r->media_asset_id,'image_alt'=>$r->mediaAsset?->alt_text,'published_at'=>$a->published_at->format('d M Y'),'fixture'=>false];
             })->values()->all() : [];
         return $this->cache['articles'] = $articles ?: array_map(fn ($a)=>$a+['fixture'=>true,'body_format'=>'plain','published_at'=>null],$this->fixtures->articles());
     }

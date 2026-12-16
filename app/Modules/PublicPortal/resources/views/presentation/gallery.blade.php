@@ -13,7 +13,7 @@
     ] as [$title,$key])
         <figure class="card gallery-card">
             <button type="button" class="gallery-open" data-gallery-image="{{ \App\Shared\BrandAssets::image($key) }}" data-gallery-title="{{ $title }}" aria-label="Enlarge {{ $title }} image">
-                <img src="{{ \App\Shared\BrandAssets::image($key) }}" alt="Illustrative image: {{ $title }}" loading="lazy" decoding="async"><span aria-hidden="true">↗</span>
+                <img src="{{ \App\Shared\BrandAssets::image($key) }}" alt="Illustrative image: {{ $title }}" loading="lazy" decoding="async"><span aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
             </button>
             <figcaption><p class="kicker">ILLUSTRATIVE IMAGE</p><h3>{{ $title }}</h3><p>For environmental context, not project evidence.</p></figcaption>
         </figure>

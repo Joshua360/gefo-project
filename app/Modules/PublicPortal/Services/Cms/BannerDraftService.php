@@ -40,7 +40,7 @@ final class BannerDraftService
     {
         $rules = [
             'title'=>['required','string','max:200'], 'summary'=>['nullable','string','max:1000'],
-            'image_key'=>['required',Rule::in(array_keys(CmsBlockContent::IMAGES))], 'image_alt'=>['required','string','max:200'],
+            'image_key'=>['required',Rule::in(array_keys(CmsBlockContent::IMAGES))], 'media_asset_id'=>['nullable','integer','exists:cms_media_assets,id'], 'image_alt'=>['required','string','max:200'],
             'cta_label'=>['nullable','required_with:cta_target','string','max:80'], 'cta_target'=>['nullable','required_with:cta_label',Rule::in(array_keys(CmsBlockContent::TARGETS))],
             'sort_order'=>['required','integer','between:0,9999'], 'enabled'=>['required','boolean'],
         ];

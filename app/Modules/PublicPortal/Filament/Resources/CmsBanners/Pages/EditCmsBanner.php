@@ -23,7 +23,7 @@ final class EditCmsBanner extends EditRecord
         $banner = $this->getRecord();
         $revision = $banner->revisions()->orderByDesc('revision_number')->firstOrFail();
         $this->expectedRevision = $revision->revision_number;
-        return array_merge(['slug'=>$banner->slug], $revision->only(['title','summary','image_key','image_alt','cta_label','cta_target','sort_order','enabled']));
+        return array_merge(['slug'=>$banner->slug], $revision->only(['title','summary','image_key','media_asset_id','image_alt','cta_label','cta_target','sort_order','enabled']));
     }
     protected function handleRecordUpdate(Model $record, array $data): Model
     {

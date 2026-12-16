@@ -1,0 +1,7 @@
+/* Shared presentation typography for the existing local login and member shell. */
+:root{--gef-ui:'Urbanist','Segoe UI',Arial,sans-serif;--gef-display:'Newsreader',Georgia,serif;--gef-font-ui:var(--gef-ui);--gef-font-display:var(--gef-display);--gef-display-weight:500}
+html[data-gef-typeface]{--gef-font-ui:var(--gef-ui);--gef-font-display:var(--gef-display);--gef-display-weight:500}
+body,.page-shell,.guest-shell,.app-shell{font-family:var(--gef-ui)}
+button,input,select,textarea{font-family:var(--gef-ui)}
+:where(.page-shell,.guest-shell) :is(h1,h2,h3),.intro-panel h1,.form-panel h2,.login-grid h1,.login-grid h2{font-family:var(--gef-display);font-weight:500;letter-spacing:-.03em}
+.wordmark strong,.sidebar .side-nav{font-family:var(--gef-ui)}

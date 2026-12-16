@@ -1,0 +1,11 @@
+/* Refreshed GEF typography and open-licensed Font Awesome module icons. */
+.gef-platform{font-family:'Urbanist','Segoe UI',Arial,sans-serif}
+.gef-platform button,.gef-platform input,.gef-platform select,.gef-platform textarea{font-family:inherit}
+.gef-platform :is(h1,h2,.platform-page-title,.platform-hero h1){font-family:'Newsreader',Georgia,serif;font-weight:500;letter-spacing:-.04em}
+.platform-brand-name strong{font-family:'Urbanist','Segoe UI',Arial,sans-serif;font-weight:800}
+.platform-module-link .platform-module-code{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;font-size:1rem;line-height:1}
+.platform-module-link .platform-module-code .fa-solid{font-size:1.06rem;line-height:1}
+.platform-module-link{gap:13px;font-weight:700}
+.platform-menu-button .fa-solid,.s09-jump-trigger .fa-solid,.platform-signout .fa-solid{font-size:.95em;margin-right:5px}
+.platform-primary-nav .platform-module-link.is-active .platform-module-code{background:#d7efdb;color:#075634}
+@media(prefers-reduced-motion:reduce){.gef-platform :is(button,a){transition:none}}

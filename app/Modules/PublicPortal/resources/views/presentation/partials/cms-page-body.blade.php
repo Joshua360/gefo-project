@@ -4,7 +4,8 @@
     @continue(!($data['visible'] ?? false))
     <section class="section card">
         <h2>{{ $data['heading'] }}</h2>
-        @if(isset($data['image_key']) && ($image = \App\Modules\PublicPortal\Services\Cms\CmsBlockContent::imageUrl($data['image_key'])))
+        @php($image = \App\Modules\PublicPortal\Services\Cms\PublishedMedia::url($data['media_asset_id'] ?? null) ?? \App\Modules\PublicPortal\Services\Cms\CmsBlockContent::imageUrl($data['image_key'] ?? ''))
+        @if($image)
             <img src="{{ $image }}" alt="{{ $data['image_alt'] }}" loading="lazy" style="width:100%;max-height:360px;object-fit:cover;border-radius:12px">
         @endif
         @if($block['type'] === 'text')

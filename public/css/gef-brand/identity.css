@@ -41,3 +41,35 @@
 @media print{.gef-heading-photo,.gef-project-photo,.gef-cycle-image,.gef-focal-image{display:none!important}.gef-photo-focal{color:#111;background:#fff}.gef-photo-focal .focal-index,.gef-photo-focal .focal-name,.gef-photo-focal .focal-arrow{color:#111}.gef-photo-focal::before{display:none}}
 
 @media(max-width:380px){.site-header .brand .gef-brand-image{width:100px}.header-inner .wordmark .gef-brand-image{width:94px}.header-inner .wordmark{gap:4px}.header-inner .wordmark strong{font-size:.85rem}}
+
+
+/* Consistent 80% portal width */
+.utility .wrap,
+.site-header .wrap,
+.preview-strip .wrap,
+main.wrap,
+.site-footer .wrap {
+    width: 80%;
+    max-width: none;
+    margin: 0 auto;
+}
+
+/* Public portal logo */
+.site-header .brand .gef-brand-image,
+.site-footer .gef-footer-logo {
+    display: block;
+    width: 80px;
+    height: auto;
+    max-height: none;
+    object-position: left center;
+}
+
+/* Remove horizontal logo offsets */
+.site-header .brand {
+    margin-left: 0;
+    padding-left: 0;
+}
+
+.site-footer .gef-footer-logo {
+    padding: 0;
+}

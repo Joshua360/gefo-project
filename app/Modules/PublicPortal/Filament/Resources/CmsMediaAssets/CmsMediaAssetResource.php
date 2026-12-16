@@ -4,7 +4,6 @@ namespace App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets;
 use App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\Pages\CreateCmsMediaAsset;
 use App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\Pages\ListCmsMediaAssets;
 use App\Modules\PublicPortal\Models\Cms\CmsMediaAsset;
-use App\Modules\PublicPortal\Services\Cms\EditorialMediaLibrary;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
@@ -34,11 +33,15 @@ final class CmsMediaAssetResource extends Resource
             TextInput::make('alt_text')->label('Alternative text')->required()->maxLength(300),
             TextInput::make('credit')->label('Photographer / credit')->maxLength(300)->columnSpanFull(),
             FileUpload::make('image')->label('Image file')->required()
-                ->disk(EditorialMediaLibrary::DISK)->visibility('private')->preventFilePathTampering()
-                ->acceptedFileTypes(['image/jpeg','image/png','image/webp'])
-                ->mimeTypeMap(['webp' => 'image/webp'])
+                // This field receives a Livewire TEMPORARY file only. The service alone
+                // writes the re-encoded image to the permanent private media disk.
+                // Do not set ->disk(EditorialMediaLibrary::DISK) on this field.
+                ->image()
+                ->visibility('private')->preventFilePathTampering()
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                ->mimeTypeMap(['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'])
                 ->maxSize(8192)->storeFiles(false)->columnSpanFull()
-                ->helperText('JPEG, PNG or WebP. Up to 8 MiB and 12 megapixels. Private until publication is connected.'),
+                ->helperText('JPEG, PNG or WebP, up to 8 MiB and 12 megapixels. Uploads are validated and saved privately when you create the record.'),
         ])->columns(2);
     }
 

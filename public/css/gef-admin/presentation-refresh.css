@@ -1,0 +1,6 @@
+/* Typography only: do not touch Filament behavior or its built-in SVG UI icons. */
+.fi-body,.gef-history{font-family:'Urbanist','Segoe UI',Arial,sans-serif}
+.fi-body :is(button,input,textarea,select),.gef-history :is(button,input,textarea,select){font-family:inherit}
+.fi-body :is(.fi-header-heading,.gef-welcome h2,.gef-section-head h2){font-family:'Newsreader',Georgia,serif;letter-spacing:-.028em;font-weight:550}
+.fi-body .fi-sidebar-item-label,.fi-body .fi-sidebar-group-label{font-family:'Urbanist','Segoe UI',Arial,sans-serif}
+.gef-history h1{font-family:'Newsreader',Georgia,serif;font-weight:500}

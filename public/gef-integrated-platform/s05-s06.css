@@ -1,0 +1,48 @@
+/* S05/S06: scoped presentation-only enhancements. Does not change shared F06 CSS. */
+.gef-experience .exp-sx-stage-legend{display:flex;justify-content:space-between;gap:20px;align-items:center;border:1px solid #e5e8df;background:#f6f8f4;border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.gef-experience .exp-sx-stage-legend strong{display:block;font-size:14px;color:#254436}
+.gef-experience .exp-sx-stage-legend p{margin:3px 0 0;color:#64756d;font-size:12px;max-width:650px}
+.gef-experience .exp-sx-stage-legend>span{white-space:nowrap;font-size:10px;letter-spacing:.12em;font-weight:800;color:#88611c}
+.gef-experience .exp-sx-board{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:13px;overflow-x:auto;padding-bottom:6px}
+.gef-experience .exp-sx-lane{min-width:0;border:1px solid #e2e7e0;border-radius:14px;background:#f7f9f6;padding:12px}
+.gef-experience .exp-sx-lane-head{display:flex;gap:9px;align-items:flex-start;padding:4px 1px 16px;border-bottom:1px solid #e5e9e1;margin-bottom:12px}
+.gef-experience .exp-sx-stage-dot{background:var(--exp-accent,#ae6e27);width:8px;height:8px;flex-shrink:0;border-radius:50%;margin-top:7px}
+.gef-experience .exp-sx-lane-head>div{flex:1;min-width:0}
+.gef-experience .exp-sx-lane-head h3{font-size:13px;line-height:1.25;margin:0;color:#234635}
+.gef-experience .exp-sx-lane-head p{margin:3px 0 0;color:#748079;font-size:11px}
+.gef-experience .exp-sx-count{padding:1px 8px;background:#e9eee8;color:#335b47;border-radius:50px;font-size:11px;font-weight:800}
+.gef-experience .exp-sx-ticket{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:#213f32;border:1px solid #e3e8e3;background:#fff;border-radius:11px;padding:14px 12px;margin:0 0 10px;box-shadow:0 2px 6px rgba(25,65,46,.04);transition:transform .15s ease,border-color .15s ease}
+.gef-experience .exp-sx-ticket:hover,.gef-experience .exp-sx-ticket:focus-visible{transform:translateY(-2px);border-color:#70a98b;outline-offset:2px}
+.gef-experience .exp-sx-ticket small{display:flex;justify-content:space-between;color:#888e83;font-weight:800;font-size:10px;letter-spacing:.045em}
+.gef-experience .exp-sx-ticket strong{font-size:13px;line-height:1.4}
+.gef-experience .exp-sx-ticket>span{color:#6a756d;font-size:11px}
+.gef-experience .exp-sx-ticket footer{border-top:1px solid #e6ebe6;padding-top:8px;margin-top:5px;font-size:10px;color:#4d6857}
+.gef-experience .exp-sx-disclaimer{font-size:11px;color:#758078;margin:12px 0 0}
+.gef-experience .exp-sx-ai{border-radius:15px;overflow:hidden;border:1px solid #e0e5e2;background:#fff}
+.gef-experience .exp-sx-ai-banner{display:flex;align-items:center;gap:13px;padding:19px 21px;background:linear-gradient(110deg,#272c58,#465a8b);color:#fff}
+.gef-experience .exp-sx-ai-symbol{width:43px;height:43px;border:1px solid #a6afd4;border-radius:12px;display:grid;place-items:center;font-size:25px;flex:none}
+.gef-experience .exp-sx-ai-banner>div{flex:1}
+.gef-experience .exp-sx-ai-banner strong{font-size:16px;color:#fff}
+.gef-experience .exp-sx-ai-banner p{margin:3px 0 0;font-size:12px;color:#e0e5f5}
+.gef-experience .exp-sx-ai-label{font-size:10px;color:#f4ead9;letter-spacing:.1em;font-weight:800;white-space:nowrap}
+.gef-experience .exp-sx-ai-layout{display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,1.8fr);min-height:340px}
+.gef-experience .exp-sx-ai-questions{background:#f7f8fb;padding:20px 17px;border-right:1px solid #e7e9ef}
+.gef-experience .exp-sx-ai-questions h3{font-size:12px;margin:0 0 12px;color:#586078;letter-spacing:.04em}
+.gef-experience .exp-sx-question{width:100%;display:flex;align-items:flex-start;gap:10px;text-align:left;line-height:1.4;padding:12px;border-radius:10px;background:transparent;border:1px solid transparent;color:#3b435c;cursor:pointer;font:inherit;font-size:12px;font-weight:600;line-height:1.5;margin:0 0 7px;transition:background .12s ease}
+.gef-experience .exp-sx-question span{color:#6878a7;font-weight:800}
+.gef-experience .exp-sx-question[aria-selected="true"]{color:#273b81;background:#fff;border-color:#cbd3ee;box-shadow:0 2px 10px rgba(47,65,102,.07)}
+.gef-experience .exp-sx-question:hover,.gef-experience .exp-sx-question:focus-visible{outline-offset:2px;border-color:#8999c8}
+.gef-experience .exp-sx-ai-answers{min-width:0;padding:23px 25px}
+.gef-experience .exp-sx-ai-answer[hidden]{display:none!important}
+.gef-experience .exp-sx-ai-eyebrow{display:block;font-size:10px;letter-spacing:.1em;color:#5866a6;font-weight:900}
+.gef-experience .exp-sx-ai-answer h3{font-size:20px;line-height:1.25;color:#272f53;margin:10px 0 12px}
+.gef-experience .exp-sx-ai-answer>p{font-size:13px;line-height:1.75;color:#4b5864}
+.gef-experience .exp-sx-evidence{margin-top:23px;padding:15px;border-radius:11px;background:#f5f7fb;border:1px solid #e3e8f3}
+.gef-experience .exp-sx-evidence>strong{font-size:12px;color:#353f64}
+.gef-experience .exp-sx-evidence>div{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}
+.gef-experience .exp-sx-evidence a{text-decoration:none;border:1px solid #d3dff0;background:#fff;color:#304b89;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:700}
+.gef-experience .exp-sx-evidence a:hover{border-color:#8097c7}
+.gef-experience .exp-sx-ai-answer .exp-sx-answer-note{color:#78808c;font-size:11px;margin-top:14px}
+.gef-experience .exp-sx-ai-footer{background:#f6f7fb;padding:15px 21px;border-top:1px solid #e1e5f0;color:#626b82;font-size:11px;line-height:1.7}
+@media(max-width:1150px){.gef-experience .exp-sx-board{grid-template-columns:repeat(2,minmax(200px,1fr))}}
+@media(max-width:680px){.gef-experience .exp-sx-board{grid-template-columns:1fr}.gef-experience .exp-sx-ai-layout{grid-template-columns:1fr}.gef-experience .exp-sx-ai-questions{border-right:0;border-bottom:1px solid #e7e9ef}.gef-experience .exp-sx-ai-answers{padding:20px 15px}.gef-experience .exp-sx-stage-legend,.gef-experience .exp-sx-ai-banner{align-items:flex-start;flex-direction:column}}

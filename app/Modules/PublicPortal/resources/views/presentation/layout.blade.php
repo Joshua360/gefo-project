@@ -10,6 +10,14 @@
     <script src="{{ asset('gef-portal-preview/portal.js') }}?v=3ab" defer></script>
     <link rel="icon" href="{{ \App\Shared\BrandAssets::favicon() }}">
     <link rel="stylesheet" href="{{ asset('css/gef-brand/identity.css') }}?v=3">
+    <script src="{{ asset('js/gef-brand/typeface-preview.js') }}?v=2"></script>
+    <link rel="stylesheet" href="{{ asset('css/gef-brand/design-system-v2.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/gef-brand/design-polish-v3.css') }}?v=3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Urbanist:wght@400;500;600;700;800&amp;display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('gef-portal-preview/presentation-refresh.css') }}?v=2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -17,16 +25,16 @@
 <header class="site-header">
     <div class="wrap masthead">
         <a class="brand" href="{{ route('gef.portal.home') }}">@if($gefLogo = \App\Shared\BrandAssets::logo())<img class="gef-brand-image" src="{{ $gefLogo }}" alt="GEF" decoding="async">@else<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>@endif<span><strong>@if(!empty($siteSettings['site_name'])){{ $siteSettings['site_name'] }}@else GEF <b>Kenya</b>@endif</strong><small>{{ $siteSettings['tagline'] ?? 'Projects National Portal' }}</small></span></a>
-        <form class="header-search" method="get" action="{{ route('gef.portal.search') }}"><label class="sr-only" for="header-search">Search the portal</label><input id="header-search" name="q" type="search" placeholder="Search projects, reports and news" maxlength="120"><button class="btn subtle" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>
+        <form class="header-search" method="get" action="{{ route('gef.portal.search') }}"><label class="sr-only" for="header-search">Search the portal</label><input id="header-search" name="q" type="search" placeholder="Search projects, reports and news" maxlength="120"><button class="btn subtle" type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>
         <div class="account">
             @auth('web')
-                @if (\Illuminate\Support\Facades\Route::has('gef.members.dashboard'))<a class="btn" href="{{ route('gef.members.dashboard') }}">My workspace <span aria-hidden="true">↗</span></a>@endif
+                @if (\Illuminate\Support\Facades\Route::has('gef.platform.home'))<a class="btn" href="{{ route('gef.platform.home') }}">Platform workspace <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>@endif
                 @if (\Illuminate\Support\Facades\Route::has('logout'))<form method="post" action="{{ route('logout') }}">@csrf<button class="btn subtle" type="submit">Sign out</button></form>@endif
             @else
-                @if (\Illuminate\Support\Facades\Route::has('login'))<a class="btn" href="{{ route('login') }}">Members login <span aria-hidden="true">↗</span></a>@endif
+                @if (\Illuminate\Support\Facades\Route::has('login'))<a class="btn" href="{{ route('login') }}">Members login <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i></a>@endif
             @endauth
         </div>
-        <button type="button" class="nav-toggle" aria-controls="primary-nav" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button>
+        <button type="button" class="nav-toggle" aria-controls="primary-nav" aria-expanded="false" hidden><i class="fa-solid fa-bars" aria-hidden="true"></i> Menu</button>
     </div>
     <div class="nav-band"><nav id="primary-nav" class="wrap nav" aria-label="Primary navigation">
         @if(isset($headerMenu))

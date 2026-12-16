@@ -1,0 +1,128 @@
+/* GEF Design Studio v2 - opt-in, additive visual exploration.
+   Loaded after the existing GEF CSS. Remove the link to roll back.
+   Font families are fetched from Google Fonts for DESIGN PREVIEW ONLY.
+   Local system fallbacks remain functional when offline. */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@400;500;600;700;800&display=swap');
+:root {
+  --gef-font-display: 'Fraunces', Georgia, serif;
+  --gef-font-ui: 'Manrope', 'Segoe UI', Arial, sans-serif;
+  --gef-display-weight: 500;
+  --gef-display-track: -.045em;
+  --gef-green-strong: #075b3c;
+  --gef-ink-strong: #132c25;
+  --gef-warm-bg: #f5f7f1;
+  --gef-warm-line: #dbe5db;
+  --gef-soft-shadow: 0 16px 38px rgba(24,52,37,.065);
+  --heading: var(--gef-font-display);
+  --body: var(--gef-font-ui);
+}
+html[data-gef-typeface='bricolage'] {
+  --gef-font-display: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+  --gef-font-ui: 'DM Sans', 'Segoe UI', sans-serif;
+  --gef-display-weight: 700;
+  --gef-display-track: -.055em;
+}
+html[data-gef-typeface='syne'] {
+  --gef-font-display: 'Syne', 'Arial Black', sans-serif;
+  --gef-font-ui: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --gef-display-weight: 700;
+  --gef-display-track: -.055em;
+}
+html[data-gef-typeface='classic'] {
+  --gef-font-display: Georgia, 'Times New Roman', serif;
+  --gef-font-ui: 'Segoe UI', Arial, sans-serif;
+  --gef-display-weight: 500;
+  --gef-display-track: -.035em;
+}
+html {font-family:var(--gef-font-ui); text-size-adjust:100%;}
+body {font-family:var(--gef-font-ui); -webkit-font-smoothing:antialiased;}
+:where(button,input,select,textarea) {font-family:var(--gef-font-ui);}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible {outline:3px solid #0070b9; outline-offset:3px;}
+/* 01 - Public portal: environmental editorial identity */
+:root {--surface:var(--gef-warm-bg); --ink:var(--gef-ink-strong); --line:var(--gef-warm-line);}
+.utility {background:#063d30;letter-spacing:.075em;}
+.masthead {padding-block:20px;}
+.site-header .brand strong {font-family:var(--gef-font-ui);letter-spacing:-.035em;font-weight:800;}
+.site-header .brand small {font-family:var(--gef-font-ui);letter-spacing:.012em;}
+.nav-band {background:#fff;}
+.nav a {font-family:var(--gef-font-ui);letter-spacing:-.01em;font-size:.87rem;}
+.nav a[aria-current] {background:#f0f7f1;border-bottom-color:#d2ab48;}
+.main {padding-top:28px;}
+.main .hero {border-radius:20px;background:#0a4e37;box-shadow:0 24px 56px rgba(11,49,30,.13);}
+.main .hero-copy {padding:clamp(28px,4vw,58px);}
+.main .hero h1 {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);font-size:clamp(3.15rem,5.1vw,5.35rem);line-height:1.02;max-width:660px;text-wrap:balance;}
+.main .hero h1 em {font-family:inherit;font-style:italic;font-weight:inherit;letter-spacing:inherit;color:#eadc9b;}
+.main .hero-copy > p:not(.kicker) {font-family:var(--gef-font-ui);font-size:1.02rem;line-height:1.75;}
+.main .hero-art::after {background:linear-gradient(90deg,rgba(6,59,39,.26),transparent 44%);}
+.main .hero-note {font-size:.73rem;letter-spacing:.04em;}
+.main .kicker,.main .eyebrow,.preview-strip strong,.utility {font-family:var(--gef-font-ui);font-weight:800;}
+.main .section-head h2,.main .stats-intro h2,.main .page-heading h1,.main .project-heading h1,.main .article-hero h1,.main .article-heading h1,.main .cycle-banner h2,.main .resource-band h2 {
+  font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);line-height:1.12;text-wrap:balance;
+}
+.main .section-head h2 {font-size:clamp(2rem,3.1vw,3.05rem);}
+.main .page-heading h1,.main .project-heading h1 {font-size:clamp(2.4rem,4.2vw,4.15rem);}
+.main .card h2,.main .card h3,.main .project-body h3,.main .article-body h3,.main .cycle-card h3,.main .feature h3 {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:-.03em;line-height:1.26;}
+.main .stats-section {background:#fffefb;border-color:#dce5d9;box-shadow:var(--gef-soft-shadow);border-top:3px solid #b8a458;}
+.main .stat strong {font-family:var(--gef-font-ui);font-weight:800;letter-spacing:-.065em;font-feature-settings:'tnum';}
+.main .stat > span {font-weight:750;letter-spacing:-.015em;}
+.main .card {border-color:var(--gef-warm-line);box-shadow:0 8px 22px rgba(16,48,29,.035);border-radius:14px;}
+.main .project-card,.main .article-card,.main .focal-card {transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;}
+@media(hover:hover){.main .project-card:hover,.main .article-card:hover {transform:translateY(-3px);box-shadow:var(--gef-soft-shadow);border-color:#bdd1c2;}}
+.main .btn,.nav a,.account .btn {font-family:var(--gef-font-ui);font-weight:750;letter-spacing:-.01em;}
+.main .btn {border-radius:9px;}
+.main .focal-index,.main .image-cycle,.main .pill {font-family:var(--gef-font-ui);font-variant-numeric:tabular-nums;}
+.site-footer .footer-brand {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:-.028em;}
+.site-footer h2 {font-family:var(--gef-font-ui);font-weight:800;letter-spacing:-.016em;}
+/* 02 - Members, login and presentation workspace */
+body .page-shell,body .guest-shell {font-family:var(--gef-font-ui);}
+body .page-shell h1,body .page-shell h2,body .guest-shell h1,body .guest-shell h2,
+body .intro-panel h1,body .form-panel h2,body .login-grid h1,body .login-grid h2 {
+  font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);line-height:1.14;text-wrap:balance;
+}
+body .intro-panel h1 {font-size:clamp(2.55rem,4.4vw,4.25rem);}
+body .form-panel h2 {font-size:clamp(1.75rem,2.4vw,2.5rem);}
+body .sidebar .wordmark strong,body .site-header .wordmark strong {font-family:var(--gef-font-ui);font-weight:800;}
+body .sidebar {background:#fcfdfa;}
+body .app-main {background:#f5f7f2;}
+body .topbar {background:#fffefa;}
+body .nav-label,body .eyebrow,body .workspace-tag {font-family:var(--gef-font-ui);font-weight:800;letter-spacing:.09em;}
+body .module-card,body .metric,body .feature-card,body .draft-card,body .media-card,body .card-grid > *,body .detail-panel {border-radius:14px;}
+body .metric strong,body .metric-word,body .bar-chart strong {font-family:var(--gef-font-ui);font-weight:800;font-feature-settings:'tnum';}
+body .button {font-family:var(--gef-font-ui);font-weight:750;border-radius:9px;}
+body .login-grid {box-shadow:0 24px 65px rgba(25,52,33,.085);border-radius:18px;overflow:hidden;}
+/* 03 - Shared Filament CMS: keep all forms and Livewire actions intact */
+.fi-body,.fi-body :is(button,input,select,textarea) {font-family:var(--gef-font-ui) !important;}
+.fi-body .fi-header-heading {font-family:var(--gef-font-display)!important;font-weight:var(--gef-display-weight)!important;letter-spacing:var(--gef-display-track)!important;font-size:clamp(1.8rem,2.6vw,2.7rem);line-height:1.12;}
+.fi-body .fi-header-subheading {font-family:var(--gef-font-ui);line-height:1.65;}
+.fi-body .fi-logo,.fi-body .gef-admin-brand-copy {font-family:var(--gef-font-ui);}
+.fi-body .fi-sidebar-group-label {letter-spacing:.115em;font-weight:800;}
+.fi-body .fi-sidebar-item-label {font-family:var(--gef-font-ui);font-size:.84rem;letter-spacing:-.008em;}
+.fi-body .fi-page-header-main-ctn {padding-block:1.6rem 2.05rem;}
+.fi-body .fi-btn {border-radius:.65rem;font-weight:750;}
+.fi-body .fi-ta-ctn,.fi-body .fi-section,.fi-body .fi-modal-window {border-radius:1rem;}
+.fi-body .fi-ta-header-cell-label {font-family:var(--gef-font-ui);font-size:.72rem;letter-spacing:.035em;}
+.fi-body .fi-fo-field-wrp-label {font-family:var(--gef-font-ui);font-weight:750;}
+.fi-body .fi-input-wrp {border-radius:.65rem;}
+.fi-body .gef-welcome {background:linear-gradient(112deg,rgba(4,55,40,.94),rgba(11,83,49,.9)),radial-gradient(ellipse at 80% 20%,#396e51,transparent 58%);border-radius:18px;}
+.fi-body .gef-welcome h2 {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);font-size:clamp(2rem,3.3vw,3.05rem);line-height:1.08;}
+.fi-body .gef-section-head h2 {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);font-size:clamp(1.25rem,1.8vw,1.65rem);letter-spacing:-.035em;line-height:1.14;}
+.fi-body .gef-metric {border-radius:14px;box-shadow:var(--gef-soft-shadow);}
+.fi-body .gef-metric > strong {font-family:var(--gef-font-ui);font-weight:800;font-size:2.3rem;}
+.fi-body .gef-panel {border-radius:15px;}
+.fi-body .gef-tool {border-radius:11px;}
+.fi-body .gef-welcome-aside strong {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);}
+/* 04 - Private editorial history screens */
+body.gef-history {font-family:var(--gef-font-ui);background:#f5f7f2;}
+body.gef-history h1 {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);font-size:clamp(2rem,3vw,3.2rem);}
+body.gef-history h2,body.gef-history h3 {font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:-.035em;}
+body.gef-history :is(button,input,select,textarea) {font-family:var(--gef-font-ui);}
+body.gef-history .layout > article,body.gef-history .layout > aside {border-radius:15px;box-shadow:var(--gef-soft-shadow);}
+@media (max-width:760px) {
+ .main .hero h1 {font-size:clamp(2.65rem,9vw,4rem);}
+ .main .section-head h2 {font-size:clamp(1.85rem,7vw,2.7rem);}
+ .main .page-heading h1 {font-size:clamp(2rem,8vw,3.35rem);}
+ body .intro-panel h1 {font-size:clamp(2.15rem,8vw,3.3rem);}
+ .fi-body .fi-header-heading {font-size:clamp(1.6rem,6vw,2.35rem);}
+}
+@media(prefers-reduced-motion:reduce){.main .project-card,.main .article-card,.main .focal-card{transition:none;}}
+@media print {body{font-family:Georgia,serif}.fi-body .fi-header-heading{color:#000}.main .hero{box-shadow:none}}

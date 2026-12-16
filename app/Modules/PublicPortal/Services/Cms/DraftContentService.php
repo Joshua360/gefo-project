@@ -162,7 +162,9 @@ final class DraftContentService
         ];
         if ($article) {
             $input['category_id'] = $content['category_id'] ?? null;
+            $input['media_asset_id'] = $content['media_asset_id'] ?? null;
             $rules['category_id'] = ['nullable', 'integer', 'exists:cms_categories,id'];
+            $rules['media_asset_id'] = ['nullable', 'integer', 'exists:cms_media_assets,id'];
         }
         $data = Validator::make($input, $rules)->validate();
         if ($data['body_format'] === 'html') {

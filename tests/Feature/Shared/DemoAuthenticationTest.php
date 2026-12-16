@@ -50,7 +50,7 @@ final class DemoAuthenticationTest extends TestCase
     {
         $user = $this->account();
         $this->post('/login', ['email' => $user->email, 'password' => 'Local-test-password!'])
-            ->assertRedirect(route('gef.members.dashboard'));
+            ->assertRedirect(route('gef.platform.home'));
         $this->assertAuthenticatedAs($user, 'web');
         $this->get('/members')->assertOk()->assertSee($user->name);
     }

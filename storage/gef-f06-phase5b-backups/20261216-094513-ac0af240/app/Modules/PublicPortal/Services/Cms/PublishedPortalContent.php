@@ -1,0 +1,72 @@
+<?php
+namespace App\Modules\PublicPortal\Services\Cms;
+
+use App\Modules\PublicPortal\Models\Cms\{CmsPage,CmsArticle,CmsBanner,CmsMenu,CmsSetting};
+use App\Modules\PublicPortal\Services\PresentationContent;
+use Illuminate\Support\Facades\Schema;
+
+/** Public read boundary. Never consult latestRevision or draft fields. */
+final class PublishedPortalContent
+{
+    private array $cache = [];
+
+    public function __construct(private PresentationContent $fixtures) {}
+
+    public function pages(): array
+    {
+        return $this->cache['pages'] ??= Schema::hasTable('cms_pages')
+            ? CmsPage::query()->published()->with('publishedRevision')->get()->filter(fn ($p)=>$p->publishedRevision !== null)->mapWithKeys(fn ($p)=>[$p->slug=>$p->publishedRevision])->all()
+            : [];
+    }
+
+    public function page(string $slug): mixed
+    {
+        if (isset($this->cache['pages'])) return $this->cache['pages'][$slug] ?? null;
+        if (!Schema::hasTable('cms_pages')) return null;
+        return CmsPage::query()->published()->where('slug',$slug)->with('publishedRevision')->first()?->publishedRevision;
+    }
+
+    public function pageUrl(string $slug): string
+    {
+        return in_array($slug,['home','about','contact','help'],true)
+            ? route('gef.portal.'.$slug) : route('gef.portal.pages.show',['slug'=>$slug]);
+    }
+
+    public function articles(): array
+    {
+        if (isset($this->cache['articles'])) return $this->cache['articles'];
+        $articles = Schema::hasTable('cms_articles')
+            ? CmsArticle::query()->published()->with('publishedRevision.category')->orderByDesc('published_at')->orderByDesc('id')->get()->filter(fn ($a)=>$a->publishedRevision !== null)->map(function ($a) {
+                $r=$a->publishedRevision;
+                return ['slug'=>$a->slug,'title'=>$r->title,'summary'=>$r->summary ?? '', 'category'=>$r->category?->name ?? 'News','body'=>$r->body,'body_format'=>$r->body_format,'published_at'=>$a->published_at->format('d M Y'),'fixture'=>false];
+            })->values()->all() : [];
+        return $this->cache['articles'] = $articles ?: array_map(fn ($a)=>$a+['fixture'=>true,'body_format'=>'plain','published_at'=>null],$this->fixtures->articles());
+    }
+
+    public function banners(): array
+    {
+        if (!Schema::hasTable('cms_banners')) return [];
+        return CmsBanner::query()->published()->with('publishedRevision')->get()->filter(fn ($b)=>$b->publishedRevision?->enabled && CmsBlockContent::imageUrl($b->publishedRevision->image_key)!==null)->sortBy([['publishedRevision.sort_order','asc'],['id','asc']])->map(fn ($b)=>$b->publishedRevision)->values()->all();
+    }
+
+    public function menu(string $location): ?array
+    {
+        if (array_key_exists('menu_'.$location,$this->cache)) return $this->cache['menu_'.$location];
+        $menu = Schema::hasTable('cms_menus') ? CmsMenu::query()->published()->where('location',$location)->with('publishedRevision')->first() : null;
+        if (!$menu?->publishedRevision) return $this->cache['menu_'.$location]=null;
+        $links=[];
+        foreach ($menu->publishedRevision->content['items'] ?? [] as $item) {
+            if (!($item['enabled'] ?? false)) continue;
+            $url=CmsSiteConfiguration::targetUrl($item['target'],$item['external_url'] ?? null);
+            if ($url!==null) $links[]=['label'=>$item['label'],'url'=>$url,'new_tab'=>(bool)($item['new_tab'] ?? false)];
+        }
+        return $this->cache['menu_'.$location]=$links;
+    }
+
+    public function settings(): array
+    {
+        if (isset($this->cache['settings'])) return $this->cache['settings'];
+        $setting=Schema::hasTable('cms_settings') ? CmsSetting::query()->published()->where('key','site')->with('publishedRevision')->first() : null;
+        return $this->cache['settings']=$setting?->publishedRevision?->content ?? [];
+    }
+}

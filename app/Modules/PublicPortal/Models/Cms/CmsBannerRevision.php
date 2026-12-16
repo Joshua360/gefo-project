@@ -17,6 +17,11 @@ final class CmsBannerRevision extends Model
         return ['created_at' => 'immutable_datetime', 'revision_number' => 'integer', 'enabled' => 'boolean', 'sort_order' => 'integer'];
     }
 
+    public function mediaAsset(): BelongsTo
+    {
+        return $this->belongsTo(CmsMediaAsset::class, 'media_asset_id');
+    }
+
     public function banner(): BelongsTo
     {
         return $this->belongsTo(CmsBanner::class, 'banner_id');

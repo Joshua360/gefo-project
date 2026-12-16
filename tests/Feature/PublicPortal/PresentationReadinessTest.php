@@ -34,7 +34,7 @@ final class PresentationReadinessTest extends TestCase
         $admin = new User;
         $admin->forceFill(['id'=>9001, 'name'=>'Demo Administrator', 'email'=>'admin@example.test']);
         $this->actingAs($admin, 'web');
-        $this->get('/portal')->assertOk()->assertSee(route('gef.members.dashboard'), false);
+        $this->get('/portal')->assertOk()->assertSee(route('gef.platform.home'), false);
         $this->get('/members')->assertOk()->assertSee('Demo Administrator')->assertSee(route('gef.cms.preview'), false);
         $this->get('/cms-preview')->assertOk()->assertSee('CMS workspace')->assertSee(route('gef.cms.section', ['section'=>'pages']), false);
         $this->get('/cms-preview/pages/home/edit')->assertOk()->assertSee('Unsaved preview only');

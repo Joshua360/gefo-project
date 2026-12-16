@@ -34,7 +34,7 @@ final class SessionController
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('gef.members.dashboard'));
+        return redirect()->route('gef.platform.home');
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -14,5 +14,7 @@ return [
     App\Modules\PublicPortal\Providers\CmsPageManagementServiceProvider::class,
     App\Modules\PublicPortal\Providers\CmsAuditServiceProvider::class,
     App\Modules\PublicPortal\Providers\CmsMediaLibraryServiceProvider::class,
+    App\Modules\PublicPortal\Providers\CmsPublishedMediaServiceProvider::class,
+    App\Modules\IntegratedPlatform\Providers\IntegratedPlatformServiceProvider::class,
 ];
 

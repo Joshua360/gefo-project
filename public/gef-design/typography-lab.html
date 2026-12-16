@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-gef-typeface="editorial">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>GEF · Design studio | Type explorations</title>
+  <script src="/js/gef-brand/typeface-preview.js"></script>
+  <link rel="stylesheet" href="/css/gef-brand/design-system-v2.css">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f7f2;color:#152d22;font-family:var(--gef-font-ui)}
+    a{color:inherit}button{cursor:pointer;font-family:inherit}button:focus-visible,a:focus-visible{outline:3px solid #0070b9;outline-offset:3px}
+    .lab-header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px max(5vw,20px);background:#073d2d;color:#fff}
+    .lab-brand{font-size:.74rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.lab-header a{font-size:.8rem;text-decoration:none;opacity:.9}
+    .lab-main{width:calc(100% - 40px);max-width:1250px;margin:0 auto;padding:32px 0 90px}
+    .lab-intro{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:end;margin-bottom:30px}
+    .lab-intro h1{font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);font-size:clamp(2.9rem,5vw,5.6rem);line-height:1.05;margin:10px 0;text-wrap:balance}
+    .lab-intro p{max-width:58ch;font-size:.95rem;line-height:1.7;color:#546359}
+    .lab-kicker{font-size:.72rem;font-weight:800;letter-spacing:.11em;color:#147648;text-transform:uppercase}
+    .lab-intro-note{background:#e5ede1;border:1px solid #cfdfcf;border-radius:15px;padding:19px;line-height:1.6;font-size:.85rem}
+    .lab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:38px}
+    .lab-choice{appearance:none;text-align:left;background:white;border:1px solid #d6e0d5;border-radius:15px;padding:19px;display:flex;flex-direction:column;gap:8px;min-height:168px}
+    .lab-choice:hover{border-color:#8ab49c}.lab-choice[aria-pressed="true"]{border:2px solid #075b3c;background:#f2f9f0;box-shadow:0 8px 22px #003a1914}
+    .lab-choice>strong{font-size:.85rem;font-weight:800}.lab-choice>em{font-size:1.7rem;font-style:normal;line-height:1.05;letter-spacing:-.04em}.lab-choice>small{color:#52685b;font-size:.78rem;line-height:1.4}
+    .font-editorial{font-family:'Fraunces',Georgia,serif!important}.font-bricolage{font-family:'Bricolage Grotesque','Trebuchet MS',sans-serif!important}.font-syne{font-family:'Syne','Arial Black',sans-serif!important}
+    .lab-preview{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px #12392713;border:1px solid #dce5de}
+    .sitebar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 26px;border-bottom:1px solid #e4e9e3}.sitebar strong{font-weight:800;font-size:1.2rem}.sitebar nav{display:flex;gap:21px;font-size:.78rem;font-weight:700}.pill{border:1px solid #c9ddd0;background:#eef6ef;border-radius:9px;padding:8px 12px;font-size:.72rem;font-weight:750}
+    .hero{display:grid;grid-template-columns:1fr .92fr;min-height:390px;background:#064b33;color:white}
+    .hero-copy{padding:clamp(28px,4vw,55px);align-self:center}.hero-copy .lab-kicker{color:#c8e3c3}.hero-copy h2{font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);font-size:clamp(3rem,4.4vw,5.1rem);line-height:1.04;max-width:550px;margin:18px 0}
+    .hero-copy h2 em{color:#ead9a1;font-style:italic}.hero-copy p{font-size:.95rem;line-height:1.7;color:#e4efe4;max-width:44ch}
+    .hero img{width:100%;height:100%;object-fit:cover;min-height:380px}
+    .buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}.buttons a{font-size:.79rem;font-weight:750;text-decoration:none;background:#f2bf5a;border-radius:8px;padding:12px 16px;color:#1d3528}.buttons a.secondary{background:transparent;border:1px solid #b4ceb5;color:#fff}
+    .content{padding:34px}.content h3{font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:var(--gef-display-track);font-size:2.15rem;margin:2px 0 17px}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #dbe5de;border-bottom:1px solid #dbe5de;padding:18px 0;margin-bottom:28px}
+    .metric{padding:10px 16px;border-right:1px solid #dbe5de}.metric:last-child{border:0}.metric strong{display:block;font-size:2.2rem;letter-spacing:-.05em;color:#075b3c}.metric small{font-size:.72rem;color:#66756d}
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:#f7faf6;border-radius:13px;border:1px solid #dbe5de;overflow:hidden}.card img{width:100%;height:126px;object-fit:cover}.card div{padding:15px}.card h4{font-family:var(--gef-font-display);font-weight:var(--gef-display-weight);letter-spacing:-.027em;font-size:1.24rem;margin:8px 0}.card p{color:#57665b;font-size:.78rem;line-height:1.55;margin:0}
+    .lab-footer{margin-top:25px;padding:20px;background:#123c2c;border-radius:14px;color:#e4efe6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.78rem}.lab-footer a{color:white}
+    @media(max-width:850px){.lab-intro,.lab-grid,.hero{grid-template-columns:1fr}.lab-grid{gap:9px}.lab-choice{min-height:135px}.hero img{min-height:240px;max-height:300px}.sitebar nav{display:none}.metrics{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border:0}.metric:nth-child(-n+2){border-bottom:1px solid #dbe5de}.cards{grid-template-columns:1fr}.lab-main{padding:20px 0 45px}.content{padding:22px}.lab-header{padding:15px 20px}}
+  </style>
+</head>
+<body>
+  <header class="lab-header"><div class="lab-brand">GEF / Design Studio <span style="opacity:.7">· Typography v2</span></div><a href="/portal">Open live public portal ↗</a></header>
+  <main class="lab-main">
+    <section class="lab-intro"><div><span class="lab-kicker">Design exploration · Not the official brand guide</span><h1>Typography with a sense of place.</h1><p>Choose a direction. Your selection is applied to the existing public portal, member sign-in and Filament administration in this browser only.</p></div><aside class="lab-intro-note"><strong>What stays unchanged</strong><div>Content, PostgreSQL, authentication, permissions, CMS publishing, uploads, images and routes. This is a reversible visual experiment.</div></aside></section>
+    <div class="lab-grid" role="group" aria-label="Choose typography direction">
+      <button class="lab-choice" data-typeface="editorial" aria-pressed="false"><strong>01 / FIELD NOTES</strong><em class="font-editorial">A better tomorrow.</em><small>Fraunces + Manrope · Editorial, organic, authoritative</small></button>
+      <button class="lab-choice" data-typeface="bricolage" aria-pressed="false"><strong>02 / MODERN CIVIC</strong><em class="font-bricolage">A better tomorrow.</em><small>Bricolage Grotesque + DM Sans · Confident and creative</small></button>
+      <button class="lab-choice" data-typeface="syne" aria-pressed="false"><strong>03 / NEW HORIZONS</strong><em class="font-syne">A better tomorrow.</em><small>Syne + IBM Plex Sans · Distinctive and architectural</small></button>
+    </div>
+    <div class="lab-preview" aria-live="polite">
+      <div class="sitebar"><strong>GEF Kenya <span style="color:#5c7565">/ National Portal</span></strong><nav><span>About</span><span>GEF cycles</span><span>Projects</span><span>News</span></nav><span class="pill">Member access ↗</span></div>
+      <section class="hero"><div class="hero-copy"><span class="lab-kicker">Environmental projects · Kenya</span><h2>Nature and progress, <em>connected.</em></h2><p>An integrated view of environmental investment, transparent reporting and the communities shaping Kenya's future.</p><div class="buttons"><a href="/portal/projects">Explore projects ↗</a><a class="secondary" href="/portal/about">Our mission</a></div></div><img src="/img/homepagebanner.avif" alt="Illustrative environmental landscape photograph"></section>
+      <section class="content"><span class="lab-kicker">At a glance · Demonstration figures</span><h3>A clearer view of impact.</h3><div class="metrics"><div class="metric"><strong>03</strong><small>Project examples</small></div><div class="metric"><strong>02</strong><small>Cycles represented</small></div><div class="metric"><strong>05</strong><small>Environmental themes</small></div><div class="metric"><strong>01</strong><small>Integrated platform</small></div></div><div class="cards"><article class="card"><img src="/img/landrestoration.jpg" alt="Illustrative landscape"><div><span class="lab-kicker">Biodiversity</span><h4>Restoring ecosystems</h4><p>Discover projects supporting landscapes, species and local stewardship.</p></div></article><article class="card"><img src="/img/climate-action.jpg" alt="Illustrative climate project"><div><span class="lab-kicker">Climate action</span><h4>Resilient communities</h4><p>Bring project milestones and community stories into one accessible place.</p></div></article><article class="card"><img src="/img/watermangt.jpg" alt="Illustrative water project"><div><span class="lab-kicker">Water resources</span><h4>Shared water futures</h4><p>Understand investments across international and local water priorities.</p></div></article></div></section>
+    </div>
+    <div class="lab-footer"><span><strong>Current selection:</strong> <span id="selection-name">Field Notes</span> · Preview only, pending GEF approval.</span><span><a href="/portal" target="_blank" rel="noopener">Public ↗</a>&nbsp;&nbsp;&nbsp; <a href="/login" target="_blank" rel="noopener">Login ↗</a>&nbsp;&nbsp;&nbsp; <a href="/admin" target="_blank" rel="noopener">CMS ↗</a></span></div>
+  </main>
+  <script>
+    (function(){
+      var names={editorial:'Field Notes · Fraunces / Manrope',bricolage:'Modern Civic · Bricolage / DM Sans',syne:'New Horizons · Syne / IBM Plex Sans'};
+      var choices=document.querySelectorAll('[data-typeface]');
+      function refresh(){var current=window.GEFTypefacePreview.current();for(var i=0;i<choices.length;i++){choices[i].setAttribute('aria-pressed',String(choices[i].getAttribute('data-typeface')===current));}document.getElementById('selection-name').textContent=names[current]||'Field Notes';}
+      for(var i=0;i<choices.length;i++){choices[i].addEventListener('click',function(){window.GEFTypefacePreview.choose(this.getAttribute('data-typeface'));refresh();});}
+      refresh();
+    }());
+  </script>
+</body>
+</html>

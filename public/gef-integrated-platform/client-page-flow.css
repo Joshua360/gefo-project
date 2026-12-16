@@ -1,0 +1,31 @@
+/* GEF client layout: one document scrollbar, never a fixed-height sidebar. */
+@media (min-width: 851px) {
+  body.gef-platform .platform-shell { align-items: stretch; }
+  body.gef-platform .platform-sidebar {
+    position: relative !important; inset: auto !important;
+    align-self: stretch !important; top: auto !important;
+    height: auto !important; min-height: 100vh; max-height: none !important;
+    overflow: visible !important;
+  }
+  body.gef-platform .platform-nav-scroll {
+    flex: 0 0 auto !important; overflow: visible !important;
+    height: auto !important; max-height: none !important;
+    scrollbar-width: auto;
+  }
+  body.gef-platform .platform-content-shell,
+  body.gef-platform .platform-main { height: auto !important; max-height: none !important; overflow: visible; }
+}
+/* Small screens: expand navigation within the page instead of a scrolling drawer. */
+@media (max-width: 850px) {
+  body.gef-platform .platform-shell { display: flex !important; flex-direction: column; }
+  body.gef-platform .platform-sidebar {
+    display: none; position: relative !important; inset: auto !important;
+    transform: none !important; transition: none !important; width: 100% !important;
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+    overflow: visible !important; z-index: auto !important; box-shadow: none !important;
+    border-right: 0; border-bottom: 1px solid #dce7de;
+  }
+  body.gef-platform .platform-sidebar.is-open { display: flex !important; }
+  body.gef-platform .platform-nav-scroll { flex: none !important; overflow: visible !important; }
+  body.gef-platform .platform-overlay { display: none !important; }
+}

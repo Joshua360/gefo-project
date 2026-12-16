@@ -1,0 +1,4 @@
+<div class="s78-matrix-intro"><strong>Illustrative access model only</strong><p>These are future design proposals—not permissions currently assigned to any user or enforced by Laravel.</p></div>
+<div class="s78-table-wrap"><table class="s78-table s78-matrix" aria-label="Proposed access permission matrix"><thead><tr><th>Proposed role</th>@foreach($screenData['modules'] as $code)<th>{{ $code }}</th>@endforeach</tr></thead><tbody>
+    @foreach($screenData['rows'] as $row)<tr><th scope="row">{{ $row['name'] }}</th>@foreach($row['values'] as $value)<td><span class="s78-permission {{ $value === '—' ? 's78-permission-none' : '' }}">{{ $value }}</span></td>@endforeach</tr>@endforeach
+</tbody></table></div><div class="s78-rule-note"><strong>Critical boundary:</strong> the current local role gate only checks membership of the existing demonstration administrator allow-list.</div>

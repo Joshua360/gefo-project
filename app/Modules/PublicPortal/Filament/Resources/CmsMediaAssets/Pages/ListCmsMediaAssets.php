@@ -41,13 +41,15 @@ final class ListCmsMediaAssets extends ListRecords
                         ->label('Select or drag images')
                         ->image()
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                        ->mimeTypeMap(['webp' => 'image/webp'])
+                        ->mimeTypeMap(['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'])
                         ->multiple()
                         ->maxFiles(BulkEditorialMediaUploader::MAX_FILES)
                         ->maxSize(8192)
                         ->maxParallelUploads(1)
                         ->panelLayout('grid')
-                        ->disk(EditorialMediaLibrary::DISK)
+                        // Receive temporary uploads through Livewire's configured disk.
+                        // BulkEditorialMediaUploader stores re-encoded final files on
+                        // the dedicated private media disk; no files are auto-stored.
                         ->visibility('private')
                         ->storeFiles(false)
                         ->preventFilePathTampering()

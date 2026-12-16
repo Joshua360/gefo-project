@@ -1,0 +1,32 @@
+/* Filament 5 dashboard page-flow adjustment: page scrolling, not sidebar scrolling. */
+/* Desktop: sidebar participates in document layout; no viewport-height internal scroll. */
+@media (min-width: 1024px) {
+  body.fi-body .fi-layout { height: auto !important; min-height: 100dvh; align-items: stretch; }
+  body.fi-body .fi-main-sidebar {
+    position: relative !important; top: auto !important; bottom: auto !important;
+    height: auto !important; max-height: none !important; min-height: 100dvh;
+    align-self: stretch !important; overflow: visible !important;
+  }
+  body.fi-body .fi-main-sidebar .fi-sidebar-nav {
+    flex-grow: 0 !important; overflow-y: visible !important;
+    max-height: none !important; height: auto !important;
+    scrollbar-gutter: auto !important;
+  }
+  body.fi-body .fi-main-ctn,body.fi-body .fi-main {
+    height: auto !important; max-height: none !important;
+    overflow-y: visible !important;
+  }
+}
+/* Mobile: keep the Filament toggle, but show its menu in normal document flow. */
+@media (max-width: 1023px) {
+  body.fi-body .fi-layout { display: flex !important; flex-direction: column !important; height: auto !important; overflow: visible !important; }
+  body.fi-body .fi-sidebar-close-overlay { display: none !important; }
+  body.fi-body .fi-main-sidebar:not(.fi-sidebar-open) { display: none !important; }
+  body.fi-body .fi-main-sidebar.fi-sidebar-open {
+    display: flex !important; position: relative !important;
+    inset: auto !important; transform: none !important; transition: none !important;
+    width: 100% !important; height: auto !important; max-height: none !important;
+    box-shadow: none !important; overflow: visible !important;
+  }
+  body.fi-body .fi-sidebar-nav { overflow-y: visible !important; flex-grow: 0 !important; max-height: none !important; height: auto !important; scrollbar-gutter: auto !important; }
+}

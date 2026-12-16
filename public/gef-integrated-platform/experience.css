@@ -1,0 +1,170 @@
+/* GEF integrated platform S02-S04: presentation-first F01/F02/F03 screens.
+   All rules are scoped to .gef-experience so F06 public and Filament styles remain untouched. */
+.gef-experience{--exp-accent:#005833;--exp-ink:#152d25;--exp-muted:#63766c;--exp-border:#e2eae4;--exp-soft:#f3f7f3;--exp-radius:14px;max-width:1540px;margin:0 auto;color:var(--exp-ink)}
+.gef-experience .exp-kicker-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:2px 0 20px}
+.gef-experience .exp-kicker{font-size:.69rem;font-weight:800;letter-spacing:.13em;color:var(--exp-accent)}
+.gef-experience .exp-demo-stamp{font-size:.63rem;letter-spacing:.10em;font-weight:800;background:#fff6e6;border:1px solid #f1dfbe;color:#886127;border-radius:99px;padding:7px 11px}
+.gef-experience .exp-hero{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(270px,.76fr);overflow:hidden;min-height:330px;color:white;background:var(--exp-accent);border-radius:18px;position:relative;box-shadow:0 15px 40px rgba(16,73,41,.1)}
+.gef-experience .exp-hero:before{content:"";position:absolute;inset:-140px -110px auto auto;width:400px;height:400px;border-radius:100%;border:1px solid rgba(255,255,255,.15);box-shadow:0 0 0 80px rgba(255,255,255,.032),0 0 0 166px rgba(255,255,255,.028);pointer-events:none}
+.gef-experience .exp-hero-copy{padding:clamp(30px,4vw,56px);position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center}
+.gef-experience .exp-hero-eyebrow{font-size:.69rem;letter-spacing:.17em;font-weight:800;color:rgba(255,255,255,.78);margin-bottom:18px}
+.gef-experience .exp-hero h1{font-size:clamp(2.2rem,4.1vw,4.25rem);line-height:1.07;letter-spacing:-.055em;max-width:14ch;font-weight:760}
+.gef-experience .exp-hero-copy>p:not(.exp-hero-eyebrow){max-width:65ch;margin:19px 0 21px;font-size:.91rem;line-height:1.65;color:rgba(255,255,255,.86)}
+.gef-experience .exp-hero-copy>small{color:rgba(255,255,255,.62);font-size:.68rem;margin-top:18px}
+.gef-experience .exp-hero-actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.gef-experience .exp-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 16px;border-radius:9px;font-size:.78rem;font-weight:800;white-space:normal;text-align:center;border:1px solid transparent;transition:transform .17s ease,box-shadow .17s ease;text-decoration:none}
+.gef-experience a.exp-button:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(0,0,0,.1)}
+.gef-experience .exp-button-white{background:#fff;color:#155438}
+.gef-experience .exp-inline-light{font-weight:720;font-size:.77rem;color:#fff;text-decoration:underline;text-underline-offset:4px}
+.gef-experience .exp-hero-graphic{z-index:1;align-self:center;margin:40px clamp(28px,4vw,50px) 40px 0;padding:21px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.27);border-radius:15px;backdrop-filter:blur(8px)}
+.gef-experience .exp-graphic-top{display:flex;justify-content:space-between;gap:9px;color:rgba(255,255,255,.7);font-size:.59rem;letter-spacing:.07em;font-weight:720}
+.gef-experience .exp-graphic-title{font-size:1.1rem;font-weight:780;margin:15px 0 23px}
+.gef-experience .exp-graphic-bars{height:150px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;align-items:end;border-bottom:1px solid rgba(255,255,255,.34);padding:0 5px}
+.gef-experience .exp-graphic-bars>div{height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:9px}
+.gef-experience .exp-graphic-bars>div>span{display:block;width:100%;max-width:44px;flex:none;border-radius:7px 7px 0 0;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.25))}
+.gef-experience .exp-graphic-bars small{display:block;font-size:.62rem;max-width:70px;text-align:center;line-height:1.3;min-height:26px}
+.gef-experience .exp-graphic-foot{color:rgba(255,255,255,.7);font-size:.65rem;margin-top:18px}
+.gef-experience .exp-metric-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:20px 0 40px}
+.gef-experience .exp-metric{padding:21px 22px;background:white;border:1px solid var(--exp-border);border-radius:12px;min-width:0}
+.gef-experience .exp-metric>span{display:block;color:var(--exp-muted);font-size:.77rem;font-weight:680}
+.gef-experience .exp-metric strong{display:block;font-size:2.2rem;letter-spacing:-.05em;line-height:1.35;margin:6px 0;color:var(--exp-ink)}
+.gef-experience .exp-metric small{font-size:.68rem;color:#87988d}
+.gef-experience .exp-content-header{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:20px}
+.gef-experience .exp-content-header h2{font-size:1.8rem;margin:7px 0}
+.gef-experience .exp-content-header p{font-size:.83rem;color:var(--exp-muted)}
+.gef-experience .exp-section-overline{font-size:.65rem;letter-spacing:.12em;font-weight:830;color:var(--exp-accent)}
+.gef-experience .exp-section-count{font-size:.75rem;color:var(--exp-muted);white-space:nowrap}
+.gef-experience .exp-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gef-experience .exp-feature-card{background:white;border:1px solid var(--exp-border);border-radius:12px;min-height:204px;padding:21px 23px;display:flex;flex-direction:column;gap:9px;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.gef-experience .exp-feature-card:hover{transform:translateY(-3px);border-color:var(--exp-accent);box-shadow:0 15px 26px rgba(16,61,37,.07)}
+.gef-experience .exp-feature-index{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;font-weight:770;color:#9aaca0;margin-bottom:7px}
+.gef-experience .exp-feature-index span{font-size:1.2rem;color:var(--exp-accent)}
+.gef-experience .exp-feature-card strong{font-size:1.03rem;line-height:1.35;letter-spacing:-.01em}
+.gef-experience .exp-feature-card p{font-size:.77rem;color:var(--exp-muted);flex:1;line-height:1.55}
+.gef-experience .exp-feature-meta{font-size:.65rem;letter-spacing:.08em;color:var(--exp-accent);font-weight:800;padding-top:13px;border-top:1px solid #edf2ee;display:flex;justify-content:space-between}
+.gef-experience .exp-overview-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:27px}
+.gef-experience .exp-surface{min-width:0;padding:25px;background:white;border:1px solid var(--exp-border);border-radius:13px;box-shadow:0 10px 20px rgba(16,61,37,.02)}
+.gef-experience .exp-surface-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.gef-experience .exp-surface-header h2{font-size:1.43rem;margin-top:7px;letter-spacing:-.035em}
+.gef-experience .exp-surface-header p{font-size:.79rem;color:var(--exp-muted);margin-top:9px;max-width:60ch}
+.gef-experience .exp-pip{border:1px solid #e0e8e2;border-radius:20px;padding:6px 9px;font-size:.63rem;font-weight:790;letter-spacing:.03em;color:#718677;background:#f8faf8;white-space:nowrap}
+.gef-experience .exp-activity-list{display:grid}
+.gef-experience .exp-activity-list a{display:flex;align-items:center;gap:13px;padding:14px 0;border-top:1px solid #edf1ed}
+.gef-experience .exp-activity-marker{display:grid;place-items:center;background:#edf4ee;border-radius:9px;color:var(--exp-accent);height:36px;width:36px;flex:none;font-size:.74rem;font-weight:800}
+.gef-experience .exp-activity-list a>span:nth-child(2){flex:1;min-width:0}
+.gef-experience .exp-activity-list strong{display:block;font-size:.82rem}
+.gef-experience .exp-activity-list small{display:block;font-size:.7rem;color:var(--exp-muted);margin-top:4px}
+.gef-experience .exp-activity-list a>span:last-child{color:var(--exp-accent)}
+.gef-experience .exp-surface-highlight{background:linear-gradient(135deg,#f1f7f2,#fff);display:flex;flex-direction:column}
+.gef-experience .exp-surface-highlight h2{font-size:1.68rem;max-width:20ch;margin:13px 0 8px}
+.gef-experience .exp-surface-highlight>p{font-size:.81rem;color:var(--exp-muted);line-height:1.7;flex:1}
+.gef-experience .exp-crosslinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.gef-experience .exp-crosslinks a,.gef-experience .exp-next-strip a{border:1px solid #dce8df;padding:8px 10px;border-radius:8px;background:white;font-size:.73rem;font-weight:730;color:var(--exp-accent)}
+.gef-experience .exp-crosslinks a:hover,.gef-experience .exp-next-strip a:hover{border-color:var(--exp-accent);background:#f4faf6}
+.gef-experience .exp-page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin-bottom:20px}
+.gef-experience .exp-page-header h1{font-size:clamp(2rem,3.3vw,3.1rem);line-height:1.16}
+.gef-experience .exp-page-header p{font-size:.88rem;max-width:75ch;color:var(--exp-muted);margin-top:11px;line-height:1.65}
+.gef-experience .exp-button-outline{background:white;color:var(--exp-accent);border-color:#cee0d2}
+.gef-experience .exp-context-note{display:flex;align-items:center;gap:13px;border:1px solid #d9e9de;background:#edf6ef;padding:15px 19px;border-radius:11px;margin-bottom:20px}
+.gef-experience .exp-context-note p{font-size:.75rem;color:#45634e;line-height:1.55}
+.gef-experience .exp-context-note strong{color:#215a38}
+.gef-experience .exp-context-icon{display:grid;place-items:center;background:#daeae0;color:#1b693f;border-radius:50%;width:29px;height:29px;font-size:1rem;font-family:Georgia,serif;font-style:italic;font-weight:800;flex:none}
+.gef-experience .exp-main-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,.28fr);align-items:start;gap:17px}
+.gef-experience .exp-main-surface{padding:25px 25px 30px;min-height:420px}
+.gef-experience .exp-rail{padding:24px}
+.gef-experience .exp-rail>h2{font-size:1.35rem;margin:8px 0}
+.gef-experience .exp-rail>p{font-size:.77rem;color:var(--exp-muted);line-height:1.7;margin:0 0 21px}
+.gef-experience .exp-rail-meta{border-top:1px solid #e9f0e9;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.72rem}
+.gef-experience .exp-rail-meta span{color:var(--exp-muted)}
+.gef-experience .exp-rail-meta strong{font-size:.7rem;text-align:right}
+.gef-experience .exp-links-label{display:block;margin:20px 0 8px}
+.gef-experience .exp-side-links{display:grid;gap:7px}
+.gef-experience .exp-side-links a{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e2eae4;background:#f9fbf9;border-radius:8px;padding:10px 11px;color:var(--exp-accent);font-size:.73rem;font-weight:700}
+.gef-experience .exp-side-links a:hover{border-color:var(--exp-accent)}
+.gef-experience .exp-rail-return{width:100%;margin-top:23px;font-size:.71rem}
+.gef-experience .exp-next-strip{padding:18px 0;margin:22px 0 0;border-top:1px solid var(--exp-border);display:flex;align-items:start;gap:18px}
+.gef-experience .exp-next-strip>strong{font-size:.77rem;flex:none;padding-top:10px}
+.gef-experience .exp-next-strip>div{display:flex;flex-wrap:wrap;gap:8px}
+.gef-experience .exp-filters{display:flex;gap:11px;flex-wrap:wrap;align-items:end;margin:5px 0 20px}
+.gef-experience .exp-search-group{flex:1;min-width:230px}.gef-experience .exp-filter-group{min-width:150px;max-width:210px}
+.gef-experience .exp-search-group label,.gef-experience .exp-filter-group label,.gef-experience .exp-field label{display:block;color:#547060;font-size:.69rem;font-weight:780;margin-bottom:7px}
+.gef-experience .exp-search-group input,.gef-experience .exp-filter-group select,.gef-experience .exp-field input,.gef-experience .exp-field select,.gef-experience .exp-field textarea{display:block;width:100%;min-width:0;border:1px solid #d9e5dd;padding:11px 12px;border-radius:8px;background:white;color:#2c4536;font-size:.77rem;min-height:43px}
+.gef-experience .exp-search-group input:focus,.gef-experience .exp-filter-group select:focus{border-color:var(--exp-accent)}
+.gef-experience .exp-clear-filter{font-size:.72rem;color:var(--exp-accent);font-weight:800;border:1px solid #d6e4db;border-radius:8px;background:#f8fbf8;min-height:43px;padding:10px 15px}
+.gef-experience .exp-clear-filter:hover{background:#eaf4ec}
+.gef-experience .exp-scrollable{overflow-x:auto;width:100%;border:1px solid #e7eee8;border-radius:9px}
+.gef-experience .exp-data-table{width:100%;min-width:630px;border-collapse:collapse;font-size:.75rem;text-align:left}
+.gef-experience .exp-data-table th{background:#f4f8f5;color:#557260;padding:13px 14px;font-size:.68rem;letter-spacing:.015em;font-weight:800;border-bottom:1px solid #e2eae4}
+.gef-experience .exp-data-table td{padding:14px;line-height:1.5;border-bottom:1px solid #edf1ed;color:#445f4b}
+.gef-experience .exp-data-table tbody tr:nth-child(even){background:#fcfdfc}
+.gef-experience .exp-data-table tbody tr:hover{background:#f4faf6}
+.gef-experience .exp-data-table tbody tr:last-child td{border-bottom:0}
+.gef-experience .exp-record-link{font-weight:850;color:var(--exp-accent);white-space:nowrap}
+.gef-experience .exp-record-link:hover{text-decoration:underline;text-underline-offset:3px}
+.gef-experience .exp-state-pill{display:inline-block;background:#eaf3ec;color:#376b4a;border:1px solid #d6e8db;border-radius:50px;padding:4px 8px;white-space:nowrap;font-size:.64rem;font-weight:750}
+.gef-experience .exp-table-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:13px;font-size:.67rem;color:#7c9080}
+.gef-experience .exp-table-footer span:first-child{font-weight:750;color:#53705a}
+.gef-experience .exp-empty{padding:13px 15px;margin-top:15px;background:#fffaf0;border:1px solid #efe1c2;border-radius:8px;font-size:.77rem;color:#8a713c}
+.gef-experience .exp-form-intro{display:flex;align-items:center;gap:14px;padding:15px;background:#f3f8f4;border:1px solid #e2ede3;border-radius:10px;margin-bottom:22px}
+.gef-experience .exp-form-icon{font-size:1.5rem;color:var(--exp-accent)}
+.gef-experience .exp-form-intro strong{font-size:.8rem}
+.gef-experience .exp-form-intro p{font-size:.73rem;color:var(--exp-muted);margin-top:3px}
+.gef-experience .exp-data-entry{display:grid;gap:23px}
+.gef-experience .exp-data-entry fieldset{border:0;padding:0;margin:0;min-width:0}
+.gef-experience .exp-data-entry legend{font-size:.89rem;font-weight:850;padding:0;margin-bottom:18px}
+.gef-experience .exp-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gef-experience .exp-field-wide{grid-column:1/-1}
+.gef-experience .exp-field input:disabled,.gef-experience .exp-field select:disabled,.gef-experience .exp-field textarea:disabled{background:#f8faf8;color:#86998b;opacity:1;cursor:not-allowed}
+.gef-experience .exp-field small{font-size:.69rem;color:#859589}
+.gef-experience .exp-form-locked{font-size:.73rem;color:#7b8f80;background:#fafbf9;border-left:3px solid #d4e5d8;padding:11px 14px}
+.gef-experience .exp-button-muted{background:#e8eeea;color:#5f7767;border-color:#dce8df;justify-self:start}
+.gef-experience .exp-collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gef-experience .exp-collection-card{position:relative;display:flex;flex-direction:column;min-height:205px;padding:22px;border:1px solid #e1eae3;background:linear-gradient(145deg,#fbfdfb,#f2f8f3);border-radius:11px}
+.gef-experience .exp-card-ordinal{color:#b5c9b9;font-size:.79rem;font-weight:900;position:absolute;top:17px;right:20px}
+.gef-experience .exp-mini-tag{display:inline-flex;align-self:flex-start;padding:4px 8px;border-radius:5px;background:#e2efe5;color:var(--exp-accent);font-size:.61rem;font-weight:850;letter-spacing:.07em;max-width:fit-content}
+.gef-experience .exp-collection-card h3{font-size:1.09rem;margin:17px 0 7px;max-width:24ch}
+.gef-experience .exp-collection-card p{font-size:.76rem;color:var(--exp-muted);line-height:1.58;flex:1}
+.gef-experience .exp-card-meta{font-size:.68rem;font-weight:730;color:var(--exp-accent);margin-top:17px;padding-top:12px;border-top:1px solid #e4ece5}
+.gef-experience .exp-soft-footnote{font-size:.7rem;color:#819386;margin-top:18px}
+.gef-experience .exp-insight-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 23px}
+.gef-experience .exp-insight-kpis>div{border:1px solid #e1eae3;border-radius:10px;padding:17px 13px;background:#fafcfa}
+.gef-experience .exp-insight-kpis span,.gef-experience .exp-insight-kpis small{display:block;font-size:.68rem;color:#7c9081}
+.gef-experience .exp-insight-kpis strong{display:block;font-size:1.65rem;letter-spacing:-.05em;margin:8px 0 3px}
+.gef-experience .exp-chart-panel{background:#f8fbf8;border:1px solid #e7eee7;border-radius:11px;padding:21px}
+.gef-experience .exp-chart-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px}
+.gef-experience .exp-chart-header strong{font-size:.9rem}
+.gef-experience .exp-chart-header span{font-size:.61rem;color:#859686;letter-spacing:.09em;font-weight:850}
+.gef-experience .exp-chart-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(100px,2.1fr) 45px;align-items:center;gap:12px;margin-bottom:17px;font-size:.74rem}
+.gef-experience .exp-chart-row:last-child{margin-bottom:0}
+.gef-experience .exp-chart-row>span{font-weight:670;color:#4b6653}
+.gef-experience .exp-chart-row>strong{font-size:.73rem;text-align:right}
+.gef-experience .exp-chart-track{height:12px;background:#e2ebe4;border-radius:20px;overflow:hidden}
+.gef-experience .exp-chart-track>i{height:100%;display:block;border-radius:20px;background:linear-gradient(90deg,var(--exp-accent),#7ab89b)}
+.gef-experience .exp-insight-note{margin-top:18px;padding:17px 20px;border-left:3px solid var(--exp-accent);background:#f7faf7;border-radius:0 9px 9px 0}
+.gef-experience .exp-insight-note strong{font-size:.77rem}
+.gef-experience .exp-insight-note p{margin-top:5px;font-size:.74rem;color:var(--exp-muted)}
+.gef-experience .exp-process-layout{margin:10px 0 20px 9px}
+.gef-experience .exp-process-step{display:grid;grid-template-columns:37px 1fr;gap:17px;border-left:2px solid #d5e5da;padding:0 0 28px 22px;position:relative}
+.gef-experience .exp-process-step:last-child{border-color:transparent;padding-bottom:0}
+.gef-experience .exp-process-number{position:absolute;left:-16px;top:0;border:3px solid white;background:var(--exp-accent);color:white;border-radius:100%;width:31px;height:31px;display:grid;place-items:center;font-size:.63rem;font-weight:850}
+.gef-experience .exp-process-step>div{grid-column:2;margin-left:-9px}
+.gef-experience .exp-process-step h3{font-size:1rem;margin:10px 0 6px}
+.gef-experience .exp-process-step p{color:var(--exp-muted);font-size:.76rem;line-height:1.6}
+.gef-experience .exp-process-footer{display:flex;gap:13px;background:#f5f8f6;padding:17px;border-radius:9px;border:1px solid #e4ece6}
+.gef-experience .exp-process-footer>span{color:var(--exp-accent);font-size:1.4rem}
+.gef-experience .exp-process-footer strong{font-size:.81rem}.gef-experience .exp-process-footer p{font-size:.73rem;color:var(--exp-muted);margin-top:4px}
+.gef-experience .exp-dossier{margin-bottom:20px;background:#fdfefd;border:1px solid #cddfd1;scroll-margin-top:85px}
+.gef-experience .exp-dossier-facts{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gef-experience .exp-dossier-facts>div{padding:13px 15px;background:#f2f8f3;border-radius:8px}
+.gef-experience .exp-dossier-facts dt{font-size:.69rem;color:#76907d}
+.gef-experience .exp-dossier-facts dd{font-size:.84rem;font-weight:760;margin:6px 0 0;overflow-wrap:anywhere}
+.gef-experience .exp-small-link{color:var(--exp-accent);font-size:.75rem;font-weight:810;text-decoration:underline;text-underline-offset:3px}
+.gef-experience .exp-dossier-steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.gef-experience .exp-dossier-steps>span{padding:7px 10px;border:1px solid #d5e8da;border-radius:100px;color:#36664b;background:white;font-size:.7rem;font-weight:690}
+.gef-experience .exp-inline-warning{padding:13px 17px;background:#fff9ea;border:1px solid #efdfbb;color:#8e6934;border-radius:10px;margin-bottom:18px;font-size:.78rem}
+@media(max-width:1320px){.gef-experience .exp-main-columns{grid-template-columns:minmax(0,1fr) 240px}.gef-experience .exp-hero-graphic{margin:35px 24px 35px 0}}
+@media(max-width:1110px){.gef-experience .exp-hero{grid-template-columns:minmax(0,1.1fr) minmax(210px,.9fr)}.gef-experience .exp-hero-copy{padding:30px}.gef-experience .exp-main-columns{grid-template-columns:1fr}.gef-experience .exp-rail{display:grid;grid-template-columns:1fr 1fr;gap:8px 19px}.gef-experience .exp-rail>p,.gef-experience .exp-rail>h2,.gef-experience .exp-rail>.exp-section-overline{grid-column:1/-1}.gef-experience .exp-rail-return{grid-column:1/-1;max-width:270px}}
+@media(max-width:900px){.gef-experience .exp-hero{grid-template-columns:1fr}.gef-experience .exp-hero-graphic{display:none}.gef-experience .exp-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gef-experience .exp-metric-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.gef-experience .exp-overview-columns{grid-template-columns:1fr}}
+@media(max-width:650px){.gef-experience .exp-kicker-row{margin-bottom:12px}.gef-experience .exp-hero-copy{padding:26px 23px}.gef-experience .exp-hero h1{font-size:2.3rem}.gef-experience .exp-demo-stamp{font-size:.57rem}.gef-experience .exp-metric-strip,.gef-experience .exp-feature-grid,.gef-experience .exp-collection-grid,.gef-experience .exp-insight-kpis{grid-template-columns:1fr 1fr}.gef-experience .exp-metric{padding:15px}.gef-experience .exp-metric strong{font-size:1.8rem}.gef-experience .exp-feature-card{padding:17px;min-height:192px}.gef-experience .exp-page-header{flex-direction:column}.gef-experience .exp-page-header h1{font-size:2.2rem}.gef-experience .exp-context-note{align-items:start}.gef-experience .exp-main-surface,.gef-experience .exp-surface{padding:17px}.gef-experience .exp-insight-kpis{gap:7px}.gef-experience .exp-insight-kpis>div{padding:13px 10px}.gef-experience .exp-insight-kpis strong{font-size:1.3rem}.gef-experience .exp-chart-row{grid-template-columns:90px minmax(0,1fr) 39px;gap:7px;font-size:.65rem}.gef-experience .exp-form-fields,.gef-experience .exp-dossier-facts{grid-template-columns:1fr}.gef-experience .exp-rail{display:block}.gef-experience .exp-filter-group{flex:1}.gef-experience .exp-next-strip{display:block}.gef-experience .exp-next-strip>div{margin-top:12px}}
+@media(max-width:410px){.gef-experience .exp-feature-grid,.gef-experience .exp-insight-kpis{grid-template-columns:1fr}.gef-experience .exp-hero-actions{gap:11px}.gef-experience .exp-demo-stamp{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.gef-experience .exp-feature-card,.gef-experience .exp-button{transition:none}}

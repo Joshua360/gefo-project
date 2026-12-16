@@ -3,6 +3,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#20382c;font:15px/1.6 system-ui,sans-serif}header{background:#005833;color:white;padding:20px max(20px,calc((100% - 1120px)/2))}main{max-width:1160px;margin:auto;padding:24px 20px 48px}a{color:#005833;text-underline-offset:3px}nav{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px}.notice{background:#fff5dd;border:1px solid #e7c47b;padding:14px 16px;border-radius:8px;margin-bottom:20px}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:24px;align-items:start}article,aside{background:white;border:1px solid #dbe5de;border-radius:12px;padding:24px;overflow-wrap:anywhere;min-width:0}h1{font:700 30px/1.2 Georgia,serif;color:#005833;margin:8px 0 12px}h2{font-size:18px;margin:0 0 12px}.meta{color:#51665a;font-size:13px}.links{display:flex;flex-wrap:wrap;gap:10px;padding:16px;background:#eaf2ec;border-radius:8px}.links span{background:white;padding:8px 12px;border-radius:6px;font-weight:600}.row{border-top:1px solid #dbe5de;padding:12px 0}.row p{margin:4px 0;white-space:pre-wrap}.current{border-left:3px solid #005833;padding-left:12px}.paging{display:flex;justify-content:space-between;margin-top:16px}@media(max-width:760px){.layout{grid-template-columns:1fr}}
 </style><link rel="stylesheet" href="{{ asset('css/gef-admin/dashboard.css') }}?v=1">
+    <script src="{{ asset('js/gef-brand/typeface-preview.js') }}?v=2"></script>
+    <link rel="stylesheet" href="{{ asset('css/gef-brand/design-system-v2.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/gef-brand/design-polish-v3.css') }}?v=3">
     <link rel="icon" href="{{ \App\Shared\BrandAssets::favicon() }}">
 </head><body class="gef-history">
 @php($spec = \App\Modules\PublicPortal\Services\Cms\CmsSiteConfiguration::class)

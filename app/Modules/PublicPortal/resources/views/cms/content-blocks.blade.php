@@ -7,7 +7,8 @@
                 <p class="meta">{{ str_replace('_', ' ', ucfirst($block['type'])) }} &middot; {{ $data['visible'] ? 'Included in this draft' : 'Hidden in this draft' }}</p>
                 @if ($data['visible'])
                     <h2>{{ $data['heading'] }}</h2>
-                    @if (isset($data['image_key']) && ($image = \App\Modules\PublicPortal\Services\Cms\CmsBlockContent::imageUrl($data['image_key'])))
+                    @php($image = !empty($data['media_asset_id']) ? route('gef.cms.media.preview', ['asset' => $data['media_asset_id']]) : \App\Modules\PublicPortal\Services\Cms\CmsBlockContent::imageUrl($data['image_key'] ?? ''))
+                    @if ($image)
                         <img src="{{ $image }}" alt="{{ $data['image_alt'] }}" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px">
                     @endif
                     @if ($block['type'] === 'text')

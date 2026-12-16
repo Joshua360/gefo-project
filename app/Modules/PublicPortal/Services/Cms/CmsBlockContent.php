@@ -41,6 +41,7 @@ final class CmsBlockContent
             if (in_array($type, ['hero','text','image_text','cta'], true)) $rules['body'] = ['required', 'string', 'max:10000'];
             if (in_array($type, ['hero','image_text'], true)) {
                 $rules['image_key'] = ['required', Rule::in(array_keys(self::IMAGES))];
+                $rules['media_asset_id'] = ['nullable', 'integer', 'exists:cms_media_assets,id'];
                 $rules['image_alt'] = ['required','string','max:200'];
             }
             if (in_array($type, ['hero','cta'], true)) {

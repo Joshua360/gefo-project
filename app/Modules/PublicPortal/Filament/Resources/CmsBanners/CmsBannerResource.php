@@ -6,6 +6,7 @@ use App\Modules\PublicPortal\Filament\Resources\CmsBanners\Pages\EditCmsBanner;
 use App\Modules\PublicPortal\Filament\Resources\CmsBanners\Pages\ListCmsBanners;
 use App\Modules\PublicPortal\Models\Cms\CmsBanner;
 use App\Modules\PublicPortal\Services\Cms\CmsBlockContent;
+use App\Modules\PublicPortal\Filament\Forms\CmsMediaSelect;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -35,7 +36,8 @@ final class CmsBannerResource extends Resource
             TextInput::make('slug')->label('Banner slug')->required()->maxLength(160)->regex('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/')->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
             TextInput::make('title')->required()->maxLength(200),
             Textarea::make('summary')->maxLength(1000)->rows(3)->columnSpanFull(),
-            Select::make('image_key')->label('Illustration')->options(CmsBlockContent::IMAGES)->required(),
+            Select::make('image_key')->label('Fallback illustration')->options(CmsBlockContent::IMAGES)->required(),
+            CmsMediaSelect::make(),
             TextInput::make('image_alt')->label('Image alternative text')->required()->maxLength(200),
             TextInput::make('cta_label')->label('Button label')->maxLength(80),
             Select::make('cta_target')->label('Button destination')->options(CmsBlockContent::TARGETS),

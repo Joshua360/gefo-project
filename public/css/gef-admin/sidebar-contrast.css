@@ -1,0 +1,82 @@
+/* GEF F06 /admin sidebar contrast repair. Additive; does not affect /portal or /platform. */
+/* Why: dashboard.css uses light labels on a formerly dark sidebar; design-polish-v3 makes it light. */
+.fi-body .fi-main-sidebar,
+.fi-body .fi-sidebar,
+.fi-body .fi-sidebar-nav {
+    background-color: #f9fbf8;
+    color: #203f2d;
+}
+
+.fi-body .fi-sidebar,
+.fi-body .fi-main-sidebar {
+    border-inline-end-color: #dbe7dc;
+}
+
+.fi-body .fi-sidebar-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e3ebe4;
+    box-shadow: none;
+}
+
+.fi-body .fi-sidebar-header .fi-logo,
+.fi-body .fi-sidebar-header .fi-icon {
+    color: #173d2b;
+}
+
+/* Override the old light-on-dark menu palette after all design stylesheets. */
+.fi-body .fi-sidebar .fi-sidebar-item-label {
+    color: #254433;
+    opacity: 1;
+    text-shadow: none;
+    font-weight: 650;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-item-btn > .fi-icon {
+    color: #5d7766;
+    opacity: 1;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-group-label {
+    color: #4c6856;
+    opacity: 1;
+    font-weight: 750;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-group-btn .fi-icon,
+.fi-body .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn > .fi-icon {
+    color: #5a7764;
+    opacity: 1;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-item-btn {
+    border-radius: .65rem;
+    transition: background-color .16s ease, color .16s ease;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
+.fi-body .fi-sidebar .fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible,
+.fi-body .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:hover,
+.fi-body .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:focus-visible {
+    background-color: #e9f3eb;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: #d8efe0;
+    box-shadow: inset 3px 0 #005833;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+.fi-body .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: #005833;
+    font-weight: 750;
+}
+
+.fi-body .fi-sidebar .fi-sidebar-item-btn:focus-visible,
+.fi-body .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:focus-visible {
+    outline: 2px solid #2b8857;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body .fi-sidebar .fi-sidebar-item-btn { transition: none; }
+}

@@ -6,6 +6,7 @@ use App\Modules\PublicPortal\Filament\Resources\CmsArticles\Pages\EditCmsArticle
 use App\Modules\PublicPortal\Filament\Resources\CmsArticles\Pages\ListCmsArticles;
 use App\Modules\PublicPortal\Models\Cms\CmsArticle;
 use App\Modules\PublicPortal\Filament\Forms\CmsRichBody;
+use App\Modules\PublicPortal\Filament\Forms\CmsMediaSelect;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
@@ -39,6 +40,7 @@ final class CmsArticleResource extends Resource
                 ->helperText('Lowercase letters, numbers and hyphens. Fixed after creation.'),
             TextInput::make('title')->required()->maxLength(200),
             Select::make('category_id')->label('News category')->options(fn (): array => CmsCategory::query()->orderBy('name')->pluck('name', 'id')->all())->searchable()->helperText('Optional. Create categories in News categories.'),
+            CmsMediaSelect::make('media_asset_id', 'Featured photograph'),
             Textarea::make('summary')->rows(3)->maxLength(1000)->columnSpanFull(),
             CmsRichBody::make('Article content'),
         ])->columns(2);
