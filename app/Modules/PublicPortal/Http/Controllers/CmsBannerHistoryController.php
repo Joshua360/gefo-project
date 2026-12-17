@@ -17,7 +17,7 @@ final class CmsBannerHistoryController
         $revisions = $banner->revisions()->select(['id', 'banner_id', 'revision_number', 'title', 'created_by', 'created_at'])
             ->with('creator')->orderByDesc('revision_number')->paginate(20);
 
-        return response()->view('gef-cms.banner-history', [
+        return response()->view('gef-cms::banner-history', [
             'banner' => $banner, 'selected' => $selected, 'revisions' => $revisions,
         ])->header('Cache-Control', 'private, no-store, max-age=0')
             ->header('X-Robots-Tag', 'noindex, nofollow')

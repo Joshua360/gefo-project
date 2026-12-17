@@ -16,7 +16,7 @@ final class CmsConfigurationHistoryController
         $revisions=$record->revisions()->with('creator')->orderByDesc('revision_number')->paginate(20);
         $kind=$record instanceof CmsMenu?'menu':'setting';
         $slug=$kind==='menu'?'menus':'settings';
-        return response()->view('gef-cms.configuration-history',compact('record','selected','revisions','kind','slug'))
+        return response()->view('gef-cms::configuration-history',compact('record','selected','revisions','kind','slug'))
             ->header('Cache-Control','private, no-store, max-age=0')->header('X-Robots-Tag','noindex, nofollow')->header('X-Content-Type-Options','nosniff');
     }
 }
