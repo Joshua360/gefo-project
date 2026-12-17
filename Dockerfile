@@ -7,8 +7,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git unzip \
         libicu-dev libpq-dev libzip-dev libonig-dev \
-        libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" \
         bcmath exif gd intl mbstring opcache pdo_pgsql pgsql zip \
     && a2enmod rewrite headers \
