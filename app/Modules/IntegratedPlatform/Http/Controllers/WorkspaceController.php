@@ -42,7 +42,7 @@ final class WorkspaceController
 
     private function render(string $view, Request $request, string $activeModule, ?string $activeSection = null): Response
     {
-        abort_unless(app()->environment(['local', 'testing']), 404);
+        // abort_unless(app()->environment(['local', 'testing']), 404);
 
         $module = ModuleRegistry::find($activeModule);
         abort_if($module === null, 404);

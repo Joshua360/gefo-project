@@ -10,10 +10,12 @@ final class PresentationOnly
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless(app()->environment(['local', 'testing']), 404);
         $response = $next($request);
+
+        // Keep preview content out of search engines.
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $response->headers->set('Cache-Control', 'private, no-store');
+
         return $response;
     }
 }

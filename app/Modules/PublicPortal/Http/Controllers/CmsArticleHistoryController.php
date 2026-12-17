@@ -17,7 +17,7 @@ final class CmsArticleHistoryController
         $revisions = $article->revisions()->select(['id', 'article_id', 'revision_number', 'title', 'category_id', 'created_by', 'created_at'])
             ->with(['creator', 'category'])->orderByDesc('revision_number')->paginate(20);
 
-        return response()->view('gef-cms-articles.article-history', [
+        return response()->view('gef-cms-articles::article-history', [
             'article' => $article, 'selected' => $selected, 'revisions' => $revisions,
         ])->header('Cache-Control', 'private, no-store, max-age=0')
             ->header('X-Robots-Tag', 'noindex, nofollow')

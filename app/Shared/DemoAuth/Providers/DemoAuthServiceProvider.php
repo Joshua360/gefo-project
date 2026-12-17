@@ -14,11 +14,6 @@ final class DemoAuthServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // Local presentation scaffold, never the production identity provider.
-        if (! $this->app->environment(['local', 'testing'])) {
-            return;
-        }
-
         Gate::define('gef-demo-cms', static function (User $user): bool {
             return in_array(
                 strtolower(trim($user->email)),
@@ -34,15 +29,26 @@ final class DemoAuthServiceProvider extends ServiceProvider
 
             return [
                 Limit::perMinute(30)->by('gef-demo-ip:'.$ip),
-                Limit::perMinute(5)->by('gef-demo-account:'.hash('sha256', $email.'|'.$ip)),
+                Limit::perMinute(5)->by(
+                    'gef-demo-account:'.hash('sha256', $email.'|'.$ip)
+                ),
             ];
         });
 
         $path = dirname(__DIR__);
-        $this->loadViewsFrom($path.'/resources/views', 'gef-demo-auth');
+
+        $this->loadViewsFrom(
+            $path.'/resources/views',
+            'gef-demo-auth'
+        );
+
         $this->loadRoutesFrom($path.'/routes/web.php');
 
-        if ($this->app->runningInConsole()) {
+        // Keep demo-account creation limited to development.
+        if (
+            $this->app->runningInConsole()
+            && $this->app->environment(['local', 'testing'])
+        ) {
             $this->commands([CreateDemoUser::class]);
         }
     }

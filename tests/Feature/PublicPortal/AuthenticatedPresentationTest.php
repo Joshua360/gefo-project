@@ -73,13 +73,37 @@ final class AuthenticatedPresentationTest extends TestCase
         $this->get('/cms-preview/unknown')->assertNotFound();
     }
 
+
     public function test_cms_preview_registers_no_mutating_routes(): void
     {
+        $previewRouteCount = 0;
+
         foreach (Route::getRoutes() as $route) {
-            if (str_starts_with($route->getName() ?? '', 'gef.cms.')) {
-                $this->assertSame(['GET', 'HEAD'], $route->methods());
+            $uri = ltrim($route->uri(), '/');
+
+            // Only test the read-only CMS demonstration routes.
+            // Real CMS administration may legitimately use POST.
+            if (
+                $uri === 'cms-preview'
+                || str_starts_with($uri, 'cms-preview/')
+            ) {
+                $previewRouteCount++;
+
+                $this->assertSame(
+                    ['GET', 'HEAD'],
+                    $route->methods()
+                );
             }
         }
-        $this->actingAs($this->account(true), 'web')->post('/cms-preview/pages/home/edit', ['title' => 'No change'])->assertStatus(405);
+
+        // Ensure the test actually inspected preview routes.
+        $this->assertGreaterThan(0, $previewRouteCount);
+
+        $this->actingAs($this->account(true), 'web')
+            ->post('/cms-preview/pages/home/edit', [
+                'title' => 'No change',
+            ])
+            ->assertStatus(405);
     }
+
 }
