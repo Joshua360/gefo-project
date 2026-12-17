@@ -13,13 +13,31 @@ final class PublicPortalDemoDataServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (!$this->app->environment(['local', 'testing'])) {
+        if (
+            ! $this->app->environment(['local', 'testing'])
+            && ! config('gef_demo_auth.preview_mode', false)
+        ) {
             return;
         }
 
-        $this->app->bindIf(PortfolioSummary::class, FixturePublicData::class);
-        $this->app->bindIf(PublicProjectProgress::class, FixturePublicData::class);
-        $this->app->bindIf(PublicDocumentCatalog::class, FixturePublicData::class);
-        $this->app->bindIf(PublicInsightsService::class, FixturePublicData::class);
+        $this->app->bindIf(
+            PortfolioSummary::class,
+            FixturePublicData::class
+        );
+
+        $this->app->bindIf(
+            PublicProjectProgress::class,
+            FixturePublicData::class
+        );
+
+        $this->app->bindIf(
+            PublicDocumentCatalog::class,
+            FixturePublicData::class
+        );
+
+        $this->app->bindIf(
+            PublicInsightsService::class,
+            FixturePublicData::class
+        );
     }
 }

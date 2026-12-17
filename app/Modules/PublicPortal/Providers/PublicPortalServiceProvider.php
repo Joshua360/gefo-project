@@ -10,7 +10,10 @@ class PublicPortalServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if ($this->app->environment(['local', 'testing'])) {
+        if (
+            $this->app->environment(['local', 'testing'])
+            || config('gef_demo_auth.preview_mode', false)
+        ) {
             $this->app->bindIf(
                 PublicProjectCatalog::class,
                 FixturePublicProjectCatalog::class
@@ -23,12 +26,14 @@ class PublicPortalServiceProvider extends ServiceProvider
         $modulePath = dirname(__DIR__);
 
         $this->loadRoutesFrom(
-            $modulePath . '/routes/web.php'
+            $modulePath.'/routes/web.php'
         );
 
         $this->loadViewsFrom(
-            $modulePath . '/resources/views',
+            $modulePath.'/resources/views',
             'public-portal'
         );
     }
 }
+
+
