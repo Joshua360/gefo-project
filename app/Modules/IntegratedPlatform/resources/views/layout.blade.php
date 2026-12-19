@@ -68,7 +68,10 @@
             @endif
         </div>
         <div class="platform-sidebar-bottom">
-            <a href="{{ route('gef.members.dashboard') }}">Member workspace <span aria-hidden="true">↗</span></a>
+            @if(\Illuminate\Support\Facades\Route::has('gef.members.dashboard'))
+<a href="{{ route('gef.members.dashboard') }}">Member workspace <span aria-hidden="true">↗</span></a>
+@endif
+
             <a href="{{ route('gef.portal.home') }}">Public portal <span aria-hidden="true">↗</span></a>
             @if($isAdmin)
                 <a href="{{ url('/admin') }}">CMS <span aria-hidden="true">↗</span></a>
