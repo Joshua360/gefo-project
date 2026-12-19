@@ -22,7 +22,10 @@
                     @endif
                 @else
                     <a class="s78-btn s78-btn-light" href="{{ route('gef.platform.section', ['module'=>'f07', 'section'=>'users']) }}">Explore sample users <span aria-hidden="true">→</span></a>
-                    <a class="s78-btn s78-btn-ghost" href="{{ route('gef.members.profile') }}">My existing member profile <span aria-hidden="true">↗</span></a>
+                    @if(\Illuminate\Support\Facades\Route::has('gef.members.profile'))
+<a class="s78-btn s78-btn-ghost" href="{{ route('gef.members.profile') }}">My existing member profile <span aria-hidden="true">↗</span></a>
+@endif
+
                 @endif
             </div>
         </div>
