@@ -51,5 +51,3 @@ class AppServiceProvider extends ServiceProvider
         ], true);
     }
 }
-
-
