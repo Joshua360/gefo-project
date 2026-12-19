@@ -1,27 +1,80 @@
 name: gef-platform
 
+# Local development stack. Run it with `docker compose --env-file .env.docker ...`.
+# Cloud hosts build only the Dockerfile; this file is not the production architecture.
+
+# Connection settings shared by every container that runs the application code.
+x-app-environment: &app-environment
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: "5432"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  MAIL_HOST: mailpit
+  MAIL_PORT: "1025"
+  GEF_LOCAL_DOCKER: "true"
+
+# The queue worker and the scheduler run the app image without Apache.
+x-app-background: &app-background
+  image: gef-platform-app
+  pull_policy: never
+  user: www-data
+  entrypoint: ["php", "artisan"]
+  env_file:
+    - .env.docker
+  environment: *app-environment
+  volumes:
+    - app_storage:/var/www/html/storage
+  depends_on:
+    # app runs the migrations on start, so wait until it is healthy.
+    app:
+      condition: service_healthy
+  restart: unless-stopped
+
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
+    image: gef-platform-app
     ports:
       # Local only. Demo authentication is not hardened for the public internet.
       - "127.0.0.1:8000:8080"
     env_file:
       - .env.docker
     environment:
-      DB_CONNECTION: pgsql
-      DB_HOST: db
-      DB_PORT: "5432"
+      <<: *app-environment
       PORT: "8080"
-      GEF_LOCAL_DOCKER: "true"
     volumes:
       - app_storage:/var/www/html/storage
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
+
+  # Queue worker (Laravel Horizon): GEF data sync, document processing, emails.
+  worker:
+    <<: *app-background
+    command: ["horizon"]
+    # Replaces the image's health check, which calls Apache.
+    healthcheck:
+      test: ["CMD", "php", "artisan", "horizon:status"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+
+  # Scheduler: the nightly GEF data sync, reminders and digests.
+  scheduler:
+    <<: *app-background
+    command: ["schedule:work"]
+    # schedule:work has no status command: check that the app boots and the schedule loads.
+    healthcheck:
+      test: ["CMD", "php", "artisan", "schedule:list"]
+      interval: 60s
+      timeout: 10s
+      start_period: 20s
 
   db:
     image: postgres:16-alpine
@@ -38,6 +91,57 @@ services:
       retries: 15
     restart: unless-stopped
 
+  # Redis: queues, cache and locks.
+  redis:
+    image: redis:7.4-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Mailpit catches every email the application sends. Open http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+  # Development tools on the code in this folder: Composer, tests and lint.
+  # Not started by `up`. Example:
+  #   docker compose --env-file .env.docker run --rm tools php artisan test
+  tools:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: gef-platform-tools
+    # Shares the database container's network, so PostgreSQL is at 127.0.0.1:
+    # the CMS and authentication tests refuse any database host that isn't local.
+    network_mode: "service:db"
+    # Only connection settings: phpunit.xml must stay in charge of the test settings.
+    environment:
+      <<: *app-environment
+      DB_HOST: 127.0.0.1
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.docker}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   app_storage:
+  redis_data:

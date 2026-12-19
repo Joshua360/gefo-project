@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+# Static analysis covers the backend team's code. Add each backend module
+# folder (app/Modules/...) here when it is created. The rest of the app has
+# about 200 findings at this level, so extending it there is for both teams
+# to agree first.
+parameters:
+    level: 6
+    paths:
+        - app/Providers/AppServiceProvider.php
+        - app/Providers/HorizonServiceProvider.php

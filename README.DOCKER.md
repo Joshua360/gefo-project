@@ -16,6 +16,54 @@ Prepared from the uploaded `gef-platform.zip` on 16 December 2026. This is a tar
 
 No existing Laravel routes, Blade/CSS templates, migrations, CMS records or stored data are changed.
 
+## Backend services and developer tools
+
+Added by the backend team. The app container, the Dockerfile's final image and the Railway deployment work as before.
+
+| Container | What it does | Where |
+|---|---|---|
+| `app` | The website, as before | http://localhost:8000 |
+| `worker` | Laravel Horizon: runs queued jobs (GEF data sync, document processing, emails) | Dashboard at http://localhost:8000/horizon (open only when `APP_ENV=local`) |
+| `scheduler` | Runs scheduled tasks (the nightly GEF data sync, reminders) | |
+| `redis` | Queues, cache and locks | |
+| `mailpit` | Catches every email the app sends; nothing reaches real inboxes | http://localhost:8025 (`MAILPIT_PORT` in `.env.docker` changes the port) |
+| `db` | PostgreSQL 16, as before | |
+| `tools` | Composer, tests and lint, run on the code in this folder. Not started by `up` | |
+
+`worker` and `scheduler` run the same image as `app`, so rebuild with `up --build` after code changes, as before.
+
+Horizon needs the PHP extensions `pcntl` and `posix`, which PHP on Windows doesn't have. `composer.json` declares them (`config.platform`), so `composer install` still works on Windows. Horizon itself runs only in Docker, where the image has both.
+
+**If you already have a `.env.docker`**, change these lines to match `.env.docker.example`. Without them the app keeps the `sync` queue and the log mailer:
+
+```text
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+MAIL_MAILER=smtp
+```
+
+### Tests and lint in Docker
+
+You don't need PHP on your machine. On Linux or macOS, `make setup` does the first run, and `make test` and `make lint` do the rest; run `make` to list the commands. On Windows (PowerShell), from the repository root:
+
+```powershell
+# Once: build the tools image, install the packages (with the dev tools) and create the test database
+docker compose --env-file .env.docker --profile tools build tools
+docker compose --env-file .env.docker run --rm tools composer install
+docker compose --env-file .env.docker exec db sh -c 'createdb -U "$POSTGRES_USER" gef_platform_test'
+
+# Run the tests (Pest runs the existing PHPUnit tests too)
+docker compose --env-file .env.docker run --rm tools php artisan test
+
+# Check the backend code: style (Pint) and static analysis (Larastan, see phpstan.neon)
+docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php
+docker compose --env-file .env.docker run --rm tools vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+The `tools` container shares the database container's network, so the tests find PostgreSQL at `127.0.0.1` as they expect. Tests refuse to run unless the database name ends in `_test`. Laravel only needs a `.env` file to exist; if you have none, create an empty one.
+
+`/up` now also checks the database, and Redis when the queue, cache or sessions use it. On Railway, where none of them do, it doesn't need Redis.
+
 ## Prerequisites on Windows
 
 Install **Docker Desktop** (WSL2 backend recommended), ensure the Docker engine is running, and keep PHP installed for the guarded patch installer. You do not need local Composer, Node or PostgreSQL to run the Docker stack.
@@ -134,7 +182,7 @@ For **Render**, select Docker as the runtime; its default port environment is al
 
 **CMS uploads:** The local Compose stack persists `storage/` in the `app_storage` volume. Cloud storage may be ephemeral or require an attached paid volume. Before publishing real media, configure durable storage (for example S3-compatible storage) and review the application media paths.
 
-**Background work:** This compose config uses `QUEUE_CONNECTION=sync` for a simple demo. If the application later uses asynchronous queued jobs, add a separate queue worker service and schedule tasks appropriately.
+**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which is enough while nothing is queued. Before the GEF data sync goes live, the hosted environment needs Redis plus a worker and a scheduler service, each running this image with the commands used in `compose.yaml` (`php artisan horizon`, `php artisan schedule:work`).
 
 ## Critical limitation: current demonstration routes are local-only
 

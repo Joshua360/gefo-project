@@ -35,7 +35,7 @@
             <h1>{{ $selected->title }}</h1>
             @if ($selected->summary)<div class="summary">{{ $selected->summary }}</div>@endif
             <div class="body {{ $selected->body_format === 'html' ? 'rich-body' : '' }}">@if ($selected->body_format === 'html'){{ \App\Modules\PublicPortal\Services\Cms\CmsBody::render($selected->body, $selected->body_format) }}@else{{ $selected->body }}@endif</div>
-            @include('gef-cms.content-blocks', ['blocks' => $selected->content_blocks ?? []])
+            @include('gef-cms::content-blocks', ['blocks' => $selected->content_blocks ?? []])
         </article>
         <aside>
             <h2>Revision history</h2>

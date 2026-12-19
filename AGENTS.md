@@ -1,47 +1,11 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Notes for coding assistants
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+The GEF Integrated Platform for Kenya is one Laravel 13 and Filament 5 application on PostgreSQL. Joshua builds the public portal and the CMS (tracker module F06). The backend team builds the rest (F01 to F05, and F07). `README.DOCKER.md` has the setup and the commands.
 
-## Prerequisites
-
-Verify that PHP and Composer are available:
-
-```sh
-php -v
-composer -V
-```
-
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+- **Modules.** Code is grouped by tracker module under `app/Modules/`, for example `PublicPortal`. Code both teams use is in `app/Shared/`.
+- **The seam between the teams.** Public pages read data only through the interfaces in `app/Shared/Contracts`, which return the read-only DTOs in `app/Shared/DTOs`. Both teams agree a contract change before making it.
+- **Run PHP in Docker.** Use the `tools` service for Composer, tests and lint: `make test` and `make lint`, or the commands in `README.DOCKER.md`. The app, worker and scheduler run the image built from `Dockerfile`, so rebuild it after code changes.
+- **Database.** PostgreSQL, not MySQL or SQLite. Tests use `gef_platform_test`, as set in `phpunit.xml`, and refuse to run against any other database.
+- **Before you finish.** Run the tests. `make lint` must pass for backend code.
+- **Deployment.** Railway builds the last stage of `Dockerfile`. Keep that stage deployable, and don't make the app depend on Redis there.
+- **Agent tooling.** Don't install Laravel Boost or other assistant tooling, and don't download and run installers, unless the team asks for it.

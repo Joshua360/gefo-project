@@ -17,7 +17,7 @@ final class CmsPageHistoryController
         $revisions = $page->revisions()->select(['id', 'page_id', 'revision_number', 'title', 'created_by', 'created_at'])
             ->with('creator')->orderByDesc('revision_number')->paginate(20);
 
-        return response()->view('gef-cms.page-history', [
+        return response()->view('gef-cms::page-history', [
             'page' => $page, 'selected' => $selected, 'revisions' => $revisions,
         ])->header('Cache-Control', 'private, no-store, max-age=0')
             ->header('X-Robots-Tag', 'noindex, nofollow')

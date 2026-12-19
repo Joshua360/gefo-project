@@ -7,15 +7,33 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git unzip \
         libicu-dev libpq-dev libzip-dev libonig-dev \
-        libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" \
-        bcmath exif gd intl mbstring opcache pdo_pgsql pgsql zip \
+        bcmath exif gd intl mbstring opcache pcntl pdo_pgsql pgsql zip \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
     && a2enmod rewrite headers \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /var/www/html
+
+# Development tools: Composer with the dev packages, tests and lint. Used by the
+# `tools` service in compose.yaml, which bind-mounts the code, so PHP runs with
+# the host user's IDs and the files it writes stay editable on the host.
+# Hosts such as Railway build the last stage (runtime), so this one is never deployed.
+FROM php-base AS dev
+ARG UID=1000
+ARG GID=1000
+ENV COMPOSER_HOME=/tmp/composer \
+    COMPOSER_CACHE_DIR=/tmp/composer/cache
+RUN groupmod -o -g "${GID}" www-data \
+    && usermod -o -u "${UID}" -g "${GID}" www-data \
+    && mkdir -p /tmp/composer/cache \
+    && chown -R www-data:www-data /tmp/composer /var/www \
+    && printf 'memory_limit=1G\n' > /usr/local/etc/php/conf.d/zz-dev-tools.ini
+USER www-data
 
 FROM php-base AS dependencies
 COPY composer.json composer.lock ./
