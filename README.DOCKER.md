@@ -44,7 +44,7 @@ MAIL_MAILER=smtp
 
 ### Tests and lint in Docker
 
-You don't need PHP on your machine. On Linux or macOS, `make setup` does the first run, and `make test` and `make lint` do the rest; run `make` to list the commands. On Windows (PowerShell), from the repository root:
+You don't need PHP on your machine. On Linux or macOS, `make setup` does the first run, and `make test` and `make lint` do the rest; `make ci` runs everything GitHub checks. Run `make` to list the commands. On Windows (PowerShell), from the repository root:
 
 ```powershell
 # Once: build the tools image, install the packages (with the dev tools) and create the test database
@@ -55,14 +55,32 @@ docker compose --env-file .env.docker exec db sh -c 'createdb -U "$POSTGRES_USER
 # Run the tests (Pest runs the existing PHPUnit tests too)
 docker compose --env-file .env.docker run --rm tools php artisan test
 
-# Check the backend code: style (Pint) and static analysis (Larastan, see phpstan.neon)
-docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php
+# Check the backend code: style (Pint, on the files listed as BACKEND_CODE in the Makefile)
+# and static analysis (Larastan, see phpstan.neon)
+docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php
 docker compose --env-file .env.docker run --rm tools vendor/bin/phpstan analyse --memory-limit=1G
+
+# Check the packages: composer.json is valid and none has a known security advisory
+docker compose --env-file .env.docker run --rm tools composer validate --no-check-publish
+docker compose --env-file .env.docker run --rm tools composer audit
 ```
 
 The `tools` container shares the database container's network, so the tests find PostgreSQL at `127.0.0.1` as they expect. Tests refuse to run unless the database name ends in `_test`. Laravel only needs a `.env` file to exist; if you have none, create an empty one.
 
 `/up` now also checks the database, and Redis when the queue, cache or sessions use it. On Railway, where none of them do, it doesn't need Redis.
+
+### Checks on GitHub
+
+Every pull request, and every push to `main`, runs two checks (`.github/workflows/ci.yml`):
+
+| Check | What it does |
+|---|---|
+| Lint, audit and tests | Builds the `tools` image and runs `make ci`: Pint and Larastan on the backend code, `composer validate` and `composer audit`, then the tests |
+| Production image builds | Builds the Dockerfile's last stage, the one Railway deploys |
+
+`make ci` leaves out the tests that already failed when CI was added. They are listed as `KNOWN_FAILURES` in the Makefile; delete a name there once its test passes. `make test` still runs every test.
+
+A new security advisory for any package fails the audit, even in a pull request that didn't touch that package. Update the package to fix it, for example `composer update -w guzzlehttp/guzzle`.
 
 ## Prerequisites on Windows
 
