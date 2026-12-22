@@ -81,6 +81,8 @@ On a hosted service, run `php artisan db:seed --class=ReferenceDataSeeder --forc
 
 `GEF_PUBLIC_DATA_SOURCE` sets where the public pages get project data from. Left unset, they use Joshua's sample data wherever it exists (local, testing and `GEF_PREVIEW_MODE=true`) and the database everywhere else. Set it to `database` to see the real tables locally, or to `fixtures` to keep the sample data. Any other value stops the app with an error, so a typo can't go unnoticed. The cycle pages follow the same setting: the sample data has GEF-1 to GEF-8, and the database has the pilot phase and GEF-1 to GEF-9.
 
+The CMS and the admin panel let in the emails in `GEF_DEMO_CMS_ADMINS` and the staff whose role can publish news and pages: the content editor, the OFP approver and the super administrator.
+
 ### Checks on GitHub
 
 Every pull request, and every push to `main`, runs two checks (`.github/workflows/ci.yml`):
