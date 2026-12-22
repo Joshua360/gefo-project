@@ -17,5 +17,6 @@ return [
     App\Modules\PublicPortal\Providers\CmsPublishedMediaServiceProvider::class,
     App\Modules\IntegratedPlatform\Providers\IntegratedPlatformServiceProvider::class,
     App\Providers\HorizonServiceProvider::class,
+    App\Modules\ProjectPortfolio\Providers\ProjectPortfolioServiceProvider::class,
 ];
 

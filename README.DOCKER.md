@@ -57,7 +57,7 @@ docker compose --env-file .env.docker run --rm tools php artisan test
 
 # Check the backend code: style (Pint, on the files listed as BACKEND_CODE in the Makefile)
 # and static analysis (Larastan, see phpstan.neon)
-docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php
+docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
 docker compose --env-file .env.docker run --rm tools vendor/bin/phpstan analyse --memory-limit=1G
 
 # Check the packages: composer.json is valid and none has a known security advisory
@@ -68,6 +68,18 @@ docker compose --env-file .env.docker run --rm tools composer audit
 The `tools` container shares the database container's network, so the tests find PostgreSQL at `127.0.0.1` as they expect. Tests refuse to run unless the database name ends in `_test`. Laravel only needs a `.env` file to exist; if you have none, create an empty one.
 
 `/up` now also checks the database, and Redis when the queue, cache or sessions use it. On Railway, where none of them do, it doesn't need Redis.
+
+### Project data and roles
+
+The migrations create the backend's tables: projects, cycles, agencies, roles and permissions. Then fill in the reference data: the GEF cycles, the 18 GEF agencies, and the five staff roles with their permissions. Do it once per environment, and again after a change to the roles. It creates no users, and running it twice changes nothing:
+
+```powershell
+docker compose --env-file .env.docker run --rm tools php artisan db:seed --class=ReferenceDataSeeder
+```
+
+On a hosted service, run `php artisan db:seed --class=ReferenceDataSeeder --force` after the migrations.
+
+`GEF_PUBLIC_DATA_SOURCE` sets where the public pages get project data from. Left unset, they use Joshua's sample data wherever it exists (local, testing and `GEF_PREVIEW_MODE=true`) and the database everywhere else. Set it to `database` to see the real tables locally, or to `fixtures` to keep the sample data. Any other value stops the app with an error, so a typo can't go unnoticed.
 
 ### Checks on GitHub
 

@@ -7,6 +7,18 @@ includes:
 # to agree first.
 parameters:
     level: 6
+    # Read each model's casts() method, so cast columns get the types the app
+    # sees (enums, dates, decimal strings), not the raw database types.
+    parseModelCastsMethod: true
     paths:
         - app/Providers/AppServiceProvider.php
         - app/Providers/HorizonServiceProvider.php
+        - app/Modules/ProjectPortfolio
+        - app/Modules/IdentityAdministration
+        - database/factories/CycleFactory.php
+        - database/factories/AgencyFactory.php
+        - database/factories/ProjectFactory.php
+        - database/seeders/CycleSeeder.php
+        - database/seeders/AgencySeeder.php
+        - database/seeders/RolesAndPermissionsSeeder.php
+        - database/seeders/ReferenceDataSeeder.php
