@@ -79,7 +79,7 @@ docker compose --env-file .env.docker run --rm tools php artisan db:seed --class
 
 On a hosted service, run `php artisan db:seed --class=ReferenceDataSeeder --force` after the migrations.
 
-`GEF_PUBLIC_DATA_SOURCE` sets where the public pages get project data from. Left unset, they use Joshua's sample data wherever it exists (local, testing and `GEF_PREVIEW_MODE=true`) and the database everywhere else. Set it to `database` to see the real tables locally, or to `fixtures` to keep the sample data. Any other value stops the app with an error, so a typo can't go unnoticed.
+`GEF_PUBLIC_DATA_SOURCE` sets where the public pages get project data from. Left unset, they use Joshua's sample data wherever it exists (local, testing and `GEF_PREVIEW_MODE=true`) and the database everywhere else. Set it to `database` to see the real tables locally, or to `fixtures` to keep the sample data. Any other value stops the app with an error, so a typo can't go unnoticed. The cycle pages follow the same setting: the sample data has GEF-1 to GEF-8, and the database has the pilot phase and GEF-1 to GEF-9.
 
 ### Checks on GitHub
 

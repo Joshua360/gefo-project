@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\PublicPortal\Services\PresentationContent;
 use App\Modules\PublicPortal\Services\Cms\PublishedPortalContent;
 use App\Shared\Contracts\PortfolioSummary;
+use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectCatalog;
@@ -24,6 +25,7 @@ final class PresentationController extends Controller
         private PublicInsightsService $insights,
         private PresentationContent $content,
         private PublishedPortalContent $published,
+        private PublicCycleCatalog $cycleCatalog,
     ) {}
 
     private function page(string $name, array $data = []): View
@@ -77,7 +79,7 @@ final class PresentationController extends Controller
     public function cycles(): View
     {
         $counts = array_count_values(array_map(static fn (PublicProjectData $p): string => $p->cycle, $this->catalog->listPublished()));
-        return $this->page('cycles', ['cycles' => $this->content->cycles(), 'counts' => $counts]);
+        return $this->page('cycles', ['cycles' => $this->cycleCatalog->listCycles(), 'counts' => $counts]);
     }
 
     public function cycle(Request $request, string $cycle): View
@@ -90,8 +92,11 @@ final class PresentationController extends Controller
     private function directory(Request $request, ?string $fixedCycle = null): View
     {
         $q = $this->query($request, 'q');
+        $cycles = $this->cycleCatalog->listCycles();
+        $cycleNames = array_column($cycles, 'name', 'code');
+        abort_if($fixedCycle !== null && ! array_key_exists($fixedCycle, $cycleNames), 404);
         $cycle = $fixedCycle ?? $this->query($request, 'cycle');
-        if (! in_array($cycle, $this->content->cycles(), true)) { $cycle = ''; }
+        if (! array_key_exists($cycle, $cycleNames)) { $cycle = ''; }
         $focal = $this->query($request, 'focal');
         $agency = $this->query($request, 'agency');
         $status = $this->query($request, 'status');
@@ -108,7 +113,8 @@ final class PresentationController extends Controller
                 && ($status === '' || ($p->implementationStatus ?? 'Unavailable') === $status)));
         return $this->page('projects', [
             'projects' => $projects, 'q' => $q, 'cycle' => $cycle, 'fixedCycle' => $fixedCycle,
-            'cycles' => $this->content->cycles(), 'focal' => $focal, 'agency' => $agency, 'status' => $status,
+            'fixedCycleName' => $fixedCycle === null ? null : $cycleNames[$fixedCycle],
+            'cycles' => $cycles, 'focal' => $focal, 'agency' => $agency, 'status' => $status,
             'focals' => $choices($focals), 'agencies' => $choices($agencies), 'statuses' => $choices($statuses),
         ]);
     }

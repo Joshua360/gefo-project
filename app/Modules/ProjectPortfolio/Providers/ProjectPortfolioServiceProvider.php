@@ -3,12 +3,14 @@
 namespace App\Modules\ProjectPortfolio\Providers;
 
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
+use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
 use App\Modules\ProjectPortfolio\PublicData\NoPublishedProgress;
 use App\Modules\ProjectPortfolio\PublicData\PublicDataSource;
 use App\Shared\Contracts\PortfolioSummary;
+use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectCatalog;
@@ -22,6 +24,7 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
     private const array DATABASE_BINDINGS = [
         PublicProjectCatalog::class => EloquentPublicProjectCatalog::class,
         PortfolioSummary::class => EloquentPortfolioSummary::class,
+        PublicCycleCatalog::class => EloquentPublicCycleCatalog::class,
         PublicProjectProgress::class => NoPublishedProgress::class,
         PublicDocumentCatalog::class => NoPublicDocuments::class,
         PublicInsightsService::class => NoPublicInsights::class,

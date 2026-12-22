@@ -3,17 +3,19 @@
 namespace App\Modules\PublicPortal\Services;
 
 use App\Shared\Contracts\PortfolioSummary;
+use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectProgress;
 use App\Shared\DTOs\PortfolioSummaryData;
+use App\Shared\DTOs\PublicCycleData;
 use App\Shared\DTOs\PublicDocumentData;
 use App\Shared\DTOs\PublicInsightData;
 use App\Shared\DTOs\PublicProjectData;
 use App\Shared\DTOs\PublicProjectProgressData;
 
 /** Synthetic preview data. Never bind in a production environment. */
-final class FixturePublicData implements PortfolioSummary, PublicProjectProgress, PublicDocumentCatalog, PublicInsightsService
+final class FixturePublicData implements PortfolioSummary, PublicProjectProgress, PublicDocumentCatalog, PublicInsightsService, PublicCycleCatalog
 {
     public function __construct(private FixturePublicProjectCatalog $projects) {}
 
@@ -84,6 +86,15 @@ final class FixturePublicData implements PortfolioSummary, PublicProjectProgress
             ($item->projectGefId === null || $this->projects->findPublishedByGefId($item->projectGefId) !== null)
             && ($gefId === null || $item->projectGefId === $gefId)
         ));
+    }
+
+    /** The eight cycle labels the preview has always shown. */
+    public function listCycles(): array
+    {
+        return array_map(
+            static fn (int $number): PublicCycleData => new PublicCycleData(code: 'GEF-'.$number, name: 'GEF-'.$number),
+            range(1, 8)
+        );
     }
 
     public function listPublicInsights(?string $gefId = null): array

@@ -20,6 +20,9 @@ return new class extends Migration
         });
 
         DB::statement('alter table cycles add constraint cycles_dates_in_order check (ends_on > starts_on)');
+        // The code is part of the public cycle page's URL: keep it to the
+        // pattern that page's route accepts.
+        DB::statement("alter table cycles add constraint cycles_code_format check (code ~ '^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$')");
     }
 
     public function down(): void
