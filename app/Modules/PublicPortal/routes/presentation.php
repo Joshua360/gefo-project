@@ -10,7 +10,7 @@ Route::middleware(['web', PresentationOnly::class])
         Route::get('/pages/{slug}', [Portal::class, 'customPage'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('pages.show');
         Route::get('/about', [Portal::class, 'about'])->name('about');
         Route::get('/cycles', [Portal::class, 'cycles'])->name('cycles.index');
-        Route::get('/cycles/{cycle}', [Portal::class, 'cycle'])->where('cycle', 'GEF-[1-8]')->name('cycles.show');
+        Route::get('/cycles/{cycle}', [Portal::class, 'cycle'])->where('cycle', '[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*')->name('cycles.show');
         Route::get('/projects', [Portal::class, 'projects'])->name('projects.index');
         Route::get('/projects/{gefId}', [Portal::class, 'project'])->name('projects.show');
         Route::get('/news', [Portal::class, 'news'])->name('news.index');

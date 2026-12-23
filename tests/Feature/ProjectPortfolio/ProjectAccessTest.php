@@ -1,0 +1,90 @@
+<?php
+
+use App\Models\User;
+use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\ProjectPortfolio\Models\Project;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $this->assigned = Project::factory()->create();
+    $this->other = Project::factory()->published()->create();
+});
+
+function staffMember(?Role $role, Project ...$assignedTo): User
+{
+    $user = User::factory()->create();
+
+    if ($role !== null) {
+        $user->assignRole($role->value);
+    }
+
+    foreach ($assignedTo as $project) {
+        $project->assignedUsers()->attach($user);
+    }
+
+    return $user;
+}
+
+/** @return list<int> */
+function reachableProjectIds(User $user): array
+{
+    return Project::query()->visibleTo($user)->orderBy('id')->pluck('id')->all();
+}
+
+it('lets clerks, approvers and super admins reach every project', function (Role $role) {
+    expect(reachableProjectIds(staffMember($role)))->toBe([$this->assigned->id, $this->other->id]);
+})->with([Role::DataClerk, Role::OfpApprover, Role::SuperAdmin]);
+
+it('limits agency staff to the projects they are assigned to', function () {
+    $agencyStaff = staffMember(Role::AgencyStaff, $this->assigned);
+
+    expect(reachableProjectIds($agencyStaff))->toBe([$this->assigned->id])
+        ->and($agencyStaff->can('viewInternal', $this->assigned))->toBeTrue()
+        ->and($agencyStaff->can('updateTracking', $this->assigned))->toBeTrue()
+        ->and($agencyStaff->can('uploadDocuments', $this->assigned))->toBeTrue()
+        ->and($agencyStaff->can('viewInternal', $this->other))->toBeFalse()
+        ->and($agencyStaff->can('updateTracking', $this->other))->toBeFalse()
+        ->and($agencyStaff->can('viewRestrictedDocuments', $this->other))->toBeFalse();
+});
+
+it('gives no project access to content editors or to users without a role, even when assigned', function (?Role $role) {
+    $user = staffMember($role, $this->assigned);
+
+    expect(reachableProjectIds($user))->toBe([])
+        ->and($user->can('viewInternal', $this->assigned))->toBeFalse()
+        ->and($user->can('updateTracking', $this->assigned))->toBeFalse()
+        ->and($user->can('viewRestrictedDocuments', $this->assigned))->toBeFalse();
+})->with(['content editor' => Role::ContentEditor, 'no role' => null]);
+
+it('lets only approvers and super admins publish', function (Role $role, bool $canPublish) {
+    $user = staffMember($role, $this->assigned);
+
+    expect($user->can('publish', $this->assigned))->toBe($canPublish);
+})->with([
+    'data clerk' => [Role::DataClerk, false],
+    'agency staff on their own project' => [Role::AgencyStaff, false],
+    'OFP approver' => [Role::OfpApprover, true],
+    'content editor' => [Role::ContentEditor, false],
+    'super admin' => [Role::SuperAdmin, true],
+]);
+
+it('refuses everything to guests', function () {
+    expect(auth()->guest())->toBeTrue()
+        ->and(Gate::allows('viewInternal', $this->other))->toBeFalse()
+        ->and(Gate::allows('publish', $this->other))->toBeFalse();
+});
+
+it('does not let a form publish a project by mass assignment', function () {
+    $project = Project::factory()->create();
+
+    $project->fill(['visibility' => 'published', 'published_at' => now()])->save();
+
+    expect($project->fresh()->visibility->value)->toBe('draft')
+        ->and($project->fresh()->published_at)->toBeNull();
+});

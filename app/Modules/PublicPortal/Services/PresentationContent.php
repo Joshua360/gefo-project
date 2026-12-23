@@ -15,11 +15,6 @@ final class PresentationContent
         ];
     }
 
-    public function cycles(): array
-    {
-        return array_map(static fn (int $number): string => 'GEF-'.$number, range(1, 8));
-    }
-
     public function articles(): array
     {
         return [

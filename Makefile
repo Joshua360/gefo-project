@@ -11,7 +11,17 @@ export GID := $(shell id -g)
 # The backend team's code, which `make lint` checks. Add each backend module here
 # and in phpstan.neon when it is created. The rest of the app is not checked yet.
 BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php \
-	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php
+	app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php \
+	database/migrations/2026_12_22_190000_create_cycles_table.php \
+	database/migrations/2026_12_22_190100_create_agencies_table.php \
+	database/migrations/2026_12_22_190200_create_projects_table.php \
+	database/migrations/2026_12_22_190300_create_agency_project_table.php \
+	database/migrations/2026_12_22_190400_create_project_user_table.php \
+	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php \
+	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
+	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \
+	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php \
+	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
 
 # Tests that already failed on main when CI was added: the CMS and preview tests below.
 # `make ci` leaves them out so a red result always means something new broke; `make test`
