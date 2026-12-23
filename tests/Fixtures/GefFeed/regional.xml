@@ -1,0 +1,795 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test copy: a few activities from the GEF Secretariat's IATI file generated on 20 Oct 2026 (CC BY 4.0, published through IATI). The activities are unchanged apart from line endings. -->  
+
+	   <iati-activities version="2.03" generated-datetime="2026-10-20T12:14:23"><iati-activity last-updated-datetime="2026-10-20T10:59:14"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-11892</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Global elimination of mercury in non-ferrous metals initiative - GEMINI</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41114" type="40" role="3" activity-id="">
+       <narrative>UNDP </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41116" type="40" role="3" activity-id="">
+       <narrative>UNEP </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41123" type="40" role="3" activity-id="">
+       <narrative>UNIDO </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative> </narrative>
+       </participating-org> <activity-status code="1"></activity-status><activity-date type="1"  iso-date= "2025-05-06">
+	    <narrative>PIF Approval Date </narrative>
+	   </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="1"></activity-scope><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:46:53"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-2123</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Conservation  Management of Pollinators for Sustainable Agriculture through an Ecosystem Approach</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41116" type="40" role="3" activity-id="">
+       <narrative>UNEP </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative>FAO (other EA listed under remarks) </narrative>
+       </participating-org> <activity-status code="3"></activity-status><activity-date type="1"  iso-date= "2008-07-30">
+	    <narrative>CEO Endorsement Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2008-11-01">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date><activity-date type="3"  iso-date= "2013-09-30">
+	   <narrative>Expected Completion Date </narrative> </activity-date><activity-date type="4"  iso-date= "2015-12-31">
+	    <narrative>Actual	 Completion Date </narrative> </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="1"></activity-scope><recipient-country code="BR" percentage="41.2218">
+       <narrative>Brazil</narrative>
+       </recipient-country><recipient-country code="GH" percentage="4.4851">
+       <narrative>Ghana</narrative>
+       </recipient-country><recipient-country code="IN" percentage="3.669">
+       <narrative>India</narrative>
+       </recipient-country><recipient-country code="KE" percentage="5.737">
+       <narrative>Kenya</narrative>
+       </recipient-country><recipient-country code="NP" percentage="2.3678">
+       <narrative>Nepal</narrative>
+       </recipient-country><recipient-country code="PK" percentage="4.0802">
+       <narrative>Pakistan</narrative>
+       </recipient-country><recipient-country code="ZA" percentage="7.3933">
+       <narrative>South Africa</narrative>
+       </recipient-country><recipient-region code="998" percentage="31.0457">
+       <narrative>Developing countries, unspecified</narrative>
+       </recipient-region> <sector code="41030"  vocabulary="1"  percentage="100.0 ">
+       <narrative>+![cdata[Biodiversity]]+</narrative>                                                                                                                                
+       </sector><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status> <budget type="1">
+       <period-start iso-date="2008-07-30"></period-start> 
+       <period-end iso-date="2009-07-29"> </period-end>
+       <value currency="USD" value-date="2008-07-30">1562136.40 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2009-07-30"></period-start> 
+       <period-end iso-date="2010-07-29"> </period-end>
+       <value currency="USD" value-date="2009-07-30">1562136.40 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2010-07-30"></period-start> 
+       <period-end iso-date="2011-07-29"> </period-end>
+       <value currency="USD" value-date="2010-07-30">1562136.40 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2011-07-30"></period-start> 
+       <period-end iso-date="2012-07-29"> </period-end>
+       <value currency="USD" value-date="2011-07-30">1562136.40 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2012-07-30"></period-start> 
+       <period-end iso-date="2013-07-29"> </period-end>
+       <value currency="USD" value-date="2012-07-30">1562136.40 </value>
+       </budget><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2012-06-25"></transaction-date>
+       <value currency="USD" value-date="2012-06-25">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2013-03-07"></transaction-date>
+       <value currency="USD" value-date="2013-03-07">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2014-01-17"></transaction-date>
+       <value currency="USD" value-date="2014-01-17">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2014-12-11"></transaction-date>
+       <value currency="USD" value-date="2014-12-11">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2015-10-14"></transaction-date>
+       <value currency="USD" value-date="2015-10-14">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2017-02-06"></transaction-date>
+       <value currency="USD" value-date="2017-02-06">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2025-09-17"></transaction-date>
+       <value currency="USD" value-date="2025-09-17">7663832  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>FAO (other EA listed under remarks)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2008-07-30"></transaction-date>
+       <value currency="USD" value-date="2008-07-30">7810682  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="UNEP">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:49:35"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-3808</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Mainstreaming Biodiversity Conservation and Sustainable Use for Improved Human Nutrition and Well-being</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41116" type="40" role="3" activity-id="">
+       <narrative>UNEP </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41301" type="40" role="3" activity-id="">
+       <narrative>FAO </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka) </narrative>
+       </participating-org> <activity-status code="3"></activity-status><activity-date type="1"  iso-date= "2011-11-13">
+	    <narrative>CEO Endorsement Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2012-04-01">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date><activity-date type="3"  iso-date= "2019-09-30">
+	   <narrative>Expected Completion Date </narrative> </activity-date><activity-date type="4"  iso-date= "2019-05-30">
+	    <narrative>Actual	 Completion Date </narrative> </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="1"></activity-scope><recipient-country code="BR" percentage="44.8282">
+       <narrative>Brazil</narrative>
+       </recipient-country><recipient-country code="KE" percentage="5.6012">
+       <narrative>Kenya</narrative>
+       </recipient-country><recipient-country code="LK" percentage="22.016">
+       <narrative>Sri Lanka</narrative>
+       </recipient-country><recipient-country code="TR" percentage="27.5546">
+       <narrative>Türkiye</narrative>
+       </recipient-country> <sector code="41030"  vocabulary="1"  percentage="100.0 ">
+       <narrative>+![cdata[Biodiversity]]+</narrative>                                                                                                                                
+       </sector><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status> <budget type="1">
+       <period-start iso-date="2011-11-13"></period-start> 
+       <period-end iso-date="2012-11-12"> </period-end>
+       <value currency="USD" value-date="2011-11-13">1103523.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2012-11-13"></period-start> 
+       <period-end iso-date="2013-11-12"> </period-end>
+       <value currency="USD" value-date="2012-11-13">1103523.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2013-11-13"></period-start> 
+       <period-end iso-date="2014-11-12"> </period-end>
+       <value currency="USD" value-date="2013-11-13">1103523.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2014-11-13"></period-start> 
+       <period-end iso-date="2015-11-12"> </period-end>
+       <value currency="USD" value-date="2014-11-13">1103523.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2015-11-13"></period-start> 
+       <period-end iso-date="2016-11-12"> </period-end>
+       <value currency="USD" value-date="2015-11-13">1103523.60 </value>
+       </budget><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2014-01-23"></transaction-date>
+       <value currency="USD" value-date="2014-01-23">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2014-01-23"></transaction-date>
+       <value currency="USD" value-date="2014-01-23">0  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2014-12-11"></transaction-date>
+       <value currency="USD" value-date="2014-12-11">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2014-12-11"></transaction-date>
+       <value currency="USD" value-date="2014-12-11">0  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2015-10-14"></transaction-date>
+       <value currency="USD" value-date="2015-10-14">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2015-10-14"></transaction-date>
+       <value currency="USD" value-date="2015-10-14">0  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2017-02-06"></transaction-date>
+       <value currency="USD" value-date="2017-02-06">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2017-02-06"></transaction-date>
+       <value currency="USD" value-date="2017-02-06">0  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2018-03-05"></transaction-date>
+       <value currency="USD" value-date="2018-03-05">0  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2018-03-05"></transaction-date>
+       <value currency="USD" value-date="2018-03-05">0  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2018-09-15"></transaction-date>
+       <value currency="USD" value-date="2018-09-15">4995000  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2018-09-15"></transaction-date>
+       <value currency="USD" value-date="2018-09-15">4995000  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2020-09-03"></transaction-date>
+       <value currency="USD" value-date="2020-09-03">-2339893  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2020-09-03"></transaction-date>
+       <value currency="USD" value-date="2020-09-03">-2339893  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2025-07-11"></transaction-date>
+       <value currency="USD" value-date="2025-07-11">2865118  </value>
+	   <provider-org provider-activity-id="41116">
+       <narrative>UNEP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2025-07-11"></transaction-date>
+       <value currency="USD" value-date="2025-07-11">2865118  </value>
+	   <provider-org provider-activity-id="41301">
+       <narrative>FAO</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Bioversity International (Italy), Ministerio do Meio Ambiente, Secretaria de Biodiversidade e Florestas (Brazil), Kenya Agricultural Research Institute, Ministry of Environment/Department of Agriculture (Sri Lanka)</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2011-11-13"></transaction-date>
+       <value currency="USD" value-date="2011-11-13">5517618  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="FAO">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2011-11-13"></transaction-date>
+       <value currency="USD" value-date="2011-11-13">5517618  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="UNEP">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction><document-link format="application/pdf" url="https://publicpartnershipdata.azureedge.net/gef/GEFDocuments/39756bd0-de7c-e811-8124-3863bb2e1360/TE/TerminalEvaluationTE_38082022teunepgeffspsphpehumannutritionBFN.pdf">
+	                <title xml:lang="en"><narrative>"Terminal Evaluation"</narrative></title><category code="A07"/>
+<category code="A08"/>
+							 </document-link></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:53:23"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-9071</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Global Partnership on Wildlife Conservation and Crime Prevention for Sustainable Development (PROGRAM)</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="30011" type="22" role="3" activity-id="">
+       <narrative>IUCN </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41114" type="40" role="3" activity-id="">
+       <narrative>UNDP </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41116" type="40" role="3" activity-id="">
+       <narrative>UNEP </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="44000" type="40" role="3" activity-id="">
+       <narrative>World Bank </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="46004" type="40" role="3" activity-id="">
+       <narrative>ADB </narrative>
+       </participating-org><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="WWF-US" type="22" role="3" activity-id="">
+       <narrative>WWF-US </narrative>
+       </participating-org><participating-org ref="" type="22" role="4" activity-id="">
+       <narrative>Govs of participating countries, Regional Centers of Excellence </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative>Govs of participating countries, Regional Centers of Excellence </narrative>
+       </participating-org> <activity-status code="1"></activity-status><activity-date type="1"  iso-date= "2015-06-04">
+	    <narrative>PIF Approval Date </narrative>
+	   </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="1"></activity-scope><recipient-country code="AF" percentage="0">
+       <narrative>Afghanistan</narrative>
+       </recipient-country><recipient-country code="BW" percentage="0">
+       <narrative>Botswana</narrative>
+       </recipient-country><recipient-country code="CG" percentage="0">
+       <narrative>Congo</narrative>
+       </recipient-country><recipient-country code="CM" percentage="0">
+       <narrative>Cameroon</narrative>
+       </recipient-country><recipient-country code="ET" percentage="0">
+       <narrative>Ethiopia</narrative>
+       </recipient-country><recipient-country code="GA" percentage="0">
+       <narrative>Gabon</narrative>
+       </recipient-country><recipient-country code="ID" percentage="0">
+       <narrative>Indonesia</narrative>
+       </recipient-country><recipient-country code="IN" percentage="0">
+       <narrative>India</narrative>
+       </recipient-country><recipient-country code="KE" percentage="0">
+       <narrative>Kenya</narrative>
+       </recipient-country><recipient-country code="ML" percentage="0">
+       <narrative>Mali</narrative>
+       </recipient-country><recipient-country code="MW" percentage="0">
+       <narrative>Malawi</narrative>
+       </recipient-country><recipient-country code="MZ" percentage="0">
+       <narrative>Mozambique</narrative>
+       </recipient-country><recipient-country code="PH" percentage="0">
+       <narrative>Philippines</narrative>
+       </recipient-country><recipient-country code="TH" percentage="0">
+       <narrative>Thailand</narrative>
+       </recipient-country><recipient-country code="TZ" percentage="100">
+       <narrative>Tanzania</narrative>
+       </recipient-country><recipient-country code="VN" percentage="0">
+       <narrative>Viet Nam</narrative>
+       </recipient-country><recipient-country code="ZA" percentage="0">
+       <narrative>South Africa</narrative>
+       </recipient-country><recipient-country code="ZM" percentage="0">
+       <narrative>Zambia</narrative>
+       </recipient-country><recipient-country code="ZW" percentage="0">
+       <narrative>Zimbabwe</narrative>
+       </recipient-country><recipient-region code="998" percentage="0">
+       <narrative>Developing countries, unspecified</narrative>
+       </recipient-region><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:59:14"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-11901</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Global Microfinance Initiative for Locally Led Action</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="44000" type="40" role="3" activity-id="">
+       <narrative>World Bank </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative>World Bank </narrative>
+       </participating-org> <activity-status code="1"></activity-status><activity-date type="1"  iso-date= "2025-05-06">
+	    <narrative>PIF Approval Date </narrative>
+	   </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="1"></activity-scope><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:48:54"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-3514</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>4th Operational Phase of the GEF Small Grants Programme (RAF1)</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41114" type="40" role="3" activity-id="">
+       <narrative>UNDP </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative> </narrative>
+       </participating-org> <activity-status code="4"></activity-status><activity-date type="1"  iso-date= "2007-08-09">
+	    <narrative>CEO Endorsement Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2007-09-30">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date><activity-date type="4"  iso-date= "2017-12-31">
+	    <narrative>Actual	 Completion Date </narrative> </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="1"></activity-scope><recipient-country code="AR" percentage="2.1183">
+       <narrative>Argentina</narrative>
+       </recipient-country><recipient-country code="BG" percentage="2.1183">
+       <narrative>Bulgaria</narrative>
+       </recipient-country><recipient-country code="BO" percentage="2.1182">
+       <narrative>Bolivia</narrative>
+       </recipient-country><recipient-country code="BR" percentage="6.3548">
+       <narrative>Brazil</narrative>
+       </recipient-country><recipient-country code="BY" percentage="2.8244">
+       <narrative>Belarus</narrative>
+       </recipient-country><recipient-country code="CI" percentage="1.0591">
+       <narrative>Cote d'Ivoire</narrative>
+       </recipient-country><recipient-country code="CL" percentage="4.2365">
+       <narrative>Chile</narrative>
+       </recipient-country><recipient-country code="CR" percentage="2.1183">
+       <narrative>Costa Rica</narrative>
+       </recipient-country><recipient-country code="CU" percentage="1.9065">
+       <narrative>Cuba</narrative>
+       </recipient-country><recipient-country code="DO" percentage="2.1183">
+       <narrative>Dominican Republic</narrative>
+       </recipient-country><recipient-country code="EC" percentage="6.239">
+       <narrative>Ecuador</narrative>
+       </recipient-country><recipient-country code="EG" percentage="2.1183">
+       <narrative>Egypt</narrative>
+       </recipient-country><recipient-country code="ET" percentage="1.7652">
+       <narrative>Ethiopia</narrative>
+       </recipient-country><recipient-country code="FJ" percentage="0.7061">
+       <narrative>Fiji</narrative>
+       </recipient-country><recipient-country code="HN" percentage="1.4122">
+       <narrative>Honduras</narrative>
+       </recipient-country><recipient-country code="HT" percentage="2.1183">
+       <narrative>Haiti</narrative>
+       </recipient-country><recipient-country code="ID" percentage="5.7899">
+       <narrative>Indonesia</narrative>
+       </recipient-country><recipient-country code="JM" percentage="1.8005">
+       <narrative>Jamaica</narrative>
+       </recipient-country><recipient-country code="KE" percentage="2.1183">
+       <narrative>Kenya</narrative>
+       </recipient-country><recipient-country code="KH" percentage="2.1183">
+       <narrative>Cambodia</narrative>
+       </recipient-country><recipient-country code="KZ" percentage="2.1183">
+       <narrative>Kazakhstan</narrative>
+       </recipient-country><recipient-country code="LK" percentage="2.5836">
+       <narrative>Sri Lanka</narrative>
+       </recipient-country><recipient-country code="MA" percentage="1.4122">
+       <narrative>Morocco</narrative>
+       </recipient-country><recipient-country code="MG" percentage="4.9426">
+       <narrative>Madagascar</narrative>
+       </recipient-country><recipient-country code="MU" percentage="2.1183">
+       <narrative>Mauritius</narrative>
+       </recipient-country><recipient-country code="MY" percentage="4.6814">
+       <narrative>Malaysia</narrative>
+       </recipient-country><recipient-country code="MZ" percentage="1.271">
+       <narrative>Mozambique</narrative>
+       </recipient-country><recipient-country code="NA" percentage="2.1183">
+       <narrative>Namibia</narrative>
+       </recipient-country><recipient-country code="PA" percentage="1.4122">
+       <narrative>Panama</narrative>
+       </recipient-country><recipient-country code="PE" percentage="5.6487">
+       <narrative>Peru</narrative>
+       </recipient-country><recipient-country code="PK" percentage="3.5305">
+       <narrative>Pakistan</narrative>
+       </recipient-country><recipient-country code="RO" percentage="2.1183">
+       <narrative>Romania</narrative>
+       </recipient-country><recipient-country code="SY" percentage="0.8826">
+       <narrative>Syria</narrative>
+       </recipient-country><recipient-country code="TH" percentage="2.8244">
+       <narrative>Thailand</narrative>
+       </recipient-country><recipient-country code="TR" percentage="2.8244">
+       <narrative>Türkiye</narrative>
+       </recipient-country><recipient-country code="TZ" percentage="2.1183">
+       <narrative>Tanzania</narrative>
+       </recipient-country><recipient-country code="UG" percentage="2.1183">
+       <narrative>Uganda</narrative>
+       </recipient-country><recipient-country code="VN" percentage="2.1183">
+       <narrative>Viet Nam</narrative>
+       </recipient-country> <sector code="41010"  vocabulary="1"  percentage="100.0 ">
+       <narrative>+![cdata[Environmental policy and administrative management]]+</narrative>                                                                                                                                
+       </sector><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status> <budget type="1">
+       <period-start iso-date="2007-08-09"></period-start> 
+       <period-end iso-date="2008-08-08"> </period-end>
+       <value currency="USD" value-date="2007-08-09">2729499.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2008-08-09"></period-start> 
+       <period-end iso-date="2009-08-08"> </period-end>
+       <value currency="USD" value-date="2008-08-09">2729499.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2009-08-09"></period-start> 
+       <period-end iso-date="2010-08-08"> </period-end>
+       <value currency="USD" value-date="2009-08-09">2729499.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2010-08-09"></period-start> 
+       <period-end iso-date="2011-08-08"> </period-end>
+       <value currency="USD" value-date="2010-08-09">2729499.60 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2011-08-09"></period-start> 
+       <period-end iso-date="2012-08-08"> </period-end>
+       <value currency="USD" value-date="2011-08-09">2729499.60 </value>
+       </budget><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2011-08-22"></transaction-date>
+       <value currency="USD" value-date="2011-08-22">0  </value>
+	   <provider-org provider-activity-id="41114">
+       <narrative>UNDP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>NA</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2007-08-09"></transaction-date>
+       <value currency="USD" value-date="2007-08-09">13647498  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="UNDP">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction></iati-activity></iati-activities>

@@ -8,6 +8,7 @@ use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\Policies\ProjectPolicy;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A GEF project in Kenya. Columns starting with gef_ hold what the GEF
@@ -25,12 +27,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  *
  * Visibility and published_at are deliberately not fillable: a project is
  * published only by the approval workflow (F04), never by a form submission.
+ * Neither is gef_left_feed_at, which only the GEF sync sets.
  */
 #[Fillable([
-    'gef_project_id', 'source', 'cycle_id',
-    'gef_title', 'gef_description', 'gef_stage', 'gef_focal_areas',
-    'gef_grant_usd', 'gef_co_financing_usd',
-    'gef_start_date', 'gef_end_date', 'gef_source_as_of',
+    'gef_project_id', 'iati_identifier', 'source', 'cycle_id', 'cycle_is_derived',
+    'gef_title', 'gef_description', 'gef_stage', 'gef_focal_areas', 'gef_sectors',
+    'gef_grant_usd', 'gef_co_financing_usd', 'gef_kenya_share_percent',
+    'gef_approval_date', 'gef_start_date', 'gef_end_date', 'gef_source_as_of',
+    'gef_executing_partners',
 ])]
 #[UseFactory(ProjectFactory::class)]
 #[UsePolicy(ProjectPolicy::class)]
@@ -42,7 +46,10 @@ final class Project extends Model
     /** @var array<string, mixed> */
     protected $attributes = [
         'visibility' => 'draft',
+        'cycle_is_derived' => false,
         'gef_focal_areas' => '[]',
+        'gef_sectors' => '[]',
+        'gef_executing_partners' => '[]',
     ];
 
     /** @return BelongsTo<Cycle, $this> */
@@ -62,7 +69,27 @@ final class Project extends Model
     /** @return BelongsToMany<Agency, $this> */
     public function implementingAgencies(): BelongsToMany
     {
-        return $this->agencies()->wherePivot('role', AgencyRole::Implementing->value);
+        // withPivotValue, so attach() and sync() through this relation set the
+        // role and leave the executing partners alone.
+        return $this->agencies()->withPivotValue('role', AgencyRole::Implementing->value);
+    }
+
+    /** @return HasMany<ProjectLocation, $this> */
+    public function locations(): HasMany
+    {
+        return $this->hasMany(ProjectLocation::class);
+    }
+
+    /** @return HasMany<ProjectOverride, $this> */
+    public function overrides(): HasMany
+    {
+        return $this->hasMany(ProjectOverride::class);
+    }
+
+    /** @return HasMany<SyncChange, $this> */
+    public function gefSyncChanges(): HasMany
+    {
+        return $this->hasMany(SyncChange::class);
     }
 
     /**
@@ -124,7 +151,13 @@ final class Project extends Model
             'visibility' => ProjectVisibility::class,
             'published_at' => 'immutable_datetime',
             'gef_stage' => ProjectStage::class,
+            'cycle_is_derived' => 'boolean',
             'gef_focal_areas' => 'array',
+            'gef_sectors' => 'array',
+            'gef_executing_partners' => 'array',
+            'gef_kenya_share_percent' => 'decimal:4',
+            'gef_approval_date' => 'immutable_date',
+            'gef_left_feed_at' => 'immutable_datetime',
             'gef_grant_usd' => 'decimal:2',
             'gef_co_financing_usd' => 'decimal:2',
             'gef_start_date' => 'immutable_date',

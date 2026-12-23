@@ -1,0 +1,394 @@
+<?php
+
+use App\Models\User;
+use App\Modules\ProjectPortfolio\Enums\ProjectSource;
+use App\Modules\ProjectPortfolio\Enums\ProjectStage;
+use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
+use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
+use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
+use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeStatus;
+use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
+use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
+use App\Modules\ProjectPortfolio\GefSync\GefSync;
+use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
+use App\Modules\ProjectPortfolio\GefSync\Models\SourceSnapshot;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
+use App\Modules\ProjectPortfolio\Models\Agency;
+use App\Modules\ProjectPortfolio\Models\Cycle;
+use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\Models\ProjectLocation;
+use Database\Seeders\AgencySeeder;
+use Database\Seeders\CycleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed([CycleSeeder::class, AgencySeeder::class]);
+
+    // What GEF's host and IATI's copy serve. Tests edit these between runs.
+    $fixtures = dirname(__DIR__, 3).'/Fixtures/GefFeed';
+    $this->files = [
+        'kenya' => (string) file_get_contents("{$fixtures}/kenya.xml"),
+        'regional' => (string) file_get_contents("{$fixtures}/regional.xml"),
+    ];
+    $this->hostsDown = [];
+
+    Http::preventStrayRequests();
+    Http::fake(function (Request $request) {
+        $host = (string) parse_url($request->url(), PHP_URL_HOST);
+
+        if (in_array($host, $this->hostsDown, true)) {
+            return Http::response('Service unavailable', 503);
+        }
+
+        $body = $this->files[preg_match('/KE\.xml|gef-ke\.xml/', $request->url()) === 1 ? 'kenya' : 'regional'];
+        $etag = '"'.hash('sha256', $host.$body).'"';
+
+        return $request->hasHeader('If-None-Match', $etag)
+            ? Http::response('', 304)
+            : Http::response($body, 200, ['ETag' => $etag]);
+    });
+
+    $this->sync = fn (): SyncRun => app(GefSync::class)->run(SyncTrigger::Console);
+
+    $this->edit = function (string $feed, string $search, string $replace): void {
+        expect(substr_count($this->files[$feed], $search))->toBe(1);
+        $this->files[$feed] = str_replace($search, $replace, $this->files[$feed]);
+    };
+
+    $this->remove = function (string $feed, string $gefProjectId): void {
+        $pattern = '#<iati-activity[^>]*>\s*<iati-identifier>XI-BRIDGE-6385676864-'.$gefProjectId.'</iati-identifier>.*?</iati-activity>#s';
+        $this->files[$feed] = (string) preg_replace($pattern, '', $this->files[$feed], 1, $count);
+        expect($count)->toBe(1);
+    };
+
+    $this->lewaTitle = fn (string $title): string => "<title>\n       <narrative>{$title}</narrative>";
+    $this->lewaStatus = '<activity-status code="3"></activity-status><activity-date type="1"  iso-date= "1999-07-19">';
+});
+
+it('creates a draft for each Kenyan project on the first run', function () {
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Succeeded)
+        ->and($run->error)->toBeNull()
+        ->and($run->activities)->toBe(8)
+        ->and($run->activities_skipped)->toBe(0)
+        ->and($run->projects_created)->toBe(8)
+        ->and($run->changes_pending)->toBe(8)
+        ->and($run->changes_applied)->toBe(0)
+        // The regional file's projects in other countries are left out.
+        ->and(Project::query()->orderBy('id')->pluck('gef_project_id')->all())
+        ->toBe(['18', '9708', '10589', '11153', '2123', '3808', '9071', '3514'])
+        ->and(Project::query()->published()->count())->toBe(0);
+
+    $lewa = Project::query()->with(['cycle', 'implementingAgencies'])->where('gef_project_id', '18')->sole();
+
+    expect($lewa->source)->toBe(ProjectSource::Iati)
+        ->and($lewa->visibility)->toBe(ProjectVisibility::Draft)
+        ->and($lewa->iati_identifier)->toBe('XI-BRIDGE-6385676864-18')
+        ->and($lewa->gef_title)->toBe('Lewa Wildlife Conservancy')
+        ->and($lewa->gef_description)->toBeNull()
+        ->and($lewa->gef_stage)->toBe(ProjectStage::Completed)
+        ->and($lewa->gef_grant_usd)->toBe('725000.00')
+        ->and($lewa->gef_co_financing_usd)->toBeNull()
+        ->and($lewa->gef_approval_date?->toDateString())->toBe('1999-07-19')
+        ->and($lewa->gef_start_date?->toDateString())->toBe('2000-03-22')
+        ->and($lewa->gef_end_date?->toDateString())->toBe('2003-10-01')
+        ->and($lewa->gef_kenya_share_percent)->toBe('100.0000')
+        ->and($lewa->gef_sectors)->toBe(['Biodiversity'])
+        ->and($lewa->gef_focal_areas)->toBe([])
+        ->and($lewa->gef_executing_partners)->toBe(['Lewa Wildlife Conservancy'])
+        ->and($lewa->gef_source_as_of?->toDateString())->toBe('2026-10-20')
+        ->and($lewa->cycle?->code)->toBe('GEF-2')
+        ->and($lewa->cycle_is_derived)->toBeTrue()
+        ->and($lewa->implementingAgencies->pluck('code')->all())->toBe(['WB'])
+        // Matched by name, so GEF's reference is kept for later runs.
+        ->and(Agency::query()->where('code', 'WB')->value('iati_org_ref'))->toBe('44000');
+
+    $change = SyncChange::query()->where('project_id', $lewa->id)->sole();
+
+    expect($change->kind)->toBe(SyncChangeKind::NewProject)
+        ->and($change->status)->toBe(SyncChangeStatus::Pending)
+        ->and($change->new_value)->toEqual(['title' => 'Lewa Wildlife Conservancy', 'feed' => 'kenya'])
+        ->and(SourceSnapshot::query()->count())->toBe(8)
+        ->and($run->files()->orderBy('id')->get()->map(fn ($file): array => [
+            $file->feed, $file->origin, $file->not_modified, $file->activities_total, $file->activities_kept, $file->generated_at?->toDateTimeString(),
+        ])->all())->toBe([
+            ['kenya', FeedOrigin::Gef, false, 4, 4, '2026-10-20 12:14:12'],
+            ['regional', FeedOrigin::Gef, false, 6, 4, '2026-10-20 12:14:23'],
+        ]);
+});
+
+it("reads the regional projects with Kenya's share", function () {
+    ($this->sync)();
+
+    $projects = Project::query()->with(['cycle', 'implementingAgencies', 'locations'])->get()->keyBy('gef_project_id');
+
+    expect($projects['3808']->gef_grant_usd)->toBe('5517618.00')
+        ->and($projects['2123']->gef_kenya_share_percent)->toBe('5.7370')
+        ->and($projects['2123']->gef_title)->toBe('Conservation Management of Pollinators for Sustainable Agriculture through an Ecosystem Approach')
+        ->and($projects['2123']->cycle?->code)->toBe('GEF-4')
+        ->and($projects['9071']->gef_stage)->toBe(ProjectStage::ConceptApproved)
+        ->and($projects['9071']->gef_grant_usd)->toBeNull()
+        ->and($projects['9071']->implementingAgencies->pluck('code')->sort()->values()->all())
+        ->toBe(['ADB', 'IUCN', 'UNDP', 'UNEP', 'WB', 'WWF-US'])
+        ->and($projects['9708']->locations->sortBy('id')->map(fn (ProjectLocation $location): array => [
+            $location->source, $location->name, $location->latitude, $location->longitude,
+        ])->values()->all())->toBe([
+            [ProjectSource::Iati, 'Vihiga', '0.535990', '34.792580'],
+            [ProjectSource::Iati, 'Migori', '-0.573610', '34.642280'],
+            [ProjectSource::Iati, 'Kakamega', '0.334000', '34.797000'],
+        ]);
+});
+
+it("stops early when GEF's files haven't changed", function () {
+    ($this->sync)();
+    $second = ($this->sync)();
+
+    expect($second->status)->toBe(SyncStatus::UpToDate)
+        ->and($second->files()->pluck('not_modified')->all())->toBe([true, true])
+        ->and(SyncChange::query()->count())->toBe(8)
+        ->and(SourceSnapshot::query()->count())->toBe(8);
+
+    Http::assertSent(fn (Request $request): bool => $request->hasHeader('If-None-Match'));
+});
+
+it('applies an ordinary change from GEF and logs it', function () {
+    ($this->sync)();
+    ($this->edit)('kenya', ($this->lewaTitle)('Lewa Wildlife Conservancy'), ($this->lewaTitle)('Lewa Wildlife Conservancy Trust'));
+
+    $run = ($this->sync)();
+    $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    $change = SyncChange::query()->where('sync_run_id', $run->id)->sole();
+
+    expect($run->status)->toBe(SyncStatus::Succeeded)
+        ->and($run->changes_applied)->toBe(1)
+        ->and($run->changes_pending)->toBe(0)
+        ->and($lewa->gef_title)->toBe('Lewa Wildlife Conservancy Trust')
+        ->and($change->kind)->toBe(SyncChangeKind::FieldChanged)
+        ->and($change->status)->toBe(SyncChangeStatus::Applied)
+        ->and($change->field)->toBe('gef_title')
+        ->and($change->old_value)->toBe('Lewa Wildlife Conservancy')
+        ->and($change->new_value)->toBe('Lewa Wildlife Conservancy Trust')
+        ->and(SourceSnapshot::query()->where('project_id', $lewa->id)->count())->toBe(2);
+});
+
+it('holds grant and status changes for review, without queueing them again each night', function () {
+    ($this->sync)();
+    ($this->edit)('kenya', '>725000  </value>', '>800000  </value>');
+    ($this->edit)('kenya', $this->lewaStatus, str_replace('code="3"', 'code="2"', $this->lewaStatus));
+
+    $run = ($this->sync)();
+    // A change in the other file makes the next run read everything again.
+    ($this->edit)('regional', '<narrative>Conservation  Management', '<narrative>Conservation and Management');
+    $again = ($this->sync)();
+
+    $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    $waiting = SyncChange::query()->where('project_id', $lewa->id)->where('kind', SyncChangeKind::FieldChanged->value)->orderBy('field')->get();
+
+    expect($run->changes_pending)->toBe(2)
+        ->and($again->changes_pending)->toBe(0)
+        ->and($lewa->gef_grant_usd)->toBe('725000.00')
+        ->and($lewa->gef_stage)->toBe(ProjectStage::Completed)
+        ->and($waiting->map(fn (SyncChange $change): array => [$change->field, $change->status, $change->old_value, $change->new_value])->all())->toBe([
+            ['gef_grant_usd', SyncChangeStatus::Pending, '725000.00', '800000.00'],
+            ['gef_stage', SyncChangeStatus::Pending, 'completed', 'under_implementation'],
+        ]);
+});
+
+it('applies a grant change within the threshold set in config', function () {
+    config(['gef_sync.review_grant_change_percent' => 5]);
+    app()->forgetInstance(GefSyncSettings::class);
+    ($this->sync)();
+    ($this->edit)('kenya', '>725000  </value>', '>750000  </value>');
+
+    $run = ($this->sync)();
+
+    expect($run->changes_applied)->toBe(1)
+        ->and(Project::query()->where('gef_project_id', '18')->value('gef_grant_usd'))->toBe('750000.00');
+});
+
+it('records a conflict when GEF changes a field staff corrected', function () {
+    ($this->sync)();
+    $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    $lewa->overrides()->create([
+        'field' => 'gef_title',
+        'value' => 'Lewa Wildlife Conservancy (Laikipia)',
+        'reason' => 'The OFP list names the county.',
+        'user_id' => User::factory()->create()->id,
+    ]);
+    ($this->edit)('kenya', ($this->lewaTitle)('Lewa Wildlife Conservancy'), ($this->lewaTitle)('Lewa Conservancy'));
+
+    $run = ($this->sync)();
+    $change = SyncChange::query()->where('sync_run_id', $run->id)->sole();
+
+    expect($run->conflicts)->toBe(1)
+        ->and($change->status)->toBe(SyncChangeStatus::Conflict)
+        ->and($change->new_value)->toBe('Lewa Conservancy')
+        ->and($lewa->fresh()?->gef_title)->toBe('Lewa Wildlife Conservancy');
+});
+
+it("flags a project that leaves GEF's feed, keeps it, and clears the flag when it returns", function () {
+    ($this->sync)();
+    $original = $this->files['kenya'];
+    ($this->remove)('kenya', '9708');
+
+    $left = ($this->sync)();
+    $mercury = Project::query()->where('gef_project_id', '9708')->sole();
+
+    expect($left->status)->toBe(SyncStatus::Succeeded)
+        ->and($mercury->gef_left_feed_at)->not->toBeNull()
+        ->and(SyncChange::query()->where('sync_run_id', $left->id)->sole()->kind)->toBe(SyncChangeKind::LeftFeed);
+
+    $this->files['kenya'] = $original;
+    $returned = ($this->sync)();
+
+    expect($mercury->fresh()?->gef_left_feed_at)->toBeNull()
+        ->and(SyncChange::query()->where('sync_run_id', $returned->id)->sole()->kind)->toBe(SyncChangeKind::ReturnedToFeed);
+});
+
+it('changes nothing when many projects would leave at once', function () {
+    ($this->sync)();
+    config(['gef_sync.max_projects_leaving_per_run' => 1]);
+    app()->forgetInstance(GefSyncSettings::class);
+    ($this->remove)('kenya', '9708');
+    ($this->remove)('kenya', '10589');
+    ($this->edit)('kenya', ($this->lewaTitle)('Lewa Wildlife Conservancy'), ($this->lewaTitle)('Lewa Wildlife Conservancy Trust'));
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Failed)
+        ->and($run->error)->toStartWith('2 projects would be marked as gone from GEF\'s feed at once')
+        ->and($run->changes_applied)->toBe(0)
+        ->and(SyncChange::query()->where('sync_run_id', $run->id)->count())->toBe(0)
+        ->and(Project::query()->whereNotNull('gef_left_feed_at')->count())->toBe(0)
+        ->and(Project::query()->where('gef_project_id', '18')->value('gef_title'))->toBe('Lewa Wildlife Conservancy');
+});
+
+it('skips an activity it cannot read, says why, and still counts it as in the feed', function () {
+    ($this->sync)();
+    ($this->edit)('kenya', $this->lewaStatus, str_replace('code="3"', 'code="6"', $this->lewaStatus));
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Succeeded)
+        ->and($run->activities)->toBe(7)
+        ->and($run->activities_skipped)->toBe(1)
+        ->and($run->warnings)->toBe(['kenya: Activity XI-BRIDGE-6385676864-18 was skipped: its status code "6" has no matching GEF stage.'])
+        ->and(Project::query()->where('gef_project_id', '18')->value('gef_left_feed_at'))->toBeNull();
+});
+
+it('refuses a file with a DOCTYPE and changes nothing', function () {
+    $this->files['kenya'] = '<?xml version="1.0"?><!DOCTYPE iati-activities [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'
+        .'<iati-activities version="2.03"><iati-activity><iati-identifier>&xxe;</iati-identifier></iati-activity></iati-activities>';
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Failed)
+        ->and($run->error)->toBe('The kenya file was refused. The file declares a DOCTYPE, which IATI files never do, so it was refused.')
+        ->and(Project::query()->count())->toBe(0);
+});
+
+it("uses IATI's copy when GEF's host is down", function () {
+    $this->hostsDown = ['d2mxkr7359ifh6.cloudfront.net'];
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Succeeded)
+        ->and($run->projects_created)->toBe(8)
+        ->and($run->files()->orderBy('id')->pluck('origin')->all())->toBe([FeedOrigin::IatiCopy, FeedOrigin::IatiCopy]);
+});
+
+it('fails clearly when neither GEF nor IATI has the files', function () {
+    $this->hostsDown = ['d2mxkr7359ifh6.cloudfront.net', 'bulk-data.iatistandard.org'];
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Failed)
+        ->and($run->error)->toBe("The kenya file could not be downloaded. GEF's host answered with HTTP 503. IATI's cached copy answered with HTTP 503.")
+        ->and($run->finished_at)->not->toBeNull();
+});
+
+it('queues an implementing agency the portal does not know, once', function () {
+    ($this->edit)('kenya', 'ref="44000"', 'ref="XM-EXAMPLE-1"');
+    ($this->edit)('kenya', '<narrative>World Bank </narrative>', '<narrative>Example Agency</narrative>');
+
+    $run = ($this->sync)();
+    $lewa = Project::query()->with('implementingAgencies')->where('gef_project_id', '18')->sole();
+    $change = SyncChange::query()->where('project_id', $lewa->id)->where('kind', SyncChangeKind::UnknownAgency->value)->sole();
+
+    expect($run->changes_pending)->toBe(9)
+        ->and($lewa->implementingAgencies)->toBeEmpty()
+        ->and($change->status)->toBe(SyncChangeStatus::Pending)
+        ->and($change->new_value)->toEqual(['ref' => 'XM-EXAMPLE-1', 'name' => 'Example Agency']);
+
+    ($this->edit)('regional', '<narrative>Conservation  Management', '<narrative>Conservation and Management');
+
+    expect(($this->sync)()->changes_pending)->toBe(0);
+});
+
+it('keeps a cycle staff confirmed, and updates one that is still derived', function () {
+    ($this->sync)();
+    $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    $lewa->forceFill(['cycle_id' => Cycle::query()->where('code', 'GEF-3')->value('id'), 'cycle_is_derived' => false])->save();
+    ($this->edit)('kenya', 'iso-date= "1999-07-19"', 'iso-date= "2019-07-19"');
+    ($this->edit)('kenya', 'iso-date= "2018-06-11"', 'iso-date= "2019-07-19"');
+
+    $run = ($this->sync)();
+    $mercury = Project::query()->with('cycle')->where('gef_project_id', '9708')->sole();
+
+    expect($lewa->fresh()?->cycle?->code)->toBe('GEF-3')
+        ->and($lewa->fresh()?->gef_approval_date?->toDateString())->toBe('2019-07-19')
+        ->and($mercury->cycle?->code)->toBe('GEF-7')
+        ->and($mercury->cycle_is_derived)->toBeTrue()
+        ->and(SyncChange::query()->where('sync_run_id', $run->id)->where('field', 'cycle')->count())->toBe(1);
+});
+
+it('leaves a project staff entered by hand for a clerk to merge', function () {
+    $manual = Project::factory()->create([
+        'gef_project_id' => '18',
+        'source' => ProjectSource::Manual,
+        'gef_title' => 'Lewa Conservancy (OFP list)',
+        'gef_source_as_of' => '2026-01-01',
+    ]);
+
+    $run = ($this->sync)();
+    $changes = SyncChange::query()->where('project_id', $manual->id)->get();
+
+    expect($run->projects_created)->toBe(7)
+        ->and($manual->fresh()?->gef_title)->toBe('Lewa Conservancy (OFP list)')
+        ->and($manual->fresh()?->gef_source_as_of?->toDateString())->toBe('2026-01-01')
+        ->and($changes)->not->toBeEmpty()
+        ->and($changes->every(fn (SyncChange $change): bool => $change->status === SyncChangeStatus::Pending))->toBeTrue()
+        ->and($changes->pluck('field')->all())->toContain('gef_title', 'iati_identifier');
+});
+
+it('runs from the command line and records why', function () {
+    $this->artisan('gef:sync', ['--reason' => 'First load for the demo'])
+        ->expectsOutputToContain('Done.')
+        ->assertSuccessful();
+
+    expect(SyncRun::query()->sole())
+        ->reason->toBe('First load for the demo')
+        ->trigger->toBe(SyncTrigger::Console);
+
+    $this->artisan('gef:sync')->expectsOutputToContain('Already up to date')->assertSuccessful();
+});
+
+it('exits with a failure when the run fails', function () {
+    $this->files['kenya'] = '<html>Maintenance</html>';
+
+    $this->artisan('gef:sync')
+        ->expectsOutputToContain('The kenya file was refused.')
+        ->assertFailed();
+});
+
+it('refuses an overlong reason before running', function () {
+    $this->artisan('gef:sync', ['--reason' => str_repeat('x', 501)])->assertExitCode(2);
+
+    expect(SyncRun::query()->count())->toBe(0);
+});

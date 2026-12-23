@@ -2,6 +2,10 @@
 
 namespace App\Modules\ProjectPortfolio\Providers;
 
+use App\Modules\ProjectPortfolio\GefSync\Console\SyncFromGefCommand;
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedFetcher;
+use App\Modules\ProjectPortfolio\GefSync\Feed\HttpFeedFetcher;
+use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
@@ -17,7 +21,10 @@ use App\Shared\Contracts\PublicProjectCatalog;
 use App\Shared\Contracts\PublicProjectProgress;
 use Illuminate\Support\ServiceProvider;
 
-/** F01 project portfolio: gives the public pages real data where they should have it. */
+/**
+ * F01 project portfolio: gives the public pages real data where they should
+ * have it, and sets up the GEF sync.
+ */
 final class ProjectPortfolioServiceProvider extends ServiceProvider
 {
     /** @var array<class-string, class-string> */
@@ -31,6 +38,23 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
     ];
 
     public function register(): void
+    {
+        $this->app->singleton(GefSyncSettings::class, fn (): GefSyncSettings => GefSyncSettings::fromConfig(
+            (array) $this->app->make('config')->get('gef_sync', []),
+        ));
+        $this->app->bind(FeedFetcher::class, HttpFeedFetcher::class);
+
+        $this->registerPublicData();
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncFromGefCommand::class]);
+        }
+    }
+
+    private function registerPublicData(): void
     {
         $source = PublicDataSource::resolve(
             configured: $this->app->make('config')->get('gef_portfolio.public_data_source'),
