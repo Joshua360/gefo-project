@@ -96,7 +96,7 @@ docker compose --env-file .env.docker run --rm tools php artisan gef:sync --reas
 - A project that leaves GEF's feed is flagged, never deleted. A run that would flag more than five at once stops and changes nothing.
 - Every run is recorded in `sync_runs`, failed ones too. The command exits with an error when the run fails.
 
-**Nightly run.** The scheduler queues a run every night at 02:00 Nairobi time, and the queue worker does it. Locally the `scheduler` and `worker` services do this. A hosted environment needs both too, or no nightly run happens (see "Background work" below). Only one run happens at a time, whether it comes from the command, the schedule or a request from staff. A run that finds another one going waits up to five minutes, then fails.
+**Nightly run.** The scheduler queues a run every night at 02:00 Nairobi time, and the queue worker does it. Locally the `scheduler` and `worker` services do this. A hosted environment needs them too, or at least a nightly cron job; "Background work" below has the steps for Railway. Only one run happens at a time, whether it comes from the command, the schedule or a request from staff. A run that finds another one going waits up to five minutes, then fails.
 
 **Alerts.** The super admins get an email when a run fails, when GEF's host was down and IATI's copy was used, when files were uploaded by hand, and once when GEF's data becomes more than 30 days old. A run that stopped without finishing, for example because the worker died, is marked as failed and reported by the next run or the next night. To send the alerts to other addresses as well, such as an operations mailbox, set `GEF_SYNC_ALERT_EMAILS` to a comma-separated list. Every alert is also written to the log.
 
@@ -243,7 +243,27 @@ For **Render**, select Docker as the runtime; its default port environment is al
 
 **CMS uploads:** The local Compose stack persists `storage/` in the `app_storage` volume. Cloud storage may be ephemeral or require an attached paid volume. Before publishing real media, configure durable storage (for example S3-compatible storage) and review the application media paths.
 
-**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which runs a queued job straight away in the process that queued it. Before the GEF data sync goes live, the hosted environment needs Redis plus a worker and a scheduler service, each running this image with the commands used in `compose.yaml` (`php artisan horizon`, `php artisan schedule:work`). Without them, the nightly sync doesn't run, and once the clerk sync screen exists, its "Fetch latest from GEF" would run inside the web request. A sync can take up to 15 minutes, so keep the queue's `retry_after` (`REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER`, 960 seconds by default) longer than that.
+**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which runs a queued job straight away in the process that queued it. Without more services, the hosted app has no nightly GEF sync, and once the clerk sync screen exists, its "Fetch latest from GEF" would run inside the web request. Neither setup below needs Redis. A sync can take up to 15 minutes, so keep the queue's `retry_after` (`REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER`, 960 seconds by default) longer than that.
+
+On Railway, a service's custom start command replaces the image's entrypoint, so every start command below begins with `gef-entrypoint`: it checks `APP_KEY`, creates the storage folders and rebuilds the config cache. `runuser -u www-data --` then runs the command as the web server's user instead of root, as the local worker does. Add each service to the project with **+ New → GitHub Repo**, from this repository, and copy the web service's variables into it with the Variables tab's **Raw Editor**: it needs the same `APP_KEY` and database settings. These services serve no pages, so give them no health check path and no public domain.
+
+*Until the clerk sync screen exists: one cron service.* It runs the sync once a night and stops; Railway bills it only while it runs. Keep `QUEUE_CONNECTION=sync`.
+
+| Setting | Value |
+|---|---|
+| Custom Start Command | `gef-entrypoint runuser -u www-data -- php artisan gef:sync --reason=nightly-cron` |
+| Cron Schedule | `0 23 * * *` (Railway schedules in UTC; 23:00 UTC is 02:00 in Nairobi) |
+
+Railway doesn't promise to start a cron job to the minute, and it skips a run while the previous one is still going.
+
+*Once the clerk sync screen exists: a worker and a scheduler.* Set `QUEUE_CONNECTION=database` on every service, the web service included, so the queue lives in PostgreSQL's `jobs` table. Then replace the cron service with these two, each with the restart policy **Always**:
+
+| Service | Custom Start Command |
+|---|---|
+| Worker | `gef-entrypoint runuser -u www-data -- php artisan queue:work database --tries=1` |
+| Scheduler | `gef-entrypoint runuser -u www-data -- php artisan schedule:work` |
+
+Keep only one of the two setups, or the sync runs twice a night. Either way, run `php artisan migrate --force` on the web service after merging a change with migrations. The sync's alerts reach the Railway logs; to email them, set the `MAIL_*` variables for an email service and `GEF_SYNC_ALERT_EMAILS` (O9 decides how the portal sends email).
 
 ## Critical limitation: current demonstration routes are local-only
 
