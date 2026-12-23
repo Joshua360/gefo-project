@@ -11,16 +11,23 @@ export GID := $(shell id -g)
 # The backend team's code, which `make lint` checks. Add each backend module here
 # and in phpstan.neon when it is created. The rest of the app is not checked yet.
 BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php \
-	app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php \
+	app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php \
 	database/migrations/2026_12_22_190000_create_cycles_table.php \
 	database/migrations/2026_12_22_190100_create_agencies_table.php \
 	database/migrations/2026_12_22_190200_create_projects_table.php \
 	database/migrations/2026_12_22_190300_create_agency_project_table.php \
 	database/migrations/2026_12_22_190400_create_project_user_table.php \
+	database/migrations/2026_12_23_100000_add_gef_sync_columns_to_projects_table.php \
+	database/migrations/2026_12_23_100100_create_sync_runs_table.php \
+	database/migrations/2026_12_23_100200_create_sync_run_files_table.php \
+	database/migrations/2026_12_23_100300_create_sync_changes_table.php \
+	database/migrations/2026_12_23_100400_create_source_snapshots_table.php \
+	database/migrations/2026_12_23_100500_create_project_overrides_table.php \
+	database/migrations/2026_12_23_100600_create_project_locations_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \
-	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php \
+	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio \
 	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
 
 # Tests that already failed on main when CI was added: the CMS and preview tests below.

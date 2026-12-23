@@ -57,7 +57,7 @@ docker compose --env-file .env.docker run --rm tools php artisan test
 
 # Check the backend code: style (Pint, on the files listed as BACKEND_CODE in the Makefile)
 # and static analysis (Larastan, see phpstan.neon)
-docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
+docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/migrations/2026_12_23_100000_add_gef_sync_columns_to_projects_table.php database/migrations/2026_12_23_100100_create_sync_runs_table.php database/migrations/2026_12_23_100200_create_sync_run_files_table.php database/migrations/2026_12_23_100300_create_sync_changes_table.php database/migrations/2026_12_23_100400_create_source_snapshots_table.php database/migrations/2026_12_23_100500_create_project_overrides_table.php database/migrations/2026_12_23_100600_create_project_locations_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
 docker compose --env-file .env.docker run --rm tools vendor/bin/phpstan analyse --memory-limit=1G
 
 # Check the packages: composer.json is valid and none has a known security advisory
@@ -82,6 +82,21 @@ On a hosted service, run `php artisan db:seed --class=ReferenceDataSeeder --forc
 `GEF_PUBLIC_DATA_SOURCE` sets where the public pages get project data from. Left unset, they use Joshua's sample data wherever it exists (local, testing and `GEF_PREVIEW_MODE=true`) and the database everywhere else. Set it to `database` to see the real tables locally, or to `fixtures` to keep the sample data. Any other value stops the app with an error, so a typo can't go unnoticed. The cycle pages follow the same setting: the sample data has GEF-1 to GEF-8, and the database has the pilot phase and GEF-1 to GEF-9.
 
 The CMS and the admin panel let in the emails in `GEF_DEMO_CMS_ADMINS` and the staff whose role can publish news and pages: the content editor, the OFP approver and the super administrator.
+
+### GEF sync
+
+`php artisan gef:sync` reads GEF's two IATI files with Kenyan projects, the Kenya file and the regional file, and applies what changed to the projects (F01). Their addresses are in `config/gef_sync.php`. When GEF's host fails, the sync uses IATI's cached copy of the same file. Run it after the reference data:
+
+```powershell
+docker compose --env-file .env.docker run --rm tools php artisan gef:sync --reason="First load"
+```
+
+- The first run creates each Kenyan project as a draft. Nothing is published: each new project waits in the review queue (`sync_changes`) for a clerk, and an approver publishes it.
+- Later runs download a file only if it changed, and otherwise report "already up to date". Ordinary changes are applied and logged. Changes to the grant or the status, and to fields staff have corrected, wait for review.
+- A project that leaves GEF's feed is flagged, never deleted. A run that would flag more than five at once stops and changes nothing.
+- Every run is recorded in `sync_runs`, failed ones too. The command exits with an error when the run fails.
+
+The nightly schedule, the "Fetch latest from GEF" button, failure alerts and the file upload for when GEF is down come next.
 
 ### Checks on GitHub
 

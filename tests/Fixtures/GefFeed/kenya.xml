@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test copy: a few activities from the GEF Secretariat's IATI file generated on 20 Oct 2026 (CC BY 4.0, published through IATI). The activities are unchanged apart from line endings. -->  
+
+	   <iati-activities version="2.03" generated-datetime="2026-10-20T12:14:12"><iati-activity last-updated-datetime="2026-10-20T10:43:29"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-18</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Lewa Wildlife Conservancy</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="44000" type="40" role="3" activity-id="">
+       <narrative>World Bank </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative>Lewa Wildlife Conservancy </narrative>
+       </participating-org> <activity-status code="3"></activity-status><activity-date type="1"  iso-date= "1999-07-19">
+	    <narrative>CEO Approval Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2000-03-22">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date><activity-date type="3"  iso-date= "2004-06-30">
+	   <narrative>Expected Completion Date </narrative> </activity-date><activity-date type="4"  iso-date= "2003-10-01">
+	    <narrative>Actual	 Completion Date </narrative> </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="4"></activity-scope><recipient-country code="KE" percentage="100">
+       <narrative>Kenya</narrative>
+       </recipient-country> <sector code="41030"  vocabulary="1"  percentage="100.0 ">
+       <narrative>+![cdata[Biodiversity]]+</narrative>                                                                                                                                
+       </sector><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status> <budget type="1">
+       <period-start iso-date="1999-07-19"></period-start> 
+       <period-end iso-date="2000-07-18"> </period-end>
+       <value currency="USD" value-date="1999-07-19">241666.67 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2000-07-19"></period-start> 
+       <period-end iso-date="2001-07-18"> </period-end>
+       <value currency="USD" value-date="2000-07-19">241666.67 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2001-07-19"></period-start> 
+       <period-end iso-date="2002-07-18"> </period-end>
+       <value currency="USD" value-date="2001-07-19">241666.67 </value>
+       </budget><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2003-05-01"></transaction-date>
+       <value currency="USD" value-date="2003-05-01">0  </value>
+	   <provider-org provider-activity-id="44000">
+       <narrative>World Bank</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Lewa Wildlife Conservancy</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2003-08-18"></transaction-date>
+       <value currency="USD" value-date="2003-08-18">0  </value>
+	   <provider-org provider-activity-id="44000">
+       <narrative>World Bank</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Lewa Wildlife Conservancy</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2003-10-22"></transaction-date>
+       <value currency="USD" value-date="2003-10-22">0  </value>
+	   <provider-org provider-activity-id="44000">
+       <narrative>World Bank</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Lewa Wildlife Conservancy</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2004-10-04"></transaction-date>
+       <value currency="USD" value-date="2004-10-04">0  </value>
+	   <provider-org provider-activity-id="44000">
+       <narrative>World Bank</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Lewa Wildlife Conservancy</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2007-11-14"></transaction-date>
+       <value currency="USD" value-date="2007-11-14">0  </value>
+	   <provider-org provider-activity-id="44000">
+       <narrative>World Bank</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Lewa Wildlife Conservancy</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="1999-07-19"></transaction-date>
+       <value currency="USD" value-date="1999-07-19">725000  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="World Bank">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:54:45"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-9708</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Integrated Sound Management of Mercury in Kenya’s Artisanal and Small-scale Gold Mining (ASGM) or IMKA</narrative>
+       </title>
+       <description type="2">
+       <narrative>NA </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="41114" type="40" role="3" activity-id="">
+       <narrative>UNDP </narrative>
+       </participating-org><participating-org ref="" type="40" role="4" activity-id="">
+       <narrative>Ministry of Environment </narrative>
+       </participating-org> <activity-status code="2"></activity-status><activity-date type="1"  iso-date= "2018-06-11">
+	    <narrative>CEO Endorsement Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2019-07-05">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date><activity-date type="3"  iso-date= "2025-12-31">
+	   <narrative>Expected Completion Date </narrative> </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="4"></activity-scope><recipient-country code="KE" percentage="100">
+       <narrative>Kenya</narrative>
+       </recipient-country><location>
+<location-reach code="1"/>
+<location-id vocabulary="G1" code="178558"/>
+<name>
+<narrative>Vihiga</narrative>
+</name>
+<point srsName="http://www.opengis.net/def/crs/EPSG/0/4326" >
+<pos>0.53599 34.79258</pos>
+</point>
+<exactness code="2"/>
+</location><location>
+<location-reach code="1"/>
+<location-id vocabulary="G1" code="186732"/>
+<name>
+<narrative>Migori</narrative>
+</name>
+<point srsName="http://www.opengis.net/def/crs/EPSG/0/4326" >
+<pos>-0.57361 34.64228</pos>
+</point>
+<exactness code="2"/>
+</location><location>
+<location-reach code="1"/>
+<location-id vocabulary="G1" code="195271"/>
+<name>
+<narrative>Kakamega</narrative>
+</name>
+<point srsName="http://www.opengis.net/def/crs/EPSG/0/4326" >
+<pos>0.334 34.797</pos>
+</point>
+<exactness code="2"/>
+</location> <sector code="32164"  vocabulary="1"  percentage="100.0 ">
+       <narrative>+![cdata[Chemicals]]+</narrative>                                                                                                                                
+       </sector> <sector code="41010"  vocabulary="1"  percentage="100.0 ">
+       <narrative>+![cdata[Environmental policy and administrative management]]+</narrative>                                                                                                                                
+       </sector><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status> <budget type="1">
+       <period-start iso-date="2018-06-11"></period-start> 
+       <period-end iso-date="2019-06-10"> </period-end>
+       <value currency="USD" value-date="2018-06-11">840000.00 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2019-06-11"></period-start> 
+       <period-end iso-date="2020-06-10"> </period-end>
+       <value currency="USD" value-date="2019-06-11">840000.00 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2020-06-11"></period-start> 
+       <period-end iso-date="2021-06-10"> </period-end>
+       <value currency="USD" value-date="2020-06-11">840000.00 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2021-06-11"></period-start> 
+       <period-end iso-date="2022-06-10"> </period-end>
+       <value currency="USD" value-date="2021-06-11">840000.00 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2022-06-11"></period-start> 
+       <period-end iso-date="2023-06-10"> </period-end>
+       <value currency="USD" value-date="2022-06-11">840000.00 </value>
+       </budget><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2021-09-14"></transaction-date>
+       <value currency="USD" value-date="2021-09-14">368307  </value>
+	   <provider-org provider-activity-id="41114">
+       <narrative>UNDP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Ministry of Environment</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2022-09-11"></transaction-date>
+       <value currency="USD" value-date="2022-09-11">582409  </value>
+	   <provider-org provider-activity-id="41114">
+       <narrative>UNDP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Ministry of Environment</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2023-09-12"></transaction-date>
+       <value currency="USD" value-date="2023-09-12">735366  </value>
+	   <provider-org provider-activity-id="41114">
+       <narrative>UNDP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Ministry of Environment</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2024-08-31"></transaction-date>
+       <value currency="USD" value-date="2024-08-31">186118  </value>
+	   <provider-org provider-activity-id="41114">
+       <narrative>UNDP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Ministry of Environment</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2025-09-05"></transaction-date>
+       <value currency="USD" value-date="2025-09-05">705391  </value>
+	   <provider-org provider-activity-id="41114">
+       <narrative>UNDP</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>Ministry of Environment</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2018-06-11"></transaction-date>
+       <value currency="USD" value-date="2018-06-11">4200000  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="UNDP">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction><related-activity ref="XM-DAC-41114-OUTPUT-108253"  type="5"></related-activity></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:56:30"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-10589</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Lake Naivasha Basin Ecosystem Based Management</narrative>
+       </title>
+       <description type="2">
+       <narrative>To  restore forest ecosystems and reduce land degradation in the LNB catchment for increased protection of Lake Naivasha’s water resources, biodiversity, and associated ecosystem services to support the local and national economy. </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><description type="3"><narrative>The project will deliver socio-economic benefits on a number of fronts:1.       By focusing on improved agricultural production methods, and streamlining the value chain, the project will directly benefit participating farmer groups and other value chain actors.2.       Direct benefits to local communities are expected from the proposed restoration and management of land, forest and wetland ecosystems, by generating associated increases in productivity, and benefits from forest (both timber and non-timber forest products) and wetland (e.g. fish) products.3.       Overall the above direct project benefits will increase income and jobs.4.       Through its specific gender focus, furthermore, the project will result in more inclusion/access by women to productive activities and decision-making processes at the local level on natural resources management.5.       In the longer run, the project will increase the resilience of the ecosystem which will ensure the longer-term economic function of such systems in many different ways, both through direct services such as the productivity of lands, water provisioning, fish and forest products, as well as through indirect ecosystem services such as opportunities for tourism development in the LNB catchment, including wildlife areas and biodiversity-rich wetland systems.6.       Finally, through the project’s investments in capacity building and awareness raising, it will open up opportunities for individuals and partner organizations to develop spin-off opportunities related to integrated land-use planning, sustainable agriculture, and restoration/management of land and forest ecosystems.</narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="WWF-US" type="22" role="3" activity-id="">
+       <narrative>WWF-US </narrative>
+       </participating-org><participating-org ref="" type="22" role="4" activity-id="">
+       <narrative>NETFUND, Imarisha Lake Naivasha, Horticultural Crops Directorate </narrative>
+       </participating-org> <activity-status code="2"></activity-status><activity-date type="1"  iso-date= "2023-04-13">
+	    <narrative>CEO Approval Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2024-03-21">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date><activity-date type="3"  iso-date= "2027-12-31">
+	   <narrative>Expected Completion Date </narrative> </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="4"></activity-scope><recipient-country code="KE" percentage="100">
+       <narrative>Kenya</narrative>
+       </recipient-country><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status> <budget type="1">
+       <period-start iso-date="2023-04-13"></period-start> 
+       <period-end iso-date="2024-04-12"> </period-end>
+       <value currency="USD" value-date="2023-04-13">595140.67 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2024-04-13"></period-start> 
+       <period-end iso-date="2025-04-12"> </period-end>
+       <value currency="USD" value-date="2024-04-13">595140.67 </value>
+       </budget> <budget type="1">
+       <period-start iso-date="2025-04-13"></period-start> 
+       <period-end iso-date="2026-04-12"> </period-end>
+       <value currency="USD" value-date="2025-04-13">595140.67 </value>
+       </budget><transaction>
+	  <transaction-type code="3"></transaction-type>
+       <transaction-date iso-date="2025-09-15"></transaction-date>
+       <value currency="USD" value-date="2025-09-15">513211  </value>
+	   <provider-org provider-activity-id="WWF-US">
+       <narrative>WWF-US</narrative>
+       </provider-org>
+	   <receiver-org receiver-activity-id="">
+       <narrative>NETFUND, Imarisha Lake Naivasha, Horticultural Crops Directorate</narrative>
+       </receiver-org>
+       <finance-type code="110"></finance-type>
+       </transaction><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2023-04-13"></transaction-date>
+       <value currency="USD" value-date="2023-04-13">1785422  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="WWF-US">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction><result type="2">
+<title>
+<narrative>Area of land and ecosystems under restoration</narrative>
+</title>
+<indicator measure="1">
+<title>
+<narrative>Hectares</narrative>
+</title>
+<period>
+<period-start iso-date="2023-07-01"/>
+<period-end iso-date="2027-12-31"/>
+<target value="1600"/>
+<actual value="0"/>
+</period>
+</indicator>
+</result><result type="2">
+<title>
+<narrative>Area of landscapes under improved practices (excluding protected areas)</narrative>
+</title>
+<indicator measure="1">
+<title>
+<narrative>Hectares</narrative>
+</title>
+<period>
+<period-start iso-date="2023-07-01"/>
+<period-end iso-date="2027-12-31"/>
+<target value="37086"/>
+<actual value="0"/>
+</period>
+</indicator>
+</result><result type="2">
+<title>
+<narrative>Greenhouse gas emission mitigated in the AFOLU sector</narrative>
+</title>
+<indicator measure="1">
+<title>
+<narrative>Metric Tons of CO₂e</narrative>
+</title>
+<period>
+<period-start iso-date="2023-07-01"/>
+<period-end iso-date="2027-12-31"/>
+<target value="1413610"/>
+<actual value="0"/>
+</period>
+</indicator>
+</result><result type="2">
+<title>
+<narrative>People benefiting from GEF-financed investments</narrative>
+</title>
+<indicator measure="1">
+<title>
+<narrative>Number</narrative>
+</title>
+<period>
+<period-start iso-date="2023-07-01"/>
+<period-end iso-date="2027-12-31"/>
+<target value="3200"/>
+<actual value="0"/>
+</period>
+</indicator>
+</result></iati-activity>
+<iati-activity last-updated-datetime="2026-10-20T10:57:53"
+	   xml:lang="EN" default-currency="USD" >
+       <iati-identifier>XI-BRIDGE-6385676864-11153</iati-identifier>
+       <reporting-org ref="XI-BRIDGE-6385676864"  type="40">
+       <narrative>Global Environment Facility</narrative>
+       </reporting-org>
+       <title>
+       <narrative>Advancing human-wildlife conflict management effectiveness in Kenya through an integrated approach</narrative>
+       </title>
+       <description type="2">
+       <narrative>To mitigate biodiversity loss driven by Human-Wildlife Conflict (HWC) through strengthening institutional capacities and fostering effective coordination and knowledge exchange </narrative>
+	   </description><description type="4"><narrative>Note: Disbursement data provided is cumulative and covers disbursement made by the project Agency.</narrative></description><description type="3"><narrative>1.     At the 1992 Earth Summit, the Governments of the world agreed on a new agenda for sustainable development which included the Convention on Biological Diversity (CBD) which, among others, called on governments to establish systems of protected areas and to manage these in support of conservation, sustainable use and equitable socio-economic benefit sharing[1]Governments recognized protected areas as socio-economic institutions that have a key role in alleviating poverty and maintaining the global community’s critical life-support systems. This vision for protected areas requires an awareness and understanding of their socio-economic values and ensuring their protection. 2.     The project plays a vital role in improving the management of natural resources in Kenya’s Laikipia, Meru and Taita Taveta (Tsavo) landscapes. By addressing human-wildlife conflicts and supporting sustainable livelihoods, the project enhances economic benefits through increased tourism revenue, alternative livelihoods, and improved agricultural methods. These improvements contribute to the overall resilience of local economies and support the well-being of the population, demonstrating the interconnectedness of natural resource management and economic development with a focus on wildlife economies. The project will improve wildlife management approaches by integrating comprehensive strategies and enhancing capacity. It will strengthen adaptive capacity through flexible management practices and community involvement. It reduces vulnerability by improving buffer capacities and infrastructure. Lastly, it enhances resilience by promoting self-regulation, learning, and innovation, ensuring that the protected area system can effectively anticipate, absorb, and recover from disturbances while maintaining its essential functions and capacity for adaptation. 3.     In order to deliver the socio-economic benefits of the project, the following will be taken into account during project implementation: ·       Climate Resilience: The project integrates climate adaptation strategies into wildlife management and community practices. This includes promoting climate-smart nature-based enterprises and sustainable land use practices that help communities adapt to changing climate conditions and reduce their vulnerability to climate-related shocks. By improving ecosystem health and functionality, the project enhances the ability of natural systems to provide essential services, such as water regulation and soil fertility, which are critical for maintaining resilience in the face of climate variability. The project’s focus on reducing human-wildlife conflicts minimizes the risk of economic losses from wildlife-related damage, which helps communities better manage the impacts of climate change on their livelihoods.·       Ecological Resilience: The project includes measures to protect and restore critical wildlife habitats. This enhances ecological resilience by ensuring that ecosystems can withstand and recover from disturbances, such as droughts or floods. By establishing and maintaining wildlife corridors, the project ensures that wildlife can migrate and adapt to changing conditions, which supports the overall resilience of ecological systems. The project’s efforts to conserve diverse species and ecosystems strengthen the resilience of ecological systems by maintaining functional and diverse habitats that are better able to cope with environmental changes.·       Social-Ecological Resilience: The project engages local communities in conservation efforts, which builds social resilience by empowering people to manage and protect their natural resources. Community involvement ensures that conservation measures are culturally relevant and supported by those directly affected. By addressing human-wildlife conflicts effectively, the project reduces the social stress and economic impacts associated with wildlife damage. This enhances social resilience by improving community well-being and reducing conflict-related tensions. The project includes training and capacity-building activities for local communities and conservation practitioners, which strengthens their ability to adapt to and manage both ecological and social changes.·       Improved Management Frameworks: The project implements integrated management frameworks that combine wildlife conservation with community development, enhancing the effectiveness of resource management. This includes developing and applying best practices for managing human-wildlife interactions and monitoring ecological health. The project employs adaptive management strategies that allow for flexibility and adjustment based on monitoring and evaluation results. This approach ensures that management practices remain effective and responsive to changing conditions. By working with local institutions and stakeholders, the project strengthens governance structures and enhances the capacity for effective resource management, leading to improved outcomes and more sustainable benefits.·       Food Security: The project supports the adoption of sustainable agricultural practices that increase productivity and resilience to climate change. This includes promoting techniques that reduce conflicts with wildlife, such as using wildlife-proof fencing and alternative crops. By providing support for alternative livelihoods, the project reduces dependence on agriculture and livestock, thereby decreasing the pressure on natural resources and enhancing food security through diversified income sources. Improved management of natural resources helps to ensure the availability of essential resources, such as water and fertile land, which are crucial for maintaining food security in the face of environmental changes. [1] IUCN 1998. Economic Values of Protected Areas: Guidelines for Protected Area Managers. IUCN, Gland, Switzerland and Cambridge, UK.    </narrative></description><participating-org role="1" type="40" ref="47044" activity-id=""><narrative>Global Environment Facility</narrative></participating-org>
+	  <participating-org ref="CI" type="22" role="3" activity-id="">
+       <narrative>CI </narrative>
+       </participating-org><participating-org ref="" type="22" role="4" activity-id="">
+       <narrative>The Kenya Ministry of Tourism and Wildlife (State Department for Wildlife-SDW) </narrative>
+       </participating-org> <activity-status code="2"></activity-status><activity-date type="1"  iso-date= "2025-08-18">
+	    <narrative>CEO Endorsement Date </narrative>
+	   </activity-date><activity-date type="2"  iso-date= "2025-10-02">
+	   <narrative>Actual Implementation Start Date </narrative>
+	   </activity-date> <contact-info type="1">
+       <organisation>
+       <narrative></narrative>
+       </organisation>
+       <department>
+       <narrative></narrative>
+       </department>
+       <person-name>
+       <narrative></narrative>
+       </person-name>
+       <job-title>
+       <narrative></narrative>
+       </job-title>
+       <telephone>'</telephone>
+       <email></email>
+       <mailing-address>
+       <narrative></narrative>
+       </mailing-address>
+       </contact-info><activity-scope code="4"></activity-scope><recipient-country code="KE" percentage="100">
+       <narrative>Kenya</narrative>
+       </recipient-country><collaboration-type code="2"></collaboration-type>
+       <default-aid-type code="C01"></default-aid-type>
+       <default-tied-status code="5"></default-tied-status><transaction>
+	  <transaction-type code="2"></transaction-type>
+       <transaction-date iso-date="2025-08-18"></transaction-date>
+       <value currency="USD" value-date="2025-08-18">9585932  </value>
+		   
+	    <provider-org provider-activity-id="47044">
+       <narrative>GEF</narrative>
+       </provider-org>
+       <receiver-org receiver-activity-id="CI">
+       <narrative></narrative>
+       </receiver-org>
+	   <finance-type code="110"></finance-type>
+       </transaction></iati-activity></iati-activities>
