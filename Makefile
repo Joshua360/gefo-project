@@ -24,6 +24,9 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_23_100400_create_source_snapshots_table.php \
 	database/migrations/2026_12_23_100500_create_project_overrides_table.php \
 	database/migrations/2026_12_23_100600_create_project_locations_table.php \
+	database/migrations/2026_12_23_110000_add_queued_status_to_sync_runs_table.php \
+	database/migrations/2026_12_23_110100_add_gef_project_ids_to_sync_run_files_table.php \
+	database/migrations/2026_12_23_110200_create_sync_uploads_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \

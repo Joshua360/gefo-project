@@ -57,7 +57,7 @@ docker compose --env-file .env.docker run --rm tools php artisan test
 
 # Check the backend code: style (Pint, on the files listed as BACKEND_CODE in the Makefile)
 # and static analysis (Larastan, see phpstan.neon)
-docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/migrations/2026_12_23_100000_add_gef_sync_columns_to_projects_table.php database/migrations/2026_12_23_100100_create_sync_runs_table.php database/migrations/2026_12_23_100200_create_sync_run_files_table.php database/migrations/2026_12_23_100300_create_sync_changes_table.php database/migrations/2026_12_23_100400_create_source_snapshots_table.php database/migrations/2026_12_23_100500_create_project_overrides_table.php database/migrations/2026_12_23_100600_create_project_locations_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
+docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/migrations/2026_12_23_100000_add_gef_sync_columns_to_projects_table.php database/migrations/2026_12_23_100100_create_sync_runs_table.php database/migrations/2026_12_23_100200_create_sync_run_files_table.php database/migrations/2026_12_23_100300_create_sync_changes_table.php database/migrations/2026_12_23_100400_create_source_snapshots_table.php database/migrations/2026_12_23_100500_create_project_overrides_table.php database/migrations/2026_12_23_100600_create_project_locations_table.php database/migrations/2026_12_23_110000_add_queued_status_to_sync_runs_table.php database/migrations/2026_12_23_110100_add_gef_project_ids_to_sync_run_files_table.php database/migrations/2026_12_23_110200_create_sync_uploads_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
 docker compose --env-file .env.docker run --rm tools vendor/bin/phpstan analyse --memory-limit=1G
 
 # Check the packages: composer.json is valid and none has a known security advisory
@@ -96,7 +96,21 @@ docker compose --env-file .env.docker run --rm tools php artisan gef:sync --reas
 - A project that leaves GEF's feed is flagged, never deleted. A run that would flag more than five at once stops and changes nothing.
 - Every run is recorded in `sync_runs`, failed ones too. The command exits with an error when the run fails.
 
-The nightly schedule, the "Fetch latest from GEF" button, failure alerts and the file upload for when GEF is down come next.
+**Nightly run.** The scheduler queues a run every night at 02:00 Nairobi time, and the queue worker does it. Locally the `scheduler` and `worker` services do this. A hosted environment needs both too, or no nightly run happens (see "Background work" below). Only one run happens at a time, whether it comes from the command, the schedule or a request from staff. A run that finds another one going waits up to five minutes, then fails.
+
+**Alerts.** The super admins get an email when a run fails, when GEF's host was down and IATI's copy was used, when files were uploaded by hand, and once when GEF's data becomes more than 30 days old. A run that stopped without finishing, for example because the worker died, is marked as failed and reported by the next run or the next night. To send the alerts to other addresses as well, such as an operations mailbox, set `GEF_SYNC_ALERT_EMAILS` to a comma-separated list. Every alert is also written to the log.
+
+**When GEF's host and IATI's copy are both down,** run the sync from files on the server instead. Give one file for each of GEF's files, and a reason:
+
+```powershell
+docker compose --env-file .env.docker run --rm tools php artisan gef:sync --file=kenya=storage/app/private/KE.xml --file=regional=storage/app/private/regional.xml --reason="GEF and IATI down since Monday"
+```
+
+The files go through the same checks, parser and review rules as a download, and they are kept with the run in `sync_uploads`. Staff will upload them from the clerk sync screen (step 6), where only approvers and super admins can.
+
+**Reconciliation.** `php artisan gef:reconciliation` lists the projects in the portal but not in GEF's feed, the new ones in the feed that a clerk hasn't checked against the master list yet, and the ones in the feed that the sync skipped. Add `--csv` for a spreadsheet.
+
+The settings are in `config/gef_sync.php`: the time of the nightly run, the 15-minute wait between fetches by staff (O7), the longest a run may take, and when data counts as old.
 
 ### Checks on GitHub
 
@@ -229,7 +243,7 @@ For **Render**, select Docker as the runtime; its default port environment is al
 
 **CMS uploads:** The local Compose stack persists `storage/` in the `app_storage` volume. Cloud storage may be ephemeral or require an attached paid volume. Before publishing real media, configure durable storage (for example S3-compatible storage) and review the application media paths.
 
-**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which is enough while nothing is queued. Before the GEF data sync goes live, the hosted environment needs Redis plus a worker and a scheduler service, each running this image with the commands used in `compose.yaml` (`php artisan horizon`, `php artisan schedule:work`).
+**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which runs a queued job straight away in the process that queued it. Before the GEF data sync goes live, the hosted environment needs Redis plus a worker and a scheduler service, each running this image with the commands used in `compose.yaml` (`php artisan horizon`, `php artisan schedule:work`). Without them, the nightly sync doesn't run, and once the clerk sync screen exists, its "Fetch latest from GEF" would run inside the web request. A sync can take up to 15 minutes, so keep the queue's `retry_after` (`REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER`, 960 seconds by default) longer than that.
 
 ## Critical limitation: current demonstration routes are local-only
 

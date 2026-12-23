@@ -5,6 +5,7 @@ namespace App\Modules\ProjectPortfolio\GefSync;
 use App\Models\User;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
+use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\GefSyncException;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidActivity;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidFeed;
@@ -17,15 +18,21 @@ use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedValues;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivity;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivityNormaliser;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\IatiFeedReader;
+use App\Modules\ProjectPortfolio\GefSync\Running\SyncLock;
+use App\Modules\ProjectPortfolio\GefSync\Running\SyncRuns;
+use App\Modules\ProjectPortfolio\GefSync\Sync\LatestFeedFiles;
 use App\Modules\ProjectPortfolio\GefSync\Sync\ProjectReconciler;
-use Illuminate\Database\Eloquent\Builder;
+use App\Modules\ProjectPortfolio\GefSync\Uploads\UploadedFeedFetcher;
+use Illuminate\Contracts\Events\Dispatcher;
+use LogicException;
 use Throwable;
 
 /**
  * One GEF sync run (F01): fetch GEF's files, downloading them only if they
- * changed; read the Kenyan activities; apply the changes by the review rules.
- * Every run is recorded in sync_runs, including failed ones, and a failed run
- * changes no project.
+ * changed, or take the files an approver uploaded; read the Kenyan
+ * activities; apply the changes by the review rules. Only one run happens at
+ * a time. Every run is recorded in sync_runs, including failed ones, a failed
+ * run changes no project, and SyncRunFinished announces the end of each.
  */
 final readonly class GefSync
 {
@@ -38,22 +45,53 @@ final readonly class GefSync
         private IatiFeedReader $reader,
         private GefActivityNormaliser $normaliser,
         private ProjectReconciler $reconciler,
+        private SyncLock $lock,
+        private SyncRuns $runs,
+        private LatestFeedFiles $latestFiles,
+        private Dispatcher $events,
     ) {}
 
-    /** @throws Throwable only for unexpected errors; the run is recorded as failed first */
+    /**
+     * Records a run and does it now, in this process.
+     *
+     * @throws Throwable only for unexpected errors; the run is recorded as failed first
+     */
     public function run(SyncTrigger $trigger, ?User $startedBy = null, ?string $reason = null): SyncRun
     {
-        $run = new SyncRun;
-        $run->forceFill([
-            'trigger' => $trigger,
-            'status' => SyncStatus::Running,
-            'started_by' => $startedBy?->getKey(),
-            'reason' => $reason,
-            'started_at' => now(),
-        ])->save();
+        return $this->execute($this->runs->queue($trigger, $startedBy, $reason));
+    }
+
+    /**
+     * Does a run recorded earlier, once another run has finished.
+     *
+     * @throws Throwable only for unexpected errors; the run is recorded as failed first
+     */
+    public function execute(SyncRun $run): SyncRun
+    {
+        if ($run->status !== SyncStatus::Queued) {
+            throw new LogicException("Sync run #{$run->id} has already started.");
+        }
+
+        if (! $this->lock->acquire($this->settings->lockWaitSeconds)) {
+            return $this->fail($run, 'Another GEF sync was still running, so this one did not start.');
+        }
 
         try {
-            $files = $this->fetchFiles();
+            $this->runs->closeAbandoned($run);
+
+            return $this->perform($run);
+        } finally {
+            $this->lock->release();
+        }
+    }
+
+    /** @throws Throwable only for unexpected errors; the run is recorded as failed first */
+    private function perform(SyncRun $run): SyncRun
+    {
+        $run->forceFill(['status' => SyncStatus::Running, 'started_at' => now()])->save();
+
+        try {
+            $files = $this->fetchFiles($run->trigger === SyncTrigger::Upload ? UploadedFeedFetcher::forRun($run) : $this->fetcher);
 
             if ($this->noneChanged($files)) {
                 foreach ($files as $file) {
@@ -77,12 +115,12 @@ final readonly class GefSync
     }
 
     /** @return list<FetchedFeed> */
-    private function fetchFiles(): array
+    private function fetchFiles(FeedFetcher $fetcher): array
     {
         $files = [];
 
         foreach ($this->settings->feeds as $feed) {
-            $files[] = $this->fetcher->fetch($feed, $this->knownVersion($feed->key));
+            $files[] = $fetcher->fetch($feed, $this->knownVersion($feed->key));
         }
 
         return $files;
@@ -121,14 +159,7 @@ final readonly class GefSync
     /** The version of a file the last successful run processed. */
     private function knownVersion(string $feed): ?KnownVersion
     {
-        $file = SyncRunFile::query()
-            ->where('feed', $feed)
-            ->where('not_modified', false)
-            ->whereHas('run', static function (Builder $run): void {
-                $run->where('status', SyncStatus::Succeeded->value);
-            })
-            ->latest('id')
-            ->first();
+        $file = $this->latestFiles->for($feed);
 
         return $file === null ? null : new KnownVersion($file->origin, $file->etag, $file->last_modified);
     }
@@ -156,6 +187,7 @@ final readonly class GefSync
 
             $sourceAsOf = FeedValues::generatedOn($iati->generatedAt);
             $kept = 0;
+            $idsInFile = [];
 
             foreach ($iati->activities as $rawXml) {
                 try {
@@ -164,7 +196,7 @@ final readonly class GefSync
                     $warnings[] = "{$file->key}: {$invalid->getMessage()}";
 
                     if ($invalid->gefProjectId !== null) {
-                        $idsInFeed[] = $invalid->gefProjectId;
+                        $idsInFile[] = $invalid->gefProjectId;
                     }
 
                     continue;
@@ -174,7 +206,7 @@ final readonly class GefSync
                     continue;
                 }
 
-                $idsInFeed[] = $activity->gefProjectId;
+                $idsInFile[] = $activity->gefProjectId;
 
                 if (isset($activities[$activity->gefProjectId])) {
                     $warnings[] = "{$file->key}: GEF project {$activity->gefProjectId} is also in the {$activities[$activity->gefProjectId]->feed} file; this copy was skipped.";
@@ -186,7 +218,9 @@ final readonly class GefSync
                 $kept++;
             }
 
-            $this->recordFile($run, $file, count($iati->activities), $kept, $iati->generatedAt);
+            $idsInFile = array_values(array_unique($idsInFile));
+            $idsInFeed = [...$idsInFeed, ...$idsInFile];
+            $this->recordFile($run, $file, count($iati->activities), $kept, $iati->generatedAt, $idsInFile);
         }
 
         $run->forceFill([
@@ -198,7 +232,8 @@ final readonly class GefSync
         return [$activities, array_values(array_unique($idsInFeed))];
     }
 
-    private function recordFile(SyncRun $run, FetchedFeed $file, ?int $total = null, ?int $kept = null, ?string $generatedAt = null): void
+    /** @param  list<string>|null  $gefProjectIds */
+    private function recordFile(SyncRun $run, FetchedFeed $file, ?int $total = null, ?int $kept = null, ?string $generatedAt = null, ?array $gefProjectIds = null): void
     {
         $record = new SyncRunFile;
         $record->forceFill([
@@ -214,12 +249,14 @@ final readonly class GefSync
             'generated_at' => FeedValues::generatedAt($generatedAt),
             'activities_total' => $total,
             'activities_kept' => $kept,
+            'gef_project_ids' => $gefProjectIds,
         ])->save();
     }
 
     private function finish(SyncRun $run, SyncStatus $status): SyncRun
     {
         $run->forceFill(['status' => $status, 'finished_at' => now()])->save();
+        $this->events->dispatch(new SyncRunFinished($run));
 
         return $run;
     }
@@ -236,6 +273,7 @@ final readonly class GefSync
             'changes_pending' => 0,
             'conflicts' => 0,
         ])->save();
+        $this->events->dispatch(new SyncRunFinished($run));
 
         return $run;
     }
