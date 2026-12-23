@@ -4,30 +4,68 @@ namespace App\Modules\ProjectPortfolio\GefSync\Console;
 
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
+use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidUpload;
 use App\Modules\ProjectPortfolio\GefSync\GefSync;
+use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
+use App\Modules\ProjectPortfolio\GefSync\Parsing\IatiFeedReader;
+use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciliationReport;
+use App\Modules\ProjectPortfolio\GefSync\Running\SyncRuns;
+use App\Modules\ProjectPortfolio\GefSync\Uploads\UploadedFeedFile;
+use App\Modules\ProjectPortfolio\GefSync\Uploads\UploadedFeeds;
 use Illuminate\Console\Command;
+use Illuminate\Support\Number;
 
-/** Runs the GEF sync now, from the command line. */
+/**
+ * Runs the GEF sync now, from the command line: from GEF's host, or from
+ * files on this server when GEF's host and IATI's copy are both down.
+ */
 final class SyncFromGefCommand extends Command
 {
-    private const int MAX_REASON_LENGTH = 500;
-
-    protected $signature = 'gef:sync {--reason= : Why you are running it; kept with the run}';
+    protected $signature = 'gef:sync
+        {--reason= : Why you are running it; kept with the run}
+        {--file=* : Only when GEF\'s host and IATI\'s copy are both down: feed=path for each of GEF\'s files, such as --file=kenya=KE.xml}';
 
     protected $description = "Fetch GEF's IATI files and apply what changed to the projects (F01)";
 
-    public function handle(GefSync $sync): int
+    public function handle(GefSync $sync, SyncRuns $runs, GefSyncSettings $settings, IatiFeedReader $reader, ReconciliationReport $report): int
     {
         $reason = trim((string) $this->option('reason'));
 
-        if (mb_strlen($reason) > self::MAX_REASON_LENGTH) {
-            $this->components->error('The reason must be at most '.self::MAX_REASON_LENGTH.' characters.');
+        if (mb_strlen($reason) > SyncRun::MAX_REASON_LENGTH) {
+            $this->components->error('The reason must be at most '.SyncRun::MAX_REASON_LENGTH.' characters.');
 
             return self::INVALID;
         }
 
-        $run = $sync->run(SyncTrigger::Console, reason: $reason === '' ? null : $reason);
+        /** @var list<string> $files */
+        $files = array_values(array_map('strval', (array) $this->option('file')));
 
+        if ($files === []) {
+            $run = $sync->run(SyncTrigger::Console, reason: $reason === '' ? null : $reason);
+        } else {
+            if ($reason === '') {
+                $this->components->error('Say why you are using files instead of GEF\'s host, with --reason. It is kept with the run.');
+
+                return self::INVALID;
+            }
+
+            try {
+                $uploads = UploadedFeeds::check($this->readFiles($files, $settings), $settings, $reader);
+            } catch (InvalidUpload $invalid) {
+                $this->components->error($invalid->getMessage());
+
+                return self::INVALID;
+            }
+
+            $run = $sync->execute($runs->queue(SyncTrigger::Upload, reason: $reason, uploads: $uploads));
+        }
+
+        return $this->report($run, $report);
+    }
+
+    private function report(SyncRun $run, ReconciliationReport $report): int
+    {
         $this->components->twoColumnDetail('Run', "#{$run->id}");
         $this->components->twoColumnDetail('Result', $run->status->value);
         $this->components->twoColumnDetail('Kenyan activities read', (string) $run->activities);
@@ -47,10 +85,50 @@ final class SyncFromGefCommand extends Command
             return self::FAILURE;
         }
 
+        foreach ($report->build()?->summary() ?? [] as $line) {
+            $this->line("  {$line}");
+        }
+
         $this->components->info($run->status === SyncStatus::UpToDate
             ? "Already up to date: GEF's files have not changed since the last run."
             : 'Done.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  list<string>  $options  feed=path
+     * @return array<string, UploadedFeedFile>
+     *
+     * @throws InvalidUpload
+     */
+    private function readFiles(array $options, GefSyncSettings $settings): array
+    {
+        $files = [];
+
+        foreach ($options as $option) {
+            [$feed, $path] = array_pad(explode('=', $option, 2), 2, '');
+
+            if ($feed === '' || $path === '') {
+                throw new InvalidUpload('Give each file as feed=path, such as --file=kenya=KE.xml.');
+            }
+
+            if (isset($files[$feed])) {
+                throw new InvalidUpload("The {$feed} file is given twice.");
+            }
+
+            if (! is_file($path) || ! is_readable($path)) {
+                throw new InvalidUpload("{$path} is not a file this command can read.");
+            }
+
+            // Checked before reading, so a huge file is never loaded.
+            if ((int) filesize($path) > $settings->maxFileBytes) {
+                throw new InvalidUpload(sprintf('The %s file is larger than the %s limit.', $feed, Number::fileSize($settings->maxFileBytes)));
+            }
+
+            $files[$feed] = new UploadedFeedFile(basename($path), (string) file_get_contents($path));
+        }
+
+        return $files;
     }
 }

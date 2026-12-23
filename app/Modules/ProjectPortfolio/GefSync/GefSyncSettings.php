@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\GefSync;
 
 use App\Modules\ProjectPortfolio\GefSync\Feed\FeedSource;
+use DateTimeZone;
 use InvalidArgumentException;
 
 /** The GEF sync's settings from config/gef_sync.php, checked once. */
@@ -10,6 +11,7 @@ final readonly class GefSyncSettings
 {
     /**
      * @param  list<FeedSource>  $feeds
+     * @param  list<string>  $alertEmails
      */
     public function __construct(
         public array $feeds,
@@ -19,6 +21,13 @@ final readonly class GefSyncSettings
         public int $timeoutSeconds,
         public float $reviewGrantChangePercent,
         public int $maxProjectsLeavingPerRun,
+        public string $nightlyAt = '02:00',
+        public string $timezone = 'Africa/Nairobi',
+        public int $manualCooldownMinutes = 15,
+        public int $lockWaitSeconds = 300,
+        public int $jobTimeoutSeconds = 900,
+        public int $staleDataDays = 30,
+        public array $alertEmails = [],
     ) {
         if ($feeds === []) {
             throw new InvalidArgumentException('gef_sync.feeds must list at least one file.');
@@ -34,6 +43,28 @@ final readonly class GefSyncSettings
 
         if ($maxFileBytes < 1 || $timeoutSeconds < 1 || $maxProjectsLeavingPerRun < 0 || $reviewGrantChangePercent < 0) {
             throw new InvalidArgumentException('gef_sync limits must be positive numbers.');
+        }
+
+        if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $nightlyAt) !== 1) {
+            throw new InvalidArgumentException('gef_sync.nightly_at must be a time such as 02:00.');
+        }
+
+        if (! in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
+            throw new InvalidArgumentException('gef_sync.timezone must be a time zone such as Africa/Nairobi.');
+        }
+
+        if ($manualCooldownMinutes < 0 || $lockWaitSeconds < 0 || $staleDataDays < 1) {
+            throw new InvalidArgumentException('gef_sync cooldown, wait and stale-data limits must be positive numbers.');
+        }
+
+        if ($jobTimeoutSeconds <= $lockWaitSeconds + 4 * count($feeds) * $timeoutSeconds) {
+            throw new InvalidArgumentException('gef_sync.job_timeout_seconds must be longer than lock_wait_seconds plus four downloads of each file at timeout_seconds.');
+        }
+
+        foreach ($alertEmails as $email) {
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                throw new InvalidArgumentException('gef_sync.alert_emails must hold only email addresses (GEF_SYNC_ALERT_EMAILS).');
+            }
         }
     }
 
@@ -58,6 +89,19 @@ final readonly class GefSyncSettings
             timeoutSeconds: (int) ($config['timeout_seconds'] ?? 0),
             reviewGrantChangePercent: (float) ($config['review_grant_change_percent'] ?? 0),
             maxProjectsLeavingPerRun: (int) ($config['max_projects_leaving_per_run'] ?? 0),
+            nightlyAt: (string) ($config['nightly_at'] ?? ''),
+            timezone: (string) ($config['timezone'] ?? ''),
+            manualCooldownMinutes: (int) ($config['manual_cooldown_minutes'] ?? -1),
+            lockWaitSeconds: (int) ($config['lock_wait_seconds'] ?? -1),
+            jobTimeoutSeconds: (int) ($config['job_timeout_seconds'] ?? 0),
+            staleDataDays: (int) ($config['stale_data_days'] ?? 0),
+            alertEmails: array_values(array_map('strval', (array) ($config['alert_emails'] ?? []))),
         );
+    }
+
+    /** @return list<string> */
+    public function feedKeys(): array
+    {
+        return array_map(static fn (FeedSource $feed): string => $feed->key, $this->feeds);
     }
 }

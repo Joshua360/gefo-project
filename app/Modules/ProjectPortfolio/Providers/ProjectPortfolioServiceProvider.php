@@ -2,10 +2,15 @@
 
 namespace App\Modules\ProjectPortfolio\Providers;
 
+use App\Modules\ProjectPortfolio\GefSync\Console\ReconciliationCommand;
 use App\Modules\ProjectPortfolio\GefSync\Console\SyncFromGefCommand;
+use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
 use App\Modules\ProjectPortfolio\GefSync\Feed\FeedFetcher;
 use App\Modules\ProjectPortfolio\GefSync\Feed\HttpFeedFetcher;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
+use App\Modules\ProjectPortfolio\GefSync\Notifications\SendSyncRunNotifications;
+use App\Modules\ProjectPortfolio\GefSync\Running\NightlySync;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
@@ -19,6 +24,8 @@ use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectCatalog;
 use App\Shared\Contracts\PublicProjectProgress;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -49,9 +56,21 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app->make(Dispatcher::class)->listen(SyncRunFinished::class, SendSyncRunNotifications::class);
+
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncFromGefCommand::class]);
+            $this->commands([SyncFromGefCommand::class, ReconciliationCommand::class]);
         }
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $settings = $this->app->make(GefSyncSettings::class);
+
+            // The scheduler only queues the run; a queue worker does it.
+            $schedule->call(static fn (NightlySync $nightly): SyncRun => $nightly())
+                ->name('gef-sync-nightly')
+                ->dailyAt($settings->nightlyAt)
+                ->timezone($settings->timezone);
+        });
     }
 
     private function registerPublicData(): void

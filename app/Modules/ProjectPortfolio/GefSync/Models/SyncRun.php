@@ -10,12 +10,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One GEF sync run. Only the sync writes these, so nothing is mass assignable.
+ * One GEF sync run, recorded when it is requested. Only the sync writes
+ * these, so nothing is mass assignable.
  *
  * @property list<string> $warnings
  */
 final class SyncRun extends Model
 {
+    /** The longest reason someone can give for a run. */
+    public const int MAX_REASON_LENGTH = 500;
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'activities' => 0,
@@ -43,6 +47,12 @@ final class SyncRun extends Model
     public function changes(): HasMany
     {
         return $this->hasMany(SyncChange::class);
+    }
+
+    /** @return HasMany<SyncUpload, $this> */
+    public function uploads(): HasMany
+    {
+        return $this->hasMany(SyncUpload::class);
     }
 
     protected function casts(): array

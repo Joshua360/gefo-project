@@ -38,4 +38,33 @@ return [
     // stops without changing anything: that many at once more likely means a
     // broken file than real departures.
     'max_projects_leaving_per_run' => 5,
+
+    // The nightly run, in Nairobi time. The scheduler queues it; a queue
+    // worker runs it.
+    'nightly_at' => '02:00',
+    'timezone' => 'Africa/Nairobi',
+
+    // After any run that fetched from GEF, staff wait this long before they
+    // can fetch again (O7). Uploads and the nightly run don't wait.
+    'manual_cooldown_minutes' => 15,
+
+    // Only one run happens at a time. A run that finds another one going
+    // waits this long for it, then gives up.
+    'lock_wait_seconds' => 300,
+
+    // The most a queued run may take, waiting included. It must cover the
+    // wait above and four downloads of each file at timeout_seconds each, and
+    // the queue connection's retry_after (config/queue.php) must be longer.
+    'job_timeout_seconds' => 900,
+
+    // Alert when GEF's data is older than this. GEF regenerates its files
+    // from time to time, not on a fixed schedule.
+    'stale_data_days' => 30,
+
+    // Who hears about failed runs and other problems, besides the super
+    // admins: addresses separated by commas, such as an operations mailbox.
+    'alert_emails' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('GEF_SYNC_ALERT_EMAILS', '')),
+    ))),
 ];

@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Modules\ProjectPortfolio\GefSync\Notifications;
+
+use App\Models\User;
+use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
+use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
+use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
+use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciliationReport;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * After each run: tells whoever started it how it went, and alerts the super
+ * admins and the alert addresses when something needs attention. Every alert
+ * is also logged. A mail failure is reported but never fails the run.
+ */
+final readonly class SendSyncRunNotifications
+{
+    public function __construct(
+        private SyncRunProblems $problems,
+        private ReconciliationReport $reconciliation,
+        private GefSyncSettings $settings,
+    ) {}
+
+    public function handle(SyncRunFinished $event): void
+    {
+        $run = $event->run;
+        $problems = $this->problems->of($run);
+        $starter = $run->startedBy;
+
+        if ($problems !== []) {
+            Log::warning("GEF sync run #{$run->id} needs attention.", ['problems' => $problems]);
+
+            foreach ($this->alertRecipients($starter) as $recipient) {
+                rescue(static fn () => $recipient->notify(new GefSyncNeedsAttention($run, $problems)));
+            }
+        }
+
+        if ($starter !== null) {
+            $summary = $run->status === SyncStatus::Failed ? [] : ($this->reconciliation->build()?->summary() ?? []);
+            rescue(static fn () => $starter->notify(new GefSyncRunFinished($run, $problems, $summary)));
+        }
+    }
+
+    /**
+     * The super admins and the configured addresses; not the person who
+     * started the run, who hears about it in their own message.
+     *
+     * @return Collection<int, User|AnonymousNotifiable>
+     */
+    private function alertRecipients(?User $starter): Collection
+    {
+        /** @var Collection<int, User|AnonymousNotifiable> $recipients */
+        $recipients = User::query()
+            ->whereHas('roles', static function (Builder $roles): void {
+                $roles->where('name', Role::SuperAdmin->value);
+            })
+            ->when($starter !== null, static function (Builder $users) use ($starter): void {
+                $users->whereKeyNot($starter?->getKey());
+            })
+            ->orderBy('id')
+            ->get()
+            ->toBase();
+
+        foreach ($this->settings->alertEmails as $email) {
+            $recipients->push((new AnonymousNotifiable)->route('mail', $email));
+        }
+
+        return $recipients;
+    }
+}

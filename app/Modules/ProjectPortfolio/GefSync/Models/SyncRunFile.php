@@ -6,7 +6,11 @@ use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One of GEF's files as a sync run fetched it. Only the sync writes these. */
+/**
+ * One of GEF's files as a sync run fetched it. Only the sync writes these.
+ *
+ * @property list<string>|null $gef_project_ids
+ */
 final class SyncRunFile extends Model
 {
     /** @return BelongsTo<SyncRun, $this> */
@@ -21,6 +25,7 @@ final class SyncRunFile extends Model
             'origin' => FeedOrigin::class,
             'not_modified' => 'boolean',
             'generated_at' => 'immutable_datetime',
+            'gef_project_ids' => 'array',
         ];
     }
 }
