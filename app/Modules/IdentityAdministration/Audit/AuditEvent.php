@@ -3,7 +3,8 @@
 namespace App\Modules\IdentityAdministration\Audit;
 
 /**
- * What the audit log records: access (step 5) and the GEF sync (step 6).
+ * What the audit log records: access (step 5), and the GEF sync and its
+ * review queue (step 6).
  * Later steps add their own events: tracking data, documents and approvals.
  */
 enum AuditEvent: string
@@ -33,6 +34,13 @@ enum AuditEvent: string
     case AuditLogExported = 'audit_log_exported';
     case GefFetchRequested = 'gef_fetch_requested';
     case GefFilesUploaded = 'gef_files_uploaded';
+    case GefValueAccepted = 'gef_value_accepted';
+    case GefValueKept = 'gef_value_kept';
+    case GefProjectConfirmed = 'gef_project_confirmed';
+    case GefAgencyLinked = 'gef_agency_linked';
+    case GefAgencyAdded = 'gef_agency_added';
+    case GefLeftFeedAcknowledged = 'gef_left_feed_acknowledged';
+    case GefProjectMerged = 'gef_project_merged';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -68,6 +76,13 @@ enum AuditEvent: string
             self::AuditLogExported => 'Downloaded the audit log as CSV',
             self::GefFetchRequested => 'Asked for the latest data from GEF',
             self::GefFilesUploaded => "Uploaded GEF's files by hand",
+            self::GefValueAccepted => "Accepted GEF's value in the review queue",
+            self::GefValueKept => "Kept the portal's value over GEF's in the review queue",
+            self::GefProjectConfirmed => 'Confirmed a new project from GEF',
+            self::GefAgencyLinked => 'Linked an agency GEF names to one the portal knows',
+            self::GefAgencyAdded => 'Added an agency GEF names',
+            self::GefLeftFeedAcknowledged => "Acknowledged that a project left GEF's feed",
+            self::GefProjectMerged => "Merged a project entered by hand with GEF's record",
         };
     }
 }

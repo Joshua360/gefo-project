@@ -19,11 +19,11 @@ final readonly class ReviewPolicy
     public function decide(Project $project, string $field, mixed $old, mixed $new): ReviewDecision
     {
         if ($project->overrides->contains('field', $field)) {
-            return new ReviewDecision(SyncChangeStatus::Conflict, 'Staff corrected this field. Choose "accept GEF" or "keep ours".');
+            return new ReviewDecision(SyncChangeStatus::Conflict, 'Staff corrected this field, and GEF has changed it since. Choose "accept GEF" or "keep ours".');
         }
 
         if ($project->source === ProjectSource::Manual) {
-            return new ReviewDecision(SyncChangeStatus::Pending, 'Staff entered this project by hand and it is now in GEF\'s feed. A clerk merges it.');
+            return new ReviewDecision(SyncChangeStatus::Pending, 'Staff entered this project by hand and it is now in GEF\'s feed. Accept GEF\'s value or keep ours: once every field is decided, the project joins the sync.');
         }
 
         if ($field === 'gef_stage') {

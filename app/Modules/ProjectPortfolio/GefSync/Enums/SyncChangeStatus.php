@@ -13,4 +13,15 @@ enum SyncChangeStatus: string
 
     /** GEF changed a field staff have corrected: someone chooses "accept GEF" or "keep ours". */
     case Conflict = 'conflict';
+
+    /** Decided by staff, or replaced by a later sync; the resolution says which. */
+    case Resolved = 'resolved';
+
+    /** The statuses of the review queue's open items. */
+    public const array OPEN = ['pending', 'conflict'];
+
+    public function isOpen(): bool
+    {
+        return in_array($this->value, self::OPEN, true);
+    }
 }

@@ -95,6 +95,17 @@ final class Project extends Model implements NamedInAuditLog
     }
 
     /**
+     * The project's items in the review queue: what the sync found and
+     * nobody has decided yet.
+     *
+     * @return HasMany<SyncChange, $this>
+     */
+    public function openReviewItems(): HasMany
+    {
+        return $this->hasMany(SyncChange::class)->open();
+    }
+
+    /**
      * The users assigned to this project. Agency staff reach only the
      * projects they are assigned to.
      *

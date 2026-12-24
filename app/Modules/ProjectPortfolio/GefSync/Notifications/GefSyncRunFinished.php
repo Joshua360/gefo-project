@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Notifications;
 
+use App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems\ReviewItemResource;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
@@ -53,6 +54,9 @@ final class GefSyncRunFinished extends Notification
             $mail->line($line);
         }
 
-        return $mail->action('Open GEF sync', SyncRunResource::getUrl(panel: 'admin'));
+        // DC1: when the run left something to decide, the message leads to the review queue.
+        return $run->status === SyncStatus::Succeeded && $run->changes_pending + $run->conflicts > 0
+            ? $mail->action('Open the review queue', ReviewItemResource::getUrl(panel: 'admin'))
+            : $mail->action('Open GEF sync', SyncRunResource::getUrl(panel: 'admin'));
     }
 }
