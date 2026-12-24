@@ -156,12 +156,19 @@ final readonly class GefSync
         return $complete;
     }
 
-    /** The version of a file the last successful run processed. */
+    /**
+     * The version of a file the last successful run processed; none when an
+     * older normaliser read it, so the file is read again in full.
+     */
     private function knownVersion(string $feed): ?KnownVersion
     {
         $file = $this->latestFiles->for($feed);
 
-        return $file === null ? null : new KnownVersion($file->origin, $file->etag, $file->last_modified);
+        if ($file === null || ($file->reader_version ?? 1) < GefActivityNormaliser::READER_VERSION) {
+            return null;
+        }
+
+        return new KnownVersion($file->origin, $file->etag, $file->last_modified);
     }
 
     /**
@@ -250,6 +257,7 @@ final readonly class GefSync
             'activities_total' => $total,
             'activities_kept' => $kept,
             'gef_project_ids' => $gefProjectIds,
+            'reader_version' => $gefProjectIds === null ? null : GefActivityNormaliser::READER_VERSION,
         ])->save();
     }
 

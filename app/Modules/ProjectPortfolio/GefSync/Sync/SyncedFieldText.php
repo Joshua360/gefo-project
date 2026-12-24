@@ -27,6 +27,7 @@ final class SyncedFieldText
         SyncedFields::CYCLE => 'Cycle',
         SyncedFields::IMPLEMENTING_AGENCIES => 'Implementing agencies',
         SyncedFields::LOCATIONS => 'Locations',
+        GefDisbursementWriter::FIELD => 'GEF’s disbursements',
     ];
 
     public static function label(?string $field): string
@@ -39,6 +40,10 @@ final class SyncedFieldText
     {
         if ($value === null || $value === '' || $value === []) {
             return 'empty';
+        }
+
+        if ($field === GefDisbursementWriter::FIELD && is_array($value)) {
+            return GefDisbursementWriter::describe($value);
         }
 
         if (is_array($value)) {

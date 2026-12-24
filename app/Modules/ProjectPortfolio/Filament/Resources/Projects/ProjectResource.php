@@ -3,6 +3,10 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
 use App\Models\User;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefDisbursementsRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\MilestonesRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\PirRatingsRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ReportedDisbursementsRelationManager;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
@@ -341,6 +345,20 @@ final class ProjectResource extends Resource
                         ]),
                 ]),
         ]);
+    }
+
+    /**
+     * The project's tracking data (F02), as tabs under its details: each table
+     * shows itself to whoever may see the project's internal page.
+     */
+    public static function getRelations(): array
+    {
+        return [
+            MilestonesRelationManager::class,
+            ReportedDisbursementsRelationManager::class,
+            GefDisbursementsRelationManager::class,
+            PirRatingsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

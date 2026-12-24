@@ -14,8 +14,8 @@ use App\Modules\ProjectPortfolio\Models\Project;
  * otherwise only the projects they are assigned to or their agency
  * implements (Project::scopeVisibleTo).
  *
- * Projects come from the GEF sync, so nobody creates or deletes one here;
- * editing is step 7.
+ * Projects come from the GEF sync, so nobody creates, edits or deletes one
+ * here. Tracking data (F02) is changed through updateTracking.
  */
 final class ProjectPolicy
 {

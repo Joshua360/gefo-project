@@ -3,9 +3,9 @@
 namespace App\Modules\IdentityAdministration\Audit;
 
 /**
- * What the audit log records: access (step 5), and the GEF sync and its
- * review queue (step 6).
- * Later steps add their own events: tracking data, documents and approvals.
+ * What the audit log records: access (step 5), the GEF sync, its review
+ * queue and publishing (step 6), and tracking data (step 7).
+ * Later steps add their own events: documents and approvals.
  */
 enum AuditEvent: string
 {
@@ -43,6 +43,16 @@ enum AuditEvent: string
     case GefProjectMerged = 'gef_project_merged';
     case ProjectPublished = 'project_published';
     case ProjectUnpublished = 'project_unpublished';
+    case MilestoneAdded = 'milestone_added';
+    case MilestoneChanged = 'milestone_changed';
+    case MilestoneStatusChanged = 'milestone_status_changed';
+    case MilestoneRemoved = 'milestone_removed';
+    case DisbursementRecorded = 'disbursement_recorded';
+    case DisbursementChanged = 'disbursement_changed';
+    case DisbursementRemoved = 'disbursement_removed';
+    case PirRatingsRecorded = 'pir_ratings_recorded';
+    case PirRatingsChanged = 'pir_ratings_changed';
+    case PirRatingsRemoved = 'pir_ratings_removed';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -87,6 +97,16 @@ enum AuditEvent: string
             self::GefProjectMerged => "Merged a project entered by hand with GEF's record",
             self::ProjectPublished => 'Published a project on the public site',
             self::ProjectUnpublished => 'Took a project off the public site',
+            self::MilestoneAdded => 'Added a milestone',
+            self::MilestoneChanged => 'Corrected a milestone',
+            self::MilestoneStatusChanged => 'Marked a milestone done, delayed, cancelled or planned',
+            self::MilestoneRemoved => 'Removed a milestone',
+            self::DisbursementRecorded => 'Recorded how much the agency has disbursed',
+            self::DisbursementChanged => 'Corrected a disbursement figure',
+            self::DisbursementRemoved => 'Removed a disbursement figure',
+            self::PirRatingsRecorded => 'Recorded the ratings of a Project Implementation Report',
+            self::PirRatingsChanged => 'Corrected the ratings of a Project Implementation Report',
+            self::PirRatingsRemoved => 'Removed the ratings of a Project Implementation Report',
         };
     }
 }

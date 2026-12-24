@@ -26,6 +26,7 @@ final class SyncRunFile extends Model
             'not_modified' => 'boolean',
             'generated_at' => 'immutable_datetime',
             'gef_project_ids' => 'array',
+            'reader_version' => 'integer',
         ];
     }
 }

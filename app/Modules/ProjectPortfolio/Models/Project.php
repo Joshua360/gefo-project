@@ -5,6 +5,9 @@ namespace App\Modules\ProjectPortfolio\Models;
 use App\Models\User;
 use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
 use App\Modules\IdentityAdministration\Enums\Permission;
+use App\Modules\MonitoringEvaluation\Models\Milestone;
+use App\Modules\MonitoringEvaluation\Models\PirRating;
+use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
@@ -81,6 +84,46 @@ final class Project extends Model implements NamedInAuditLog
     public function locations(): HasMany
     {
         return $this->hasMany(ProjectLocation::class);
+    }
+
+    /**
+     * The payments GEF lists for the project, oldest first.
+     *
+     * @return HasMany<GefDisbursement, $this>
+     */
+    public function gefDisbursements(): HasMany
+    {
+        return $this->hasMany(GefDisbursement::class)->inOrder();
+    }
+
+    /**
+     * Tracking data (F02): the project's milestones.
+     *
+     * @return HasMany<Milestone, $this>
+     */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class);
+    }
+
+    /**
+     * Tracking data (F02): what the agency says it has disbursed, by date.
+     *
+     * @return HasMany<ReportedDisbursement, $this>
+     */
+    public function reportedDisbursements(): HasMany
+    {
+        return $this->hasMany(ReportedDisbursement::class);
+    }
+
+    /**
+     * Tracking data (F02): the ratings in each year's Project Implementation Report.
+     *
+     * @return HasMany<PirRating, $this>
+     */
+    public function pirRatings(): HasMany
+    {
+        return $this->hasMany(PirRating::class);
     }
 
     /** @return HasMany<ProjectOverride, $this> */

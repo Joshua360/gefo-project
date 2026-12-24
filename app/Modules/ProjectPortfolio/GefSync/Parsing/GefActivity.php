@@ -12,6 +12,7 @@ final readonly class GefActivity
      * @param  list<AgencyReference>  $implementingAgencies
      * @param  list<string>  $executingPartners
      * @param  list<FeedLocation>  $locations
+     * @param  list<FeedDisbursement>  $disbursements  oldest first
      */
     public function __construct(
         public string $feed,
@@ -34,5 +35,6 @@ final readonly class GefActivity
         public array $implementingAgencies,
         public array $executingPartners,
         public array $locations,
+        public array $disbursements,
     ) {}
 }

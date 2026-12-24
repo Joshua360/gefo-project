@@ -37,6 +37,19 @@ it('refuses amounts it would have to guess', function (string $raw) {
     expect(fn () => FeedValues::cents($raw, 'commitment'))->toThrow(InvalidActivity::class, 'is not an amount');
 })->with(['negative' => '-5', 'thousands separator' => '1,000', 'text' => 'abc', 'empty' => '', 'three decimals' => '1.005']);
 
+it('reads negative amounts, which reverse a payment', function (string $raw, int $cents, string $amount) {
+    expect(FeedValues::signedCents($raw, 'disbursement'))->toBe($cents)
+        ->and(FeedValues::amount($cents))->toBe($amount);
+})->with([
+    'a reversal' => ['-2339893  ', -233989300, '-2339893.00'],
+    'less than a dollar' => ['-0.5', -50, '-0.50'],
+    'a payment' => ['368307  ', 36830700, '368307.00'],
+]);
+
+it('refuses negative amounts it would have to guess', function (string $raw) {
+    expect(fn () => FeedValues::signedCents($raw, 'disbursement'))->toThrow(InvalidActivity::class, 'is not an amount');
+})->with(['two signs' => '--5', 'a sign alone' => '-', 'a plus sign' => '+5', 'a space after the sign' => '- 5']);
+
 it('reads dates and refuses impossible ones', function () {
     expect(FeedValues::date('2000-03-22', 'start date'))->toBe('2000-03-22')
         ->and(FeedValues::date('2000-03-22T10:00:00', 'start date'))->toBe('2000-03-22')
