@@ -12,6 +12,8 @@ Route::middleware(['web', PresentationOnly::class])
         Route::get('/cycles', [Portal::class, 'cycles'])->name('cycles.index');
         Route::get('/cycles/{cycle}', [Portal::class, 'cycle'])->where('cycle', '[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*')->name('cycles.show');
         Route::get('/projects', [Portal::class, 'projects'])->name('projects.index');
+        // Before /projects/{gefId}, so "export" isn't read as a GEF ID.
+        Route::get('/projects/export', [Portal::class, 'exportProjects'])->middleware('throttle:30,1')->name('projects.export');
         Route::get('/projects/{gefId}', [Portal::class, 'project'])->name('projects.show');
         Route::get('/news', [Portal::class, 'news'])->name('news.index');
         Route::get('/news/{slug}', [Portal::class, 'article'])->name('news.show');

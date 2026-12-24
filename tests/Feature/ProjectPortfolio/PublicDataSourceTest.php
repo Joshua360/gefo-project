@@ -3,9 +3,12 @@
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Providers\ProjectPortfolioServiceProvider;
+use App\Modules\ProjectPortfolio\PublicData\CsvPublicProjectExport;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
+use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectSearch;
+use App\Modules\ProjectPortfolio\PublicData\InMemoryPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
 use App\Modules\ProjectPortfolio\PublicData\NoPublishedProgress;
@@ -17,7 +20,9 @@ use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectCatalog;
+use App\Shared\Contracts\PublicProjectExport;
 use App\Shared\Contracts\PublicProjectProgress;
+use App\Shared\Contracts\PublicProjectSearch;
 use Database\Seeders\CycleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -45,7 +50,9 @@ it('refuses a setting it cannot honour', function (mixed $configured, bool $fixt
 
 it('keeps the sample data in tests unless told otherwise', function () {
     expect(app(PublicProjectCatalog::class))->toBeInstanceOf(FixturePublicProjectCatalog::class)
-        ->and(app(PublicCycleCatalog::class))->toBeInstanceOf(FixturePublicData::class);
+        ->and(app(PublicCycleCatalog::class))->toBeInstanceOf(FixturePublicData::class)
+        ->and(app(PublicProjectSearch::class))->toBeInstanceOf(InMemoryPublicProjectSearch::class)
+        ->and(app(PublicProjectExport::class))->toBeInstanceOf(CsvPublicProjectExport::class);
 });
 
 it('binds the database versions of every public data interface', function () {
@@ -56,7 +63,9 @@ it('binds the database versions of every public data interface', function () {
         ->and(app(PublicCycleCatalog::class))->toBeInstanceOf(EloquentPublicCycleCatalog::class)
         ->and(app(PublicProjectProgress::class))->toBeInstanceOf(NoPublishedProgress::class)
         ->and(app(PublicDocumentCatalog::class))->toBeInstanceOf(NoPublicDocuments::class)
-        ->and(app(PublicInsightsService::class))->toBeInstanceOf(NoPublicInsights::class);
+        ->and(app(PublicInsightsService::class))->toBeInstanceOf(NoPublicInsights::class)
+        ->and(app(PublicProjectSearch::class))->toBeInstanceOf(EloquentPublicProjectSearch::class)
+        ->and(app(PublicProjectExport::class))->toBeInstanceOf(CsvPublicProjectExport::class);
 });
 
 it('serves the public pages from the database', function () {

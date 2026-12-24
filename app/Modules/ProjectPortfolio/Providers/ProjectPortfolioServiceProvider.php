@@ -11,9 +11,12 @@ use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Notifications\SendSyncRunNotifications;
 use App\Modules\ProjectPortfolio\GefSync\Running\NightlySync;
+use App\Modules\ProjectPortfolio\PublicData\CsvPublicProjectExport;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
+use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectSearch;
+use App\Modules\ProjectPortfolio\PublicData\InMemoryPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
 use App\Modules\ProjectPortfolio\PublicData\NoPublishedProgress;
@@ -23,7 +26,9 @@ use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectCatalog;
+use App\Shared\Contracts\PublicProjectExport;
 use App\Shared\Contracts\PublicProjectProgress;
+use App\Shared\Contracts\PublicProjectSearch;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
@@ -37,6 +42,7 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
     /** @var array<class-string, class-string> */
     private const array DATABASE_BINDINGS = [
         PublicProjectCatalog::class => EloquentPublicProjectCatalog::class,
+        PublicProjectSearch::class => EloquentPublicProjectSearch::class,
         PortfolioSummary::class => EloquentPortfolioSummary::class,
         PublicCycleCatalog::class => EloquentPublicCycleCatalog::class,
         PublicProjectProgress::class => NoPublishedProgress::class,
@@ -81,7 +87,13 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
                 || (bool) $this->app->make('config')->get('gef_demo_auth.preview_mode', false),
         );
 
+        // The export asks PublicProjectSearch, so it works on either source.
+        $this->app->bind(PublicProjectExport::class, CsvPublicProjectExport::class);
+
         if ($source !== PublicDataSource::Database) {
+            // Search whatever sample catalogue the public portal binds.
+            $this->app->bind(PublicProjectSearch::class, InMemoryPublicProjectSearch::class);
+
             return;
         }
 

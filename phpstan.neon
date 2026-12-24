@@ -15,6 +15,11 @@ parameters:
         - app/Providers/HorizonServiceProvider.php
         - app/Modules/ProjectPortfolio
         - app/Modules/IdentityAdministration
+        - app/Shared/Contracts/PublicProjectSearch.php
+        - app/Shared/Contracts/PublicProjectExport.php
+        - app/Shared/DTOs/PublicProjectQuery.php
+        - app/Shared/DTOs/PublicProjectFilterOptions.php
+        - app/Shared/DTOs/PublicFilterOption.php
         - database/factories/CycleFactory.php
         - database/factories/AgencyFactory.php
         - database/factories/ProjectFactory.php

@@ -4,6 +4,7 @@ namespace App\Modules\ProjectPortfolio\GefSync\Console;
 
 use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciledProject;
 use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciliationReport;
+use App\Modules\ProjectPortfolio\Support\SpreadsheetCsv;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -81,7 +82,7 @@ final class ReconciliationCommand extends Command
 
         foreach ($sections as $section => [, $projects]) {
             foreach ($projects as $project) {
-                fputcsv($stream, array_map(self::cell(...), [
+                fputcsv($stream, array_map(SpreadsheetCsv::cell(...), [
                     $section,
                     $project->gefProjectId,
                     $project->title,
@@ -95,13 +96,5 @@ final class ReconciliationCommand extends Command
         rewind($stream);
         $this->output->write((string) stream_get_contents($stream));
         fclose($stream);
-    }
-
-    /** Titles come from GEF's feed: a leading =, +, - or @ would run as a formula in a spreadsheet. */
-    private static function cell(?string $value): string
-    {
-        $value ??= '';
-
-        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
     }
 }
