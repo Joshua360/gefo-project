@@ -32,6 +32,8 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_24_100000_add_staff_security_columns_to_users_table.php \
 	database/migrations/2026_12_24_100100_create_staff_invitation_tokens_table.php \
 	database/migrations/2026_12_24_100200_create_activity_log_table.php \
+	database/migrations/2026_12_24_110000_create_agency_user_table.php \
+	database/migrations/2026_12_24_110100_add_staff_management_columns_to_users_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \

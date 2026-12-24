@@ -7,6 +7,8 @@ use App\Modules\IdentityAdministration\Filament\Pages\Auth\AcceptInvitation;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\EditStaffProfile;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\RequestStaffPasswordReset;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\StaffLogin;
+use App\Modules\IdentityAdministration\Filament\Resources\AuditLog\AuditLogResource;
+use App\Modules\IdentityAdministration\Filament\Resources\Users\UserResource;
 use App\Modules\IdentityAdministration\Http\Middleware\EnsureStaffIsActive;
 use App\Modules\IdentityAdministration\Http\Middleware\SignOutIdleStaff;
 use App\Modules\PublicPortal\Filament\Resources\CmsPages\CmsPageResource;
@@ -55,7 +57,7 @@ final class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.admin.styles'))
             ->sidebarWidth('16.5rem')
             ->maxContentWidth(Width::Full)
-            ->navigationGroups(['Content management', 'Website configuration', 'Governance'])
+            ->navigationGroups(['Content management', 'Website configuration', 'Governance', 'Users and access'])
             ->colors([
                 'primary' => '#005833',
             ])
@@ -84,16 +86,22 @@ final class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
 
-            ->resources($cmsIsOpen ? [
-                CmsPageResource::class,
-                CmsArticleResource::class,
-                CmsCategoryResource::class,
-                CmsBannerResource::class,
-                \App\Modules\PublicPortal\Filament\Resources\CmsMenus\CmsMenuResource::class,
-                \App\Modules\PublicPortal\Filament\Resources\CmsSettings\CmsSettingResource::class,
-                \App\Modules\PublicPortal\Filament\Resources\CmsActivityLogs\CmsActivityLogResource::class,
-                \App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\CmsMediaAssetResource::class,
-            ] : [])
+            ->resources([
+                ...($cmsIsOpen ? [
+                    CmsPageResource::class,
+                    CmsArticleResource::class,
+                    CmsCategoryResource::class,
+                    CmsBannerResource::class,
+                    \App\Modules\PublicPortal\Filament\Resources\CmsMenus\CmsMenuResource::class,
+                    \App\Modules\PublicPortal\Filament\Resources\CmsSettings\CmsSettingResource::class,
+                    \App\Modules\PublicPortal\Filament\Resources\CmsActivityLogs\CmsActivityLogResource::class,
+                    \App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\CmsMediaAssetResource::class,
+                ] : []),
+
+                // Ours (F07, step 5b): everywhere, for the roles their policies allow.
+                UserResource::class,
+                AuditLogResource::class,
+            ])
 
             ->widgets($cmsIsOpen ? [
                 EditorialOverview::class,

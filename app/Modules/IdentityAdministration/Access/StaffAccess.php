@@ -41,12 +41,31 @@ final class StaffAccess
             && ($user->checkPermissionTo(Permission::CmsPublish->value) || $this->isLocalDemoAdmin($user));
     }
 
+    /** The Users screen (UJ9): users.manage, which only the super admin has. */
+    public function canManageUsers(User $user): bool
+    {
+        return $this->mayUse($user, Permission::UsersManage);
+    }
+
+    /** The Audit log screen: audit.view, for OFP approvers and the super admin. */
+    public function canViewAuditLog(User $user): bool
+    {
+        return $this->mayUse($user, Permission::AuditView);
+    }
+
     /** The queue dashboard (/horizon): the super admin, after two-factor. */
     public function canViewHorizon(User $user): bool
     {
         return ! $user->isDeactivated()
             && $this->twoFactor->isMetBy($user)
             && $user->hasRole(Role::SuperAdmin->value);
+    }
+
+    private function mayUse(User $user, Permission $permission): bool
+    {
+        return ! $user->isDeactivated()
+            && $this->twoFactor->isMetBy($user)
+            && $user->checkPermissionTo($permission->value);
     }
 
     /**

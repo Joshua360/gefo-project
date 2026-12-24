@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,4 +88,38 @@ it('does not let a form publish a project by mass assignment', function () {
 
     expect($project->fresh()->visibility->value)->toBe('draft')
         ->and($project->fresh()->published_at)->toBeNull();
+});
+
+it('gives agency staff every project their agency implements, including later ones, but not ones it only executes', function () {
+    $undp = Agency::factory()->create(['code' => 'UNDP']);
+    $implemented = Project::factory()->implementedBy($undp)->create();
+    $executedOnly = Project::factory()->executedBy($undp)->create();
+    $agencyStaff = staffMember(Role::AgencyStaff);
+    $agencyStaff->agencies()->attach($undp);
+
+    expect(reachableProjectIds($agencyStaff))->toBe([$implemented->id])
+        ->and($agencyStaff->can('updateTracking', $implemented))->toBeTrue()
+        ->and($agencyStaff->can('viewInternal', $executedOnly))->toBeFalse();
+
+    $later = Project::factory()->implementedBy($undp)->create();
+
+    expect(reachableProjectIds($agencyStaff))->toBe([$implemented->id, $later->id]);
+});
+
+it('adds projects given one by one to those of the agency', function () {
+    $undp = Agency::factory()->create();
+    $implemented = Project::factory()->implementedBy($undp)->create();
+    $agencyStaff = staffMember(Role::AgencyStaff, $this->assigned);
+    $agencyStaff->agencies()->attach($undp);
+
+    expect(reachableProjectIds($agencyStaff))->toBe([$this->assigned->id, $implemented->id]);
+});
+
+it('gives an agency to nobody without project permissions', function () {
+    $undp = Agency::factory()->create();
+    Project::factory()->implementedBy($undp)->create();
+    $editor = staffMember(Role::ContentEditor);
+    $editor->agencies()->attach($undp);
+
+    expect(reachableProjectIds($editor))->toBe([]);
 });
