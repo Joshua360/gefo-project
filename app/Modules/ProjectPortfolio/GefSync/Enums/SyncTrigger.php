@@ -16,4 +16,14 @@ enum SyncTrigger: string
 
     /** An approver or super admin uploaded a file because GEF's host was down. */
     case Upload = 'upload';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Console => 'Server console',
+            self::Schedule => 'Nightly schedule',
+            self::Manual => 'Fetch latest from GEF',
+            self::Upload => 'Manual upload',
+        };
+    }
 }

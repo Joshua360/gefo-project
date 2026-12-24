@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\Models;
 
 use App\Models\User;
+use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
 use App\Modules\IdentityAdministration\Enums\Permission;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * A GEF project in Kenya. Columns starting with gef_ hold what the GEF
@@ -38,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 #[UseFactory(ProjectFactory::class)]
 #[UsePolicy(ProjectPolicy::class)]
-final class Project extends Model
+final class Project extends Model implements NamedInAuditLog
 {
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
@@ -144,6 +146,11 @@ final class Project extends Model
                     $agencies->whereIn('agencies.id', $user->agencies()->select('agencies.id'));
                 });
         });
+    }
+
+    public function auditName(): string
+    {
+        return 'GEF '.$this->gef_project_id.' · '.Str::limit((string) $this->gef_title, 60);
     }
 
     public function isVisibleTo(User $user): bool

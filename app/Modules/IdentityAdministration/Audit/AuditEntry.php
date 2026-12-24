@@ -4,7 +4,6 @@ namespace App\Modules\IdentityAdministration\Audit;
 
 use App\Models\User;
 use App\Modules\IdentityAdministration\Enums\Role;
-use App\Modules\ProjectPortfolio\Models\Project;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
@@ -92,7 +91,7 @@ final class AuditEntry
     {
         return match (true) {
             $model instanceof User => "{$model->name} ({$model->email})",
-            $model instanceof Project => 'GEF '.$model->gef_project_id.' · '.Str::limit((string) $model->gef_title, 60),
+            $model instanceof NamedInAuditLog => $model->auditName(),
             default => class_basename($model).' #'.$model->getKey(),
         };
     }

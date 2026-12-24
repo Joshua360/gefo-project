@@ -134,7 +134,15 @@ docker compose --env-file .env.docker run --rm tools php artisan gef:sync --reas
 docker compose --env-file .env.docker run --rm tools php artisan gef:sync --file=kenya=storage/app/private/KE.xml --file=regional=storage/app/private/regional.xml --reason="GEF and IATI down since Monday"
 ```
 
-The files go through the same checks, parser and review rules as a download, and they are kept with the run in `sync_uploads`. Staff will upload them from the clerk sync screen (step 6), where only approvers and super admins can.
+The files go through the same checks, parser and review rules as a download, and they are kept with the run in `sync_uploads`. Staff upload them on the GEF sync screen instead (below), where only approvers and super admins can.
+
+**The GEF sync screen.** In the panel, under **Projects → GEF sync**, clerks, OFP approvers and the super admin see every run: who started it and why, when GEF generated the files it read, what it found, and why a run failed. **Details** shows each file's source, date and SHA-256.
+
+- **Fetch latest from GEF** queues a run for the worker, with an optional reason. The button is off while a run waits or goes, and for 15 minutes after the last fetch.
+- **Retry** on a failed fetch starts a new run, and leaves the failed one as it was.
+- **Upload GEF's files** (OFP approvers and the super admin) takes one file for each of GEF's files, and a reason. It is for when GEF's host and IATI's copy are both down.
+
+Each fetch, retry and upload is in the audit log, and the emails about a run link to the screen. The review queue, where clerks deal with new projects and conflicts, follows in step 6b.
 
 **Reconciliation.** `php artisan gef:reconciliation` lists the projects in the portal but not in GEF's feed, the new ones in the feed that a clerk hasn't checked against the master list yet, and the ones in the feed that the sync skipped. Add `--csv` for a spreadsheet.
 
@@ -276,11 +284,11 @@ For **Render**, select Docker as the runtime; its default port environment is al
 
 **CMS uploads:** The local Compose stack persists `storage/` in the `app_storage` volume. Cloud storage may be ephemeral or require an attached paid volume. Before publishing real media, configure durable storage (for example S3-compatible storage) and review the application media paths.
 
-**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which runs a queued job straight away in the process that queued it. Without more services, the hosted app has no nightly GEF sync, and once the clerk sync screen exists, its "Fetch latest from GEF" would run inside the web request. Neither setup below needs Redis. A sync can take up to 15 minutes, so keep the queue's `retry_after` (`REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER`, 960 seconds by default) longer than that.
+**Background work:** The local Compose stack runs queued jobs in the Horizon `worker` with Redis, and scheduled tasks in `scheduler`. The cloud settings above keep `QUEUE_CONNECTION=sync`, which runs a queued job straight away in the process that queued it. Without more services, the hosted app has no nightly GEF sync, and the GEF sync screen's "Fetch latest from GEF" and uploads run inside the web request, so the page waits until the run ends. Neither setup below needs Redis. A sync can take up to 15 minutes, so keep the queue's `retry_after` (`REDIS_QUEUE_RETRY_AFTER` or `DB_QUEUE_RETRY_AFTER`, 960 seconds by default) longer than that.
 
 On Railway, a service's custom start command replaces the image's entrypoint, so every start command below begins with `gef-entrypoint`: it checks `APP_KEY`, creates the storage folders and rebuilds the config cache. `runuser -u www-data --` then runs the command as the web server's user instead of root, as the local worker does. Add each service to the project with **+ New → GitHub Repo**, from this repository, and copy the web service's variables into it with the Variables tab's **Raw Editor**: it needs the same `APP_KEY` and database settings. These services serve no pages, so give them no health check path and no public domain.
 
-*Until the clerk sync screen exists: one cron service.* It runs the sync once a night and stops; Railway bills it only while it runs. Keep `QUEUE_CONNECTION=sync`.
+*Without a worker: one cron service.* This was the setup until the GEF sync screen existed, and it still keeps the data current at night. It runs the sync once a night and stops; Railway bills it only while it runs. Keep `QUEUE_CONNECTION=sync`.
 
 | Setting | Value |
 |---|---|
@@ -289,7 +297,7 @@ On Railway, a service's custom start command replaces the image's entrypoint, so
 
 Railway doesn't promise to start a cron job to the minute, and it skips a run while the previous one is still going.
 
-*Once the clerk sync screen exists: a worker and a scheduler.* Set `QUEUE_CONNECTION=database` on every service, the web service included, so the queue lives in PostgreSQL's `jobs` table. Then replace the cron service with these two, each with the restart policy **Always**:
+*With the GEF sync screen (step 6): a worker and a scheduler.* Set `QUEUE_CONNECTION=database` on every service, the web service included, so the queue lives in PostgreSQL's `jobs` table. Then replace the cron service with these two, each with the restart policy **Always**:
 
 | Service | Custom Start Command |
 |---|---|

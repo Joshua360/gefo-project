@@ -11,6 +11,7 @@ use App\Modules\IdentityAdministration\Filament\Resources\AuditLog\AuditLogResou
 use App\Modules\IdentityAdministration\Filament\Resources\Users\UserResource;
 use App\Modules\IdentityAdministration\Http\Middleware\EnsureStaffIsActive;
 use App\Modules\IdentityAdministration\Http\Middleware\SignOutIdleStaff;
+use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\PublicPortal\Filament\Resources\CmsPages\CmsPageResource;
 use App\Shared\DemoAuth\Http\Middleware\DemoAuthOnly;
 use App\Modules\PublicPortal\Filament\Resources\CmsArticles\CmsArticleResource;
@@ -57,7 +58,7 @@ final class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.admin.styles'))
             ->sidebarWidth('16.5rem')
             ->maxContentWidth(Width::Full)
-            ->navigationGroups(['Content management', 'Website configuration', 'Governance', 'Users and access'])
+            ->navigationGroups(['Content management', 'Website configuration', 'Governance', 'Projects', 'Users and access'])
             ->colors([
                 'primary' => '#005833',
             ])
@@ -98,7 +99,8 @@ final class AdminPanelProvider extends PanelProvider
                     \App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\CmsMediaAssetResource::class,
                 ] : []),
 
-                // Ours (F07, step 5b): everywhere, for the roles their policies allow.
+                // Ours (F01 step 6, F07 step 5b): everywhere, for the roles their policies allow.
+                SyncRunResource::class,
                 UserResource::class,
                 AuditLogResource::class,
             ])

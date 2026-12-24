@@ -3,8 +3,11 @@
 namespace App\Modules\ProjectPortfolio\GefSync\Models;
 
 use App\Models\User;
+use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
+use App\Modules\ProjectPortfolio\Policies\SyncRunPolicy;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property list<string> $warnings
  */
-final class SyncRun extends Model
+#[UsePolicy(SyncRunPolicy::class)]
+final class SyncRun extends Model implements NamedInAuditLog
 {
     /** The longest reason someone can give for a run. */
     public const int MAX_REASON_LENGTH = 500;
@@ -30,6 +34,17 @@ final class SyncRun extends Model
         'conflicts' => 0,
         'warnings' => '[]',
     ];
+
+    public function auditName(): string
+    {
+        return "GEF sync run #{$this->id}";
+    }
+
+    /** SA3: a failed fetch can be retried, as a new run. A failed upload is uploaded again instead. */
+    public function isRetryable(): bool
+    {
+        return $this->status === SyncStatus::Failed && $this->trigger !== SyncTrigger::Upload;
+    }
 
     /** @return BelongsTo<User, $this> */
     public function startedBy(): BelongsTo

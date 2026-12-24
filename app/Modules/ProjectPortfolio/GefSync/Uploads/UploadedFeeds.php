@@ -80,9 +80,9 @@ final readonly class UploadedFeeds
     }
 
     /** The uploader's file name, safe to show: no folders or control characters, and not too long. */
-    private static function displayName(string $name): ?string
+    private static function displayName(?string $name): ?string
     {
-        $name = trim((string) preg_replace('/[\x00-\x1F\x7F]/u', '', basename(str_replace('\\', '/', $name))));
+        $name = trim((string) preg_replace('/[\x00-\x1F\x7F]/u', '', basename(str_replace('\\', '/', (string) $name))));
 
         return $name === '' ? null : mb_substr($name, 0, 255);
     }

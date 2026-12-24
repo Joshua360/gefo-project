@@ -44,13 +44,13 @@ final class StaffAccess
     /** The Users screen (UJ9): users.manage, which only the super admin has. */
     public function canManageUsers(User $user): bool
     {
-        return $this->mayUse($user, Permission::UsersManage);
+        return $this->allows($user, Permission::UsersManage);
     }
 
     /** The Audit log screen: audit.view, for OFP approvers and the super admin. */
     public function canViewAuditLog(User $user): bool
     {
-        return $this->mayUse($user, Permission::AuditView);
+        return $this->allows($user, Permission::AuditView);
     }
 
     /** The queue dashboard (/horizon): the super admin, after two-factor. */
@@ -61,7 +61,12 @@ final class StaffAccess
             && $user->hasRole(Role::SuperAdmin->value);
     }
 
-    private function mayUse(User $user, Permission $permission): bool
+    /**
+     * A staff screen or button that needs one permission: an active account,
+     * with two-factor where it is required, holding the permission. Which
+     * projects it applies to is Project::scopeVisibleTo's question.
+     */
+    public function allows(User $user, Permission $permission): bool
     {
         return ! $user->isDeactivated()
             && $this->twoFactor->isMetBy($user)

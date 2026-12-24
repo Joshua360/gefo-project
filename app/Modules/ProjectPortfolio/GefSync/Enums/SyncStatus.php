@@ -18,4 +18,26 @@ enum SyncStatus: string
 
     /** Nothing was changed; the run's error says why. */
     case Failed = 'failed';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Queued => 'Queued',
+            self::Running => 'Running',
+            self::Succeeded => 'Done',
+            self::UpToDate => 'Already up to date',
+            self::Failed => 'Failed',
+        };
+    }
+
+    /** The Filament colour of the status badge. */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Queued, self::UpToDate => 'gray',
+            self::Running => 'info',
+            self::Succeeded => 'success',
+            self::Failed => 'danger',
+        };
+    }
 }
