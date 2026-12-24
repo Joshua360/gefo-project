@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Notifications;
 
+use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -27,12 +28,14 @@ final class GefSyncNeedsAttention extends Notification
             ->error()
             ->subject("GEF sync run #{$this->run->id} needs attention")
             ->greeting('The GEF sync needs attention')
-            ->line("GEF sync run #{$this->run->id} ({$this->run->trigger->value}) ended as \"{$this->run->status->value}\".");
+            ->line("GEF sync run #{$this->run->id} ({$this->run->trigger->label()}) ended as \"{$this->run->status->label()}\".");
 
         foreach ($this->problems as $problem) {
             $mail->line($problem);
         }
 
-        return $mail->line("The run is recorded in sync_runs. To list the projects that differ from GEF's feed, run php artisan gef:reconciliation.");
+        return $mail
+            ->action('Open GEF sync', SyncRunResource::getUrl(panel: 'admin'))
+            ->line("The GEF sync screen has the run's details, and a retry. To list the projects that differ from GEF's feed, run php artisan gef:reconciliation.");
     }
 }

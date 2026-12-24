@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Notifications;
 
+use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -52,6 +53,6 @@ final class GefSyncRunFinished extends Notification
             $mail->line($line);
         }
 
-        return $mail;
+        return $mail->action('Open GEF sync', SyncRunResource::getUrl(panel: 'admin'));
     }
 }

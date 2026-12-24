@@ -145,6 +145,22 @@ it('refuses an uploaded file over the size limit', function () {
     expect(fn () => ($this->check)($this->uploaded))->toThrow(InvalidUpload::class, 'The kenya file is larger than the 1 KB limit.');
 });
 
+it('keeps an upload whose name has nothing safe to show, without a name', function () {
+    $fixtures = FakeGefHosts::fixtures();
+
+    $files = ($this->check)([
+        'kenya' => new UploadedFeedFile("\t\x01", $fixtures['kenya']),
+        'regional' => new UploadedFeedFile('C:\\Downloads\\', $fixtures['regional']),
+    ]);
+
+    expect($files->files['kenya']->name)->toBeNull()
+        ->and($files->files['regional']->name)->toBe('Downloads');
+
+    app(SyncRequests::class)->upload(($this->userWith)(Role::OfpApprover), $files, 'GEF is down');
+
+    expect(SyncUpload::query()->orderBy('feed')->pluck('file_name')->all())->toBe([null, 'Downloads']);
+});
+
 it("downloads GEF's files in full on the next run after an upload", function () {
     $approver = ($this->userWith)(Role::OfpApprover);
     app(SyncRequests::class)->upload($approver, ($this->check)($this->uploaded), 'GEF is down');

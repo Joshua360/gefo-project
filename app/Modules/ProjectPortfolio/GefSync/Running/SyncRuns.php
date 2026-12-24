@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
+use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncUpload;
 use App\Modules\ProjectPortfolio\GefSync\Uploads\UploadedFeeds;
@@ -22,9 +23,35 @@ use InvalidArgumentException;
 final readonly class SyncRuns
 {
     /** A queued run that hasn't started after this long never will: no queue worker took it. */
-    private const int QUEUED_RUN_ABANDONED_AFTER_MINUTES = 60;
+    public const int QUEUED_RUN_ABANDONED_AFTER_MINUTES = 60;
 
-    public function __construct(private Dispatcher $events) {}
+    public function __construct(
+        private Dispatcher $events,
+        private GefSyncSettings $settings,
+    ) {}
+
+    /**
+     * The newest run that is waiting for a worker or going, if any. Runs that
+     * have been waiting or going for longer than a run can take are left
+     * out: their process is gone, and the next run closes them.
+     */
+    public function active(): ?SyncRun
+    {
+        return SyncRun::query()
+            ->where(function (Builder $query): void {
+                $query
+                    ->where(static function (Builder $queued): void {
+                        $queued->where('status', SyncStatus::Queued->value)
+                            ->where('created_at', '>=', now()->subMinutes(self::QUEUED_RUN_ABANDONED_AFTER_MINUTES));
+                    })
+                    ->orWhere(function (Builder $running): void {
+                        $running->where('status', SyncStatus::Running->value)
+                            ->where('started_at', '>=', now()->subSeconds($this->settings->jobTimeoutSeconds));
+                    });
+            })
+            ->latest('id')
+            ->first();
+    }
 
     /** @throws InvalidArgumentException when the reason is too long, or the files don't match the trigger */
     public function queue(SyncTrigger $trigger, ?User $startedBy = null, ?string $reason = null, ?UploadedFeeds $uploads = null): SyncRun

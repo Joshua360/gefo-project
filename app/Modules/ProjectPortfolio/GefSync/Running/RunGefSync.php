@@ -5,14 +5,18 @@ namespace App\Modules\ProjectPortfolio\GefSync\Running;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\GefSync;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Does a queued sync run on a queue worker, never in a web request. It is
  * not retried: the run is recorded either way, and the next run tries again.
+ *
+ * It is queued only once the transaction that recorded the run commits, such
+ * as the one around every action in the admin panel. Queued sooner, a worker
+ * could look for the run before it exists, skip it, and leave it waiting.
  */
-final class RunGefSync implements ShouldQueue
+final class RunGefSync implements ShouldQueueAfterCommit
 {
     use Queueable;
 

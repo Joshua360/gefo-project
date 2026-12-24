@@ -3,8 +3,8 @@
 namespace App\Modules\IdentityAdministration\Audit;
 
 /**
- * What the audit log records about access (step 5). Later steps add their own
- * events: sync runs and reviews, tracking data, documents and approvals.
+ * What the audit log records: access (step 5) and the GEF sync (step 6).
+ * Later steps add their own events: tracking data, documents and approvals.
  */
 enum AuditEvent: string
 {
@@ -31,8 +31,13 @@ enum AuditEvent: string
     case Deactivated = 'deactivated';
     case Reactivated = 'reactivated';
     case AuditLogExported = 'audit_log_exported';
+    case GefFetchRequested = 'gef_fetch_requested';
+    case GefFilesUploaded = 'gef_files_uploaded';
 
-    /** All access events share one log, so the Audit log screen can filter on it. */
+    /**
+     * Every event shares one log, so the Audit log screen can filter on it.
+     * The name dates from step 5, when the log held only access events.
+     */
     public const string LOG_NAME = 'access';
 
     public function description(): string
@@ -61,6 +66,8 @@ enum AuditEvent: string
             self::Deactivated => 'Deactivated the account',
             self::Reactivated => 'Reactivated the account',
             self::AuditLogExported => 'Downloaded the audit log as CSV',
+            self::GefFetchRequested => 'Asked for the latest data from GEF',
+            self::GefFilesUploaded => "Uploaded GEF's files by hand",
         };
     }
 }

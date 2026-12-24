@@ -57,7 +57,8 @@ it('alerts the super admins and the alert addresses when a run fails', function 
 
     expect($mail->subject)->toBe("GEF sync run #{$run->id} needs attention")
         ->and($mail->level)->toBe('error')
-        ->and($mail->introLines[0])->toBe("GEF sync run #{$run->id} (console) ended as \"failed\".");
+        ->and($mail->introLines[0])->toBe("GEF sync run #{$run->id} (Server console) ended as \"Failed\".")
+        ->and($mail->actionUrl)->toBe(url('/admin/gef-sync'));
 });
 
 it('tells the person who started a run how it went, and alerts nobody when all is well', function () {
@@ -74,7 +75,9 @@ it('tells the person who started a run how it went, and alerts nobody when all i
             && $mail->subject === "Your GEF sync (run #{$run->id}) is done"
             && in_array('New projects (drafts): 8. Changes applied: 0. Waiting for review: 8. Conflicts: 0.', $mail->introLines, true)
             && in_array("Reconciliation: 8 projects in GEF's feed, 0 of them in the portal and checked.", $mail->introLines, true)
-            && in_array("New in GEF's feed, waiting for a clerk to check them against the master list: 8.", $mail->introLines, true);
+            && in_array("New in GEF's feed, waiting for a clerk to check them against the master list: 8.", $mail->introLines, true)
+            && $mail->actionText === 'Open GEF sync'
+            && $mail->actionUrl === url('/admin/gef-sync');
     });
     Notification::assertNotSentTo($this->admin, GefSyncNeedsAttention::class);
 });

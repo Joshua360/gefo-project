@@ -6,8 +6,8 @@ namespace App\Modules\ProjectPortfolio\GefSync\Uploads;
 final readonly class UploadedFeedFile
 {
     public function __construct(
-        /** The name the file had on the uploader's computer. */
-        public string $name,
+        /** The name the file had on the uploader's computer; null once checked if nothing of it was safe to show. */
+        public ?string $name,
         public string $contents,
     ) {}
 }
