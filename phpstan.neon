@@ -13,6 +13,7 @@ parameters:
     paths:
         - app/Providers/AppServiceProvider.php
         - app/Providers/HorizonServiceProvider.php
+        - app/Http/Middleware/UseProxyClientIpHeader.php
         - app/Modules/ProjectPortfolio
         - app/Modules/IdentityAdministration
         - app/Shared/Contracts/PublicProjectSearch.php
