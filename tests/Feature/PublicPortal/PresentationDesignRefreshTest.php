@@ -32,7 +32,7 @@ final class PresentationDesignRefreshTest extends TestCase
 
     public function test_platform_has_fontawesome_navigation_and_new_stylesheet(): void
     {
-        $user = new User;
+        $user = User::factory()->withTwoFactor()->make();
         $user->forceFill(['id' => 8822, 'name' => 'Demo Member', 'email' => 'member@example.test']);
         $this->actingAs($user, 'web')->get('/platform')->assertOk()
             ->assertSee('fa-folder-tree')->assertSee('presentation-refresh.css');

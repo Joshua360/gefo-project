@@ -34,7 +34,7 @@ final class CmsSiteConfigurationTest extends TestCase
     private function account(bool $admin=true): User
     {
         config(['gef_demo_auth.cms_admin_emails'=>['config-admin@example.test']]);
-        return User::query()->create(['name'=>'Configuration tester','email'=>$admin?'config-admin@example.test':'config-member@example.test','password'=>Hash::make('Local-test-password!')]);
+        return User::factory()->withTwoFactor()->create(['name'=>'Configuration tester','email'=>$admin?'config-admin@example.test':'config-member@example.test','password'=>Hash::make('Local-test-password!')]);
     }
     private function menu(): array
     {

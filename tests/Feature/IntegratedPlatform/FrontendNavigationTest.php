@@ -24,7 +24,7 @@ final class FrontendNavigationTest extends TestCase
 
     private function account(bool $admin): User
     {
-        $user = new User;
+        $user = User::factory()->withTwoFactor()->make();
 
         $user->forceFill([
             'id' => $admin ? 991 : 992,

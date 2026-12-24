@@ -26,7 +26,7 @@ final class PortalIdentityFrontendTest extends TestCase
 
     private function account(string $email): User
     {
-        $user = new User();
+        $user = User::factory()->withTwoFactor()->make();
         $user->forceFill(['id' => $email === 'admin@example.test' ? 97001 : 97002, 'name' => 'Sample Signed-In Account', 'email' => $email]);
         return $user;
     }

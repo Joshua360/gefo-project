@@ -19,7 +19,7 @@ final class ClientDashboardNavigationTest extends TestCase
 
     private function login(bool $admin): void
     {
-        $user = (new User())->forceFill([
+        $user = User::factory()->withTwoFactor()->make()->forceFill([
             'id' => $admin ? 95211 : 95212,
             'name' => $admin ? 'Preview Admin' : 'Preview Member',
             'email' => $admin ? 'admin@example.test' : 'member@example.test',

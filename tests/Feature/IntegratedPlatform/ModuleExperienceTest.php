@@ -24,7 +24,7 @@ final class ModuleExperienceTest extends TestCase
 
     private function member(): User
     {
-        $user = new User;
+        $user = User::factory()->withTwoFactor()->make();
         $user->forceFill([
             'id' => 9998,
             'name' => 'Frontend Demonstration Member',

@@ -31,7 +31,7 @@ final class PresentationReadinessTest extends TestCase
 
     public function test_admin_journey_preserves_auth_and_preview_labelling(): void
     {
-        $admin = new User;
+        $admin = User::factory()->withTwoFactor()->make();
         $admin->forceFill(['id'=>9001, 'name'=>'Demo Administrator', 'email'=>'admin@example.test']);
         $this->actingAs($admin, 'web');
         $this->get('/portal')->assertOk()->assertSee(route('gef.platform.home'), false);
@@ -44,11 +44,11 @@ final class PresentationReadinessTest extends TestCase
 
     public function test_successful_public_and_auth_responses_are_not_indexable_or_cacheable(): void
     {
-        foreach (['/portal', '/login'] as $path) {
+        foreach (['/portal', '/admin/login'] as $path) {
             $response = $this->get($path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         }
-        $admin = new User;
+        $admin = User::factory()->withTwoFactor()->make();
         $admin->forceFill(['id'=>9001, 'name'=>'Demo Administrator', 'email'=>'admin@example.test']);
         $this->actingAs($admin, 'web');
         foreach (['/members', '/cms-preview', '/cms-preview/pages/home/edit'] as $path) {

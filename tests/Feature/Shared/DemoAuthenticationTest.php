@@ -27,16 +27,25 @@ final class DemoAuthenticationTest extends TestCase
 
     private function account(string $email = 'member@example.test'): User
     {
-        return User::query()->create([
+        // Every signed-in staff page needs two-factor set up (step 5).
+        return User::factory()->withTwoFactor()->create([
             'name' => 'GEF Test User',
             'email' => $email,
             'password' => Hash::make('Local-test-password!'),
         ]);
     }
 
-    public function test_login_page_is_available(): void
+    public function test_login_sends_staff_to_the_admin_panel_login(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Welcome back');
+        $this->get('/login')->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk()->assertSee('Sign in');
+    }
+
+    public function test_the_demo_login_form_no_longer_accepts_passwords(): void
+    {
+        $user = $this->account();
+        $this->post('/login', ['email' => $user->email, 'password' => 'Local-test-password!'])->assertStatus(405);
+        $this->assertGuest('web');
     }
 
     public function test_guests_cannot_access_members_or_cms(): void
@@ -46,21 +55,11 @@ final class DemoAuthenticationTest extends TestCase
         }
     }
 
-    public function test_valid_credentials_start_a_session(): void
+    public function test_members_without_two_factor_are_sent_to_set_it_up(): void
     {
-        $user = $this->account();
-        $this->post('/login', ['email' => $user->email, 'password' => 'Local-test-password!'])
-            ->assertRedirect(route('gef.platform.home'));
-        $this->assertAuthenticatedAs($user, 'web');
-        $this->get('/members')->assertOk()->assertSee($user->name);
-    }
-
-    public function test_invalid_credentials_are_rejected(): void
-    {
-        $user = $this->account();
-        $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'incorrect'])
-            ->assertRedirect('/login')->assertSessionHasErrors('email');
-        $this->assertGuest('web');
+        $user = User::factory()->create(['email' => 'new-member@example.test']);
+        $this->actingAs($user, 'web')->get('/members')
+            ->assertRedirect(route('filament.admin.auth.multi-factor-authentication.set-up-required'));
     }
 
     public function test_logout_requires_post_and_ends_the_session(): void
@@ -90,16 +89,5 @@ final class DemoAuthenticationTest extends TestCase
         config(['gef_demo_auth.cms_admin_emails' => ['admin@example.test']]);
         $this->actingAs($this->account('admin@example.test'), 'web')->get('/cms-preview')
             ->assertOk()->assertSee('CMS workspace');
-    }
-
-    public function test_login_attempts_are_throttled(): void
-    {
-        $email = 'throttle@example.test';
-        for ($i = 0; $i < 5; $i++) {
-            $this->from('/login')->post('/login', ['email' => $email, 'password' => 'incorrect'])
-                ->assertRedirect('/login');
-        }
-        $this->post('/login', ['email' => $email, 'password' => 'incorrect'])->assertStatus(429);
-        $this->assertGuest('web');
     }
 }

@@ -33,7 +33,7 @@ final class CmsPageManagementTest extends TestCase
     private function account(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails' => ['page-admin@example.test']]);
-        return User::query()->create([
+        return User::factory()->withTwoFactor()->create([
             'name' => 'Page Test Account',
             'email' => $admin ? 'page-admin@example.test' : 'page-member@example.test',
             'password' => Hash::make('Local-test-password!'),

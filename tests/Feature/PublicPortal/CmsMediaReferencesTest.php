@@ -28,7 +28,7 @@ final class CmsMediaReferencesTest extends TestCase
     private function admin(): User
     {
         config(['gef_demo_auth.cms_admin_emails' => ['media-ref-admin@example.test'], 'cache.default' => 'array', 'session.driver' => 'array']);
-        return User::query()->create(['name' => 'Media reference admin', 'email' => 'media-ref-admin@example.test', 'password' => Hash::make('Local-test-password!')]);
+        return User::factory()->withTwoFactor()->create(['name' => 'Media reference admin', 'email' => 'media-ref-admin@example.test', 'password' => Hash::make('Local-test-password!')]);
     }
     private function media(User $actor): CmsMediaAsset
     {

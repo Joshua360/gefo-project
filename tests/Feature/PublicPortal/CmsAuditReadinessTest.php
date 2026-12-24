@@ -31,7 +31,7 @@ final class CmsAuditReadinessTest extends TestCase
     private function account(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails'=>['audit-admin@example.test'],'cache.default'=>'array','session.driver'=>'array']);
-        return User::query()->create(['name'=>'Audit test account','email'=>$admin?'audit-admin@example.test':'audit-member@example.test','password'=>Hash::make('Local-test-password!')]);
+        return User::factory()->withTwoFactor()->create(['name'=>'Audit test account','email'=>$admin?'audit-admin@example.test':'audit-member@example.test','password'=>Hash::make('Local-test-password!')]);
     }
 
     private function page(User $actor)
@@ -113,7 +113,7 @@ final class CmsAuditReadinessTest extends TestCase
     {
         $actor = $this->account(); $this->page($actor); $member = $this->account(false);
         $this->inLocalPanel(function () use ($member): void {
-            $this->get('/admin/cms-activity')->assertRedirect(url('/login'));
+            $this->get('/admin/cms-activity')->assertRedirect(url('/admin/login'));
             $this->actingAs($member,'web')->get('/admin/cms-activity')->assertForbidden();
         });
     }

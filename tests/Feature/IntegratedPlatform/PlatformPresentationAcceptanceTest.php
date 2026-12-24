@@ -25,7 +25,7 @@ final class PlatformPresentationAcceptanceTest extends TestCase
 
     private function account(bool $admin): User
     {
-        return (new User())->forceFill([
+        return User::factory()->withTwoFactor()->make()->forceFill([
             'id' => $admin ? 94001 : 94002,
             'name' => $admin ? 'Preview Admin' : 'Preview Member',
             'email' => $admin ? 'admin@example.test' : 'member@example.test',

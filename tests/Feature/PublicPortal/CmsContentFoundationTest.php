@@ -36,7 +36,7 @@ final class CmsContentFoundationTest extends TestCase
     private function account(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails' => ['cms-test-admin@example.test']]);
-        return User::query()->create([
+        return User::factory()->withTwoFactor()->create([
             'name' => 'CMS Test Account',
             'email' => $admin ? 'cms-test-admin@example.test' : 'cms-test-member@example.test',
             'password' => Hash::make('Local-test-password!'),

@@ -5,7 +5,9 @@ namespace App\Modules\PublicPortal\Console;
 use App\Models\User;
 use App\Modules\PublicPortal\Models\Cms\{CmsActivityLog,CmsCategory};
 use App\Modules\PublicPortal\Services\Cms\LocalPublicationService;
-use App\Shared\DemoAuth\Http\Middleware\{AuthenticateGefAdmin,DemoAuthOnly};
+use App\Modules\IdentityAdministration\Http\Middleware\EnsureStaffIsActive;
+use App\Shared\DemoAuth\Http\Middleware\DemoAuthOnly;
+use Filament\Http\Middleware\Authenticate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -59,9 +61,9 @@ final class CheckCmsReadiness extends Command
         if (!$connected) { $this->error('Database checks stopped; verify your local .env configuration.'); return self::FAILURE; }
 
         $this->newLine(); $this->line('Administration and history routes');
-        $this->check('Admin dashboard protected', fn (): bool => $this->hasRoute('filament.admin.pages.dashboard','GET','admin',[AuthenticateGefAdmin::class]));
+        $this->check('Admin dashboard protected', fn (): bool => $this->hasRoute('filament.admin.pages.dashboard','GET','admin',[Authenticate::class, EnsureStaffIsActive::class]));
         foreach (['pages','articles','news-categories','banners','menus','settings','cms-activity'] as $slug) {
-            $this->check('/admin/'.$slug.' registered and protected', fn (): bool => $this->hasRoute('filament.admin.resources.'.$slug.'.index','GET','admin/'.$slug,[AuthenticateGefAdmin::class]));
+            $this->check('/admin/'.$slug.' registered and protected', fn (): bool => $this->hasRoute('filament.admin.resources.'.$slug.'.index','GET','admin/'.$slug,[Authenticate::class, EnsureStaffIsActive::class]));
         }
         foreach (LocalPublicationService::HISTORY as $kind => $name) {
             $this->check($name.' registered and protected', fn (): bool => $this->hasRoute($name,'GET','admin/cms-'.$kind.'-history/{'.$kind.'}/{revision?}',[DemoAuthOnly::class,'web','auth:web','can:gef-demo-cms']));

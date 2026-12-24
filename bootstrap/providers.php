@@ -18,5 +18,6 @@ return [
     App\Modules\IntegratedPlatform\Providers\IntegratedPlatformServiceProvider::class,
     App\Providers\HorizonServiceProvider::class,
     App\Modules\ProjectPortfolio\Providers\ProjectPortfolioServiceProvider::class,
+    App\Modules\IdentityAdministration\Providers\IdentityAdministrationServiceProvider::class,
 ];
 

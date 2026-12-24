@@ -3,14 +3,13 @@
 use App\Models\User;
 use App\Modules\IdentityAdministration\Enums\Role;
 use Database\Seeders\RolesAndPermissionsSeeder;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 
 /*
-| Joshua's CMS checks one gate, gef-demo-cms. It lets in the demo
-| administrators listed by email and, since F07, every role that holds the
-| cms.publish permission.
+| Joshua's CMS checks one gate, gef-demo-cms. Since step 5 it means an active
+| staff member with two-factor set up who holds cms.publish. On local machines
+| (and in these tests) the demo administrators listed by email count too.
 */
 
 uses(RefreshDatabase::class);
@@ -20,9 +19,10 @@ beforeEach(function () {
     config(['gef_demo_auth.cms_admin_emails' => ['demo-admin@example.test']]);
 });
 
-function userWithRole(?Role $role): User
+function cmsUser(?Role $role, bool $twoFactor = true): User
 {
-    $user = User::factory()->create();
+    $factory = User::factory();
+    $user = ($twoFactor ? $factory->withTwoFactor() : $factory)->create();
 
     if ($role !== null) {
         $user->assignRole($role->value);
@@ -32,10 +32,7 @@ function userWithRole(?Role $role): User
 }
 
 it('opens the CMS to the roles that publish news and pages, and to no other', function (?Role $role, bool $allowed) {
-    $user = userWithRole($role);
-
-    expect(Gate::forUser($user)->allows('gef-demo-cms'))->toBe($allowed)
-        ->and($user->canAccessPanel(Filament::getPanel('admin')))->toBe($allowed);
+    expect(Gate::forUser(cmsUser($role))->allows('gef-demo-cms'))->toBe($allowed);
 })->with([
     'content editor' => [Role::ContentEditor, true],
     'OFP approver' => [Role::OfpApprover, true],
@@ -45,24 +42,39 @@ it('opens the CMS to the roles that publish news and pages, and to no other', fu
     'no role' => [null, false],
 ]);
 
-it('still opens the CMS to the demo administrators listed by email', function () {
-    $admin = User::factory()->create(['email' => 'Demo-Admin@example.test']);
-
-    expect(Gate::forUser($admin)->allows('gef-demo-cms'))->toBeTrue();
+it('keeps the CMS closed until two-factor is set up', function () {
+    expect(Gate::forUser(cmsUser(Role::ContentEditor, twoFactor: false))->allows('gef-demo-cms'))->toBeFalse();
 });
 
-it('lets a content editor open a CMS screen that agency staff cannot', function () {
-    $editor = userWithRole(Role::ContentEditor);
-    $staff = userWithRole(Role::AgencyStaff);
+it('keeps the CMS closed to a deactivated content editor', function () {
+    $editor = cmsUser(Role::ContentEditor);
+    $editor->forceFill(['deactivated_at' => now()])->save();
 
-    // The admin panel only runs locally for now; Joshua's CMS tests do the same.
+    expect(Gate::forUser($editor)->allows('gef-demo-cms'))->toBeFalse();
+});
+
+it('still opens the CMS to the demo administrators listed by email, with two-factor', function () {
+    $admin = User::factory()->withTwoFactor()->create(['email' => 'Demo-Admin@example.test']);
+    $withoutTwoFactor = User::factory()->create(['email' => 'demo-admin@example.test.other']);
+    config(['gef_demo_auth.cms_admin_emails' => ['demo-admin@example.test', 'demo-admin@example.test.other']]);
+
+    expect(Gate::forUser($admin)->allows('gef-demo-cms'))->toBeTrue()
+        ->and(Gate::forUser($withoutTwoFactor)->allows('gef-demo-cms'))->toBeFalse();
+});
+
+it('ignores the demo email list outside local machines', function () {
+    $admin = User::factory()->withTwoFactor()->create(['email' => 'demo-admin@example.test']);
     $previous = app()->environment();
-    app()->instance('env', 'local');
+    app()->instance('env', 'production');
 
     try {
-        $this->actingAs($editor, 'web')->get('/admin/cms-activity')->assertOk();
-        $this->actingAs($staff, 'web')->get('/admin/cms-activity')->assertForbidden();
+        expect(Gate::forUser($admin)->allows('gef-demo-cms'))->toBeFalse();
     } finally {
         app()->instance('env', $previous);
     }
+});
+
+it('lets a content editor open a CMS screen that agency staff cannot', function () {
+    $this->actingAs(cmsUser(Role::ContentEditor), 'web')->get('/admin/cms-activity')->assertOk();
+    $this->actingAs(cmsUser(Role::AgencyStaff), 'web')->get('/admin/cms-activity')->assertForbidden();
 });

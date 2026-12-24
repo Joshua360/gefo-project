@@ -23,7 +23,7 @@ final class CmsPublicIntegrationTest extends TestCase
     private function account(bool $admin=true): User
     {
         config(['gef_demo_auth.cms_admin_emails'=>['release-admin@example.test'],'cache.default'=>'array','session.driver'=>'array']);
-        return User::query()->create(['name'=>'CMS tester','email'=>$admin?'release-admin@example.test':'release-member@example.test','password'=>Hash::make('Local-test-password!')]);
+        return User::factory()->withTwoFactor()->create(['name'=>'CMS tester','email'=>$admin?'release-admin@example.test':'release-member@example.test','password'=>Hash::make('Local-test-password!')]);
     }
     private function content(string $title,string $body='Demonstration body'): array
     {
