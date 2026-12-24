@@ -34,6 +34,23 @@ final class SyncedFields
     public const string LOCATIONS = 'locations';
 
     /**
+     * Fields staff can't keep their own value of (DC2): the identifier names
+     * GEF's record, and a clerk confirms the cycle on the new project instead.
+     */
+    private const array GEF_ONLY = ['iati_identifier', self::CYCLE];
+
+    public static function isField(string $field): bool
+    {
+        return in_array($field, [...self::COLUMNS, self::CYCLE, self::IMPLEMENTING_AGENCIES, self::LOCATIONS], true);
+    }
+
+    /** Whether staff may answer GEF's value of the field with "keep ours". */
+    public static function canKeepOurs(string $field): bool
+    {
+        return self::isField($field) && ! in_array($field, self::GEF_ONLY, true);
+    }
+
+    /**
      * @param  list<string>  $agencyCodes
      * @return array<string, mixed>
      */
@@ -62,7 +79,12 @@ final class SyncedFields
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * What the project shows, field by field. Needs the project's cycle,
+     * implementing agencies and locations.
+     *
+     * @return array<string, mixed>
+     */
     public static function fromProject(Project $project): array
     {
         $agencyCodes = $project->implementingAgencies
@@ -94,6 +116,26 @@ final class SyncedFields
             self::IMPLEMENTING_AGENCIES => $agencyCodes,
             self::LOCATIONS => $locations,
         ];
+    }
+
+    /**
+     * What GEF published last, field by field, as the sync compares it: what
+     * the project shows, except where staff corrected a field, whose GEF value
+     * is kept with the correction. Needs the project's overrides as well.
+     *
+     * @return array<string, mixed>
+     */
+    public static function gefValues(Project $project): array
+    {
+        $values = self::fromProject($project);
+
+        foreach ($project->overrides as $override) {
+            if (array_key_exists($override->field, $values)) {
+                $values[$override->field] = $override->gef_value;
+            }
+        }
+
+        return $values;
     }
 
     /** Whether two values are the same, ignoring the key order JSON storage may change. */

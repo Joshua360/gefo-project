@@ -5,8 +5,11 @@ namespace App\Modules\ProjectPortfolio\GefSync\Notifications;
 use App\Models\User;
 use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
+use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciliationReport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -14,9 +17,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
- * After each run: tells whoever started it how it went, and alerts the super
- * admins and the alert addresses when something needs attention. Every alert
- * is also logged. A mail failure is reported but never fails the run.
+ * After each run: tells whoever started it how it went, tells the clerks when
+ * the nightly run left items to review, and alerts the super admins and the
+ * alert addresses when something needs attention. Every alert is also logged.
+ * A mail failure is reported but never fails the run.
  */
 final readonly class SendSyncRunNotifications
 {
@@ -44,6 +48,35 @@ final readonly class SendSyncRunNotifications
             $summary = $run->status === SyncStatus::Failed ? [] : ($this->reconciliation->build()?->summary() ?? []);
             rescue(static fn () => $starter->notify(new GefSyncRunFinished($run, $problems, $summary)));
         }
+
+        if ($this->leftItemsForClerks($run)) {
+            $waiting = SyncChange::query()->open()->count();
+
+            foreach ($this->clerks() as $clerk) {
+                rescue(static fn () => $clerk->notify(new GefReviewItemsWaiting($run, $waiting)));
+            }
+        }
+    }
+
+    /** After the nightly run, every clerk hears when it found something to review; nobody started it. */
+    private function leftItemsForClerks(SyncRun $run): bool
+    {
+        return $run->trigger === SyncTrigger::Schedule
+            && $run->status === SyncStatus::Succeeded
+            && $run->changes_pending + $run->conflicts > 0;
+    }
+
+    /** @return Collection<int, User> the active data clerks */
+    private function clerks(): Collection
+    {
+        return User::query()
+            ->whereNull('deactivated_at')
+            ->whereHas('roles', static function (Builder $roles): void {
+                $roles->where('name', Role::DataClerk->value);
+            })
+            ->orderBy('id')
+            ->get()
+            ->toBase();
     }
 
     /**

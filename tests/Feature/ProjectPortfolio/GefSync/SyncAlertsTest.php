@@ -6,6 +6,7 @@ use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\GefSync;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
+use App\Modules\ProjectPortfolio\GefSync\Notifications\GefReviewItemsWaiting;
 use App\Modules\ProjectPortfolio\GefSync\Notifications\GefSyncNeedsAttention;
 use App\Modules\ProjectPortfolio\GefSync\Notifications\GefSyncRunFinished;
 use App\Modules\ProjectPortfolio\GefSync\Running\SyncRequests;
@@ -76,10 +77,56 @@ it('tells the person who started a run how it went, and alerts nobody when all i
             && in_array('New projects (drafts): 8. Changes applied: 0. Waiting for review: 8. Conflicts: 0.', $mail->introLines, true)
             && in_array("Reconciliation: 8 projects in GEF's feed, 0 of them in the portal and checked.", $mail->introLines, true)
             && in_array("New in GEF's feed, waiting for a clerk to check them against the master list: 8.", $mail->introLines, true)
-            && $mail->actionText === 'Open GEF sync'
-            && $mail->actionUrl === url('/admin/gef-sync');
+            // The run left items to decide, so the message leads to them (DC1).
+            && $mail->actionText === 'Open the review queue'
+            && $mail->actionUrl === url('/admin/gef-review');
     });
     Notification::assertNotSentTo($this->admin, GefSyncNeedsAttention::class);
+
+    $this->travel(16)->minutes();
+    $unchanged = app(SyncRequests::class)->fetchNow($clerk);
+
+    Notification::assertSentTo($clerk, GefSyncRunFinished::class, fn (GefSyncRunFinished $message): bool => $message->run->is($unchanged)
+        && $message->toMail($clerk)->actionText === 'Open GEF sync'
+        && $message->toMail($clerk)->actionUrl === url('/admin/gef-sync'));
+});
+
+it('tells every active clerk when the nightly run leaves items to review, and nobody when it leaves none', function () {
+    Notification::fake();
+    $clerk = ($this->userWith)(Role::DataClerk, 'Wanjiru Clerk');
+    $away = ($this->userWith)(Role::DataClerk);
+    $away->forceFill(['deactivated_at' => now()])->save();
+    $agency = ($this->userWith)(Role::AgencyStaff);
+
+    $night = app(GefSync::class)->run(SyncTrigger::Schedule);
+
+    Notification::assertSentTo($clerk, GefReviewItemsWaiting::class, function (GefReviewItemsWaiting $message) use ($night, $clerk): bool {
+        $mail = $message->toMail($clerk);
+
+        return $message->run->is($night)
+            && $mail->subject === 'The GEF sync left 8 items to review'
+            && $mail->introLines === [
+                "Last night's GEF sync (run #{$night->id}) found: new projects (drafts): 8. Waiting for review: 8. Conflicts: 0.",
+                '8 items wait in the review queue, oldest first.',
+            ]
+            && $mail->actionUrl === url('/admin/gef-review');
+    });
+    Notification::assertNotSentTo([$away, $agency, $this->admin], GefReviewItemsWaiting::class);
+
+    // GEF regenerates its files without changing a project: nothing new to review, so no message.
+    $this->hosts->files['regional'] .= '<!-- regenerated -->';
+    app(GefSync::class)->run(SyncTrigger::Schedule);
+
+    Notification::assertSentToTimes($clerk, GefReviewItemsWaiting::class, 1);
+});
+
+it('leaves the clerks alone after a run someone started', function () {
+    Notification::fake();
+    $clerk = ($this->userWith)(Role::DataClerk);
+
+    ($this->sync)();
+
+    Notification::assertNotSentTo($clerk, GefReviewItemsWaiting::class);
 });
 
 it("alerts when IATI's copy stood in for GEF's host", function () {

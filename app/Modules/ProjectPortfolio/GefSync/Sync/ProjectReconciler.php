@@ -11,23 +11,31 @@ use App\Modules\ProjectPortfolio\GefSync\Models\SourceSnapshot;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\AgencyReference;
-use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedLocation;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivity;
+use App\Modules\ProjectPortfolio\GefSync\Review\ManualProjectMerge;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
  * Applies what a run read from GEF's files to the projects, in one
  * transaction, following the review policy. Every difference is recorded in
  * sync_changes; the raw activity is kept whenever it changes. Projects are
  * never deleted and never published here: new ones are drafts.
+ *
+ * The review queue holds at most one open item per project and field, so a
+ * decision always answers GEF's latest value: an item GEF has since changed
+ * again, or no longer asks about, is closed as superseded.
  */
 final readonly class ProjectReconciler
 {
     public function __construct(
         private ReviewPolicy $policy,
         private GefSyncSettings $settings,
+        private SyncedFieldWriter $writer,
+        private ManualProjectMerge $merge,
     ) {}
 
     /**
@@ -59,7 +67,7 @@ final readonly class ProjectReconciler
 
             foreach ($activities as $activity) {
                 $project = Project::query()
-                    ->with(['cycle', 'implementingAgencies', 'locations', 'overrides'])
+                    ->with(['cycle', 'implementingAgencies', 'locations', 'overrides', 'openReviewItems'])
                     ->where('gef_project_id', $activity->gefProjectId)
                     ->lockForUpdate()
                     ->first();
@@ -69,11 +77,12 @@ final readonly class ProjectReconciler
                     : $this->update($run, $project, $activity, $cycles, $agencies);
 
                 $this->snapshot($run, $project, $activity);
+                $this->merge->afterSync($project, $activity);
             }
 
             foreach ($leaving as $project) {
                 $project->forceFill(['gef_left_feed_at' => now()])->save();
-                $this->record($run, $project, SyncChangeKind::LeftFeed, SyncChangeStatus::Applied, note: 'No longer in GEF\'s feed. The project is kept and flagged.');
+                $this->record($run, $project, SyncChangeKind::LeftFeed, SyncChangeStatus::Pending, note: 'No longer in GEF\'s feed. The project is kept, with a "No longer in GEF\'s feed" flag; a clerk acknowledges it.');
             }
         });
     }
@@ -82,7 +91,7 @@ final readonly class ProjectReconciler
     {
         [$known, $unknown] = $this->resolveAgencies($activity, $agencies);
         $cycle = $cycles->forDate($activity->approvalDate);
-        $fields = SyncedFields::fromActivity($activity, $cycle?->code, []);
+        $fields = SyncedFields::fromActivity($activity, $cycle?->code, array_map(static fn (Agency $agency): string => $agency->code, $known));
 
         $project = new Project;
         $project->forceFill([
@@ -93,9 +102,10 @@ final readonly class ProjectReconciler
             'cycle_is_derived' => $cycle !== null,
             'gef_source_as_of' => $activity->sourceAsOf,
         ])->save();
+        $project->setRelation('openReviewItems', new Collection);
 
-        $project->implementingAgencies()->sync(array_map(static fn (Agency $agency): int => $agency->id, $known));
-        $this->replaceLocations($project, $activity->locations);
+        $this->writer->write($project, SyncedFields::IMPLEMENTING_AGENCIES, $fields[SyncedFields::IMPLEMENTING_AGENCIES]);
+        $this->writer->write($project, SyncedFields::LOCATIONS, $fields[SyncedFields::LOCATIONS]);
 
         $run->projects_created++;
         $this->record($run, $project, SyncChangeKind::NewProject, SyncChangeStatus::Pending,
@@ -115,22 +125,39 @@ final readonly class ProjectReconciler
             $cycles->forDate($activity->approvalDate)?->code,
             array_map(static fn (Agency $agency): string => $agency->code, $known),
         );
-        $current = SyncedFields::fromProject($project);
+        // GEF's last values: where staff corrected a field, the GEF value kept with the correction.
+        $current = SyncedFields::gefValues($project);
         $cycleIsOurs = $project->cycle_id !== null && ! $project->cycle_is_derived;
 
         foreach ($incoming as $field => $new) {
             $old = $current[$field];
+            $waiting = $this->waiting($project, SyncChangeKind::FieldChanged, $field);
 
-            if (SyncedFields::same($old, $new) || ($field === SyncedFields::CYCLE && $cycleIsOurs)) {
+            if ($field === SyncedFields::CYCLE && $cycleIsOurs) {
+                $waiting?->supersede('Staff confirmed the cycle, so the sync no longer changes it.');
+
+                continue;
+            }
+
+            if (SyncedFields::same($old, $new)) {
+                $waiting?->supersede("GEF's files no longer change this field (run #{$run->id}).");
+
                 continue;
             }
 
             $decision = $this->policy->decide($project, $field, $old, $new);
 
-            if ($decision->status === SyncChangeStatus::Applied) {
-                $this->apply($project, $field, $new, $activity, $known, $cycles);
-            } elseif ($this->alreadyWaiting($project, SyncChangeKind::FieldChanged, $field, $new)) {
+            if ($decision->status !== SyncChangeStatus::Applied && $waiting !== null && SyncedFields::same($waiting->new_value, $new)) {
+                // Already waiting for someone, so nightly runs don't queue it again.
                 continue;
+            }
+
+            $waiting?->supersede($decision->status === SyncChangeStatus::Applied
+                ? "Applied automatically in run #{$run->id}."
+                : "GEF changed this field again, in run #{$run->id}.");
+
+            if ($decision->status === SyncChangeStatus::Applied) {
+                $this->writer->write($project, $field, $new);
             }
 
             $this->record($run, $project, SyncChangeKind::FieldChanged, $decision->status, $field, $old, $new, $decision->note);
@@ -140,6 +167,7 @@ final readonly class ProjectReconciler
 
         if ($project->gef_left_feed_at !== null) {
             $project->forceFill(['gef_left_feed_at' => null]);
+            $this->waiting($project, SyncChangeKind::LeftFeed, null)?->supersede("Back in GEF's feed in run #{$run->id}.");
             $this->record($run, $project, SyncChangeKind::ReturnedToFeed, SyncChangeStatus::Applied, note: 'Back in GEF\'s feed.');
         }
 
@@ -150,24 +178,6 @@ final readonly class ProjectReconciler
         $project->save();
 
         return $project;
-    }
-
-    /**
-     * @param  list<Agency>  $known
-     */
-    private function apply(Project $project, string $field, mixed $value, GefActivity $activity, array $known, CycleLookup $cycles): void
-    {
-        match ($field) {
-            SyncedFields::CYCLE => $project->forceFill([
-                'cycle_id' => $cycles->byCode(is_string($value) ? $value : null)?->id,
-                'cycle_is_derived' => $value !== null,
-            ]),
-            SyncedFields::IMPLEMENTING_AGENCIES => $project->implementingAgencies()->sync(
-                array_map(static fn (Agency $agency): int => $agency->id, $known),
-            ),
-            SyncedFields::LOCATIONS => $this->replaceLocations($project, $activity->locations),
-            default => $project->forceFill([$field => $value]),
-        };
     }
 
     /**
@@ -194,37 +204,54 @@ final readonly class ProjectReconciler
     /** @param  list<AgencyReference>  $unknown */
     private function recordUnknownAgencies(SyncRun $run, Project $project, array $unknown): void
     {
-        foreach ($unknown as $reference) {
-            if (! $this->alreadyWaiting($project, SyncChangeKind::UnknownAgency, null, $reference->toArray())) {
+        $references = array_map(static fn (AgencyReference $reference): array => $reference->toArray(), $unknown);
+
+        foreach ($this->allWaiting($project, SyncChangeKind::UnknownAgency) as $waiting) {
+            $stillUnknown = array_filter($references, static fn (array $reference): bool => SyncedFields::same($waiting->new_value, $reference));
+
+            if ($stillUnknown === []) {
+                $waiting->supersede("GEF no longer names this agency for the project, or the portal now knows it (run #{$run->id}).");
+            }
+        }
+
+        foreach ($references as $reference) {
+            $alreadyWaiting = array_filter(
+                $this->allWaiting($project, SyncChangeKind::UnknownAgency),
+                static fn (SyncChange $waiting): bool => SyncedFields::same($waiting->new_value, $reference),
+            );
+
+            if ($alreadyWaiting === []) {
                 $this->record($run, $project, SyncChangeKind::UnknownAgency, SyncChangeStatus::Pending,
-                    new: $reference->toArray(),
-                    note: 'GEF names an implementing agency the portal doesn\'t know. Add it, or record its IATI reference on an existing agency.',
+                    new: $reference,
+                    note: 'GEF names an implementing agency the portal doesn\'t know. Link it to an agency the portal has, or add it.',
                 );
             }
         }
     }
 
-    /** @param  list<FeedLocation>  $locations */
-    private function replaceLocations(Project $project, array $locations): void
+    /** The project's open item of this kind about this field, if one waits. */
+    private function waiting(Project $project, SyncChangeKind $kind, ?string $field): ?SyncChange
     {
-        $project->locations()->where('source', ProjectSource::Iati->value)->delete();
-        $project->locations()->createMany(array_map(static fn (FeedLocation $location): array => [
-            'source' => ProjectSource::Iati,
-            'name' => $location->name,
-            'latitude' => $location->latitude,
-            'longitude' => $location->longitude,
-        ], $locations));
+        foreach ($this->allWaiting($project, $kind) as $item) {
+            if ($item->field === $field) {
+                return $item;
+            }
+        }
+
+        return null;
     }
 
-    /** Whether the same change already waits in the review queue, so nightly runs don't repeat it. */
-    private function alreadyWaiting(Project $project, SyncChangeKind $kind, ?string $field, mixed $new): bool
+    /**
+     * The project's open items of a kind, from the ones loaded with it and
+     * the ones this run added.
+     *
+     * @return list<SyncChange>
+     */
+    private function allWaiting(Project $project, SyncChangeKind $kind): array
     {
-        return $project->gefSyncChanges()
-            ->where('kind', $kind->value)
-            ->where('field', $field)
-            ->whereIn('status', [SyncChangeStatus::Pending->value, SyncChangeStatus::Conflict->value])
-            ->get()
-            ->contains(static fn (SyncChange $change): bool => SyncedFields::same($change->new_value, $new));
+        return array_values($project->openReviewItems
+            ->filter(static fn (SyncChange $item): bool => $item->kind === $kind && $item->isOpen())
+            ->all());
     }
 
     private function snapshot(SyncRun $run, Project $project, GefActivity $activity): void
@@ -267,10 +294,15 @@ final readonly class ProjectReconciler
             'note' => $note,
         ])->save();
 
+        if ($change->isOpen() && $project->relationLoaded('openReviewItems')) {
+            $project->openReviewItems->push($change);
+        }
+
         match ($status) {
             SyncChangeStatus::Applied => $run->changes_applied++,
             SyncChangeStatus::Pending => $run->changes_pending++,
             SyncChangeStatus::Conflict => $run->conflicts++,
+            SyncChangeStatus::Resolved => throw new LogicException('The sync records what it finds; only the review queue and supersede() close items.'),
         };
     }
 }

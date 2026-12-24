@@ -5,6 +5,7 @@ use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
+use App\Modules\ProjectPortfolio\GefSync\Enums\ReviewResolution;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
@@ -212,15 +213,25 @@ it('applies a grant change within the threshold set in config', function () {
         ->and(Project::query()->where('gef_project_id', '18')->value('gef_grant_usd'))->toBe('750000.00');
 });
 
-it('records a conflict when GEF changes a field staff corrected', function () {
+it('compares a corrected field with the GEF value kept with the correction, and records a conflict when GEF changes it', function () {
     ($this->sync)();
     $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    // The project shows the correction; GEF's value is kept with it.
+    $lewa->forceFill(['gef_title' => 'Lewa Wildlife Conservancy (Laikipia)'])->save();
     $lewa->overrides()->create([
         'field' => 'gef_title',
         'value' => 'Lewa Wildlife Conservancy (Laikipia)',
+        'gef_value' => 'Lewa Wildlife Conservancy',
         'reason' => 'The OFP list names the county.',
         'user_id' => User::factory()->create()->id,
     ]);
+    // A change elsewhere makes the next run read everything again.
+    ($this->edit)('regional', '<narrative>Conservation  Management', '<narrative>Conservation and Management');
+
+    $quiet = ($this->sync)();
+
+    expect(SyncChange::query()->where('sync_run_id', $quiet->id)->where('project_id', $lewa->id)->exists())->toBeFalse();
+
     ($this->edit)('kenya', ($this->lewaTitle)('Lewa Wildlife Conservancy'), ($this->lewaTitle)('Lewa Conservancy'));
 
     $run = ($this->sync)();
@@ -228,8 +239,9 @@ it('records a conflict when GEF changes a field staff corrected', function () {
 
     expect($run->conflicts)->toBe(1)
         ->and($change->status)->toBe(SyncChangeStatus::Conflict)
+        ->and($change->old_value)->toBe('Lewa Wildlife Conservancy')
         ->and($change->new_value)->toBe('Lewa Conservancy')
-        ->and($lewa->fresh()?->gef_title)->toBe('Lewa Wildlife Conservancy');
+        ->and($lewa->fresh()?->gef_title)->toBe('Lewa Wildlife Conservancy (Laikipia)');
 });
 
 it("flags a project that leaves GEF's feed, keeps it, and clears the flag when it returns", function () {
@@ -240,15 +252,25 @@ it("flags a project that leaves GEF's feed, keeps it, and clears the flag when i
     $left = ($this->sync)();
     $mercury = Project::query()->where('gef_project_id', '9708')->sole();
 
+    $flag = SyncChange::query()->where('sync_run_id', $left->id)->sole();
+
     expect($left->status)->toBe(SyncStatus::Succeeded)
+        ->and($left->changes_pending)->toBe(1)
         ->and($mercury->gef_left_feed_at)->not->toBeNull()
-        ->and(SyncChange::query()->where('sync_run_id', $left->id)->sole()->kind)->toBe(SyncChangeKind::LeftFeed);
+        // A clerk acknowledges it in the review queue (DC2).
+        ->and($flag->kind)->toBe(SyncChangeKind::LeftFeed)
+        ->and($flag->status)->toBe(SyncChangeStatus::Pending);
 
     $this->files['kenya'] = $original;
     $returned = ($this->sync)();
 
     expect($mercury->fresh()?->gef_left_feed_at)->toBeNull()
-        ->and(SyncChange::query()->where('sync_run_id', $returned->id)->sole()->kind)->toBe(SyncChangeKind::ReturnedToFeed);
+        ->and(SyncChange::query()->where('sync_run_id', $returned->id)->sole()->kind)->toBe(SyncChangeKind::ReturnedToFeed)
+        // Nothing is left to acknowledge.
+        ->and($flag->fresh()?->status)->toBe(SyncChangeStatus::Resolved)
+        ->and($flag->fresh()?->resolution)->toBe(ReviewResolution::Superseded)
+        ->and($flag->fresh()?->resolved_by)->toBeNull()
+        ->and($flag->fresh()?->resolution_reason)->toBe("Back in GEF's feed in run #{$returned->id}.");
 });
 
 it('changes nothing when many projects would leave at once', function () {

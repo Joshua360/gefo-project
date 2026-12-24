@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A staff correction to a field GEF publishes, with the reason. The GEF value
- * stays in the project's gef_ column.
+ * A staff correction to a field GEF publishes, with the reason. The project
+ * shows the corrected value in its own column (or agencies, or locations), so
+ * every page and total uses it; GEF's value is kept here, in gef_value, and
+ * the sync compares GEF's files with that. `field` is one of SyncedFields'.
  */
-#[Fillable(['field', 'value', 'reason', 'user_id'])]
+#[Fillable(['field', 'value', 'gef_value', 'reason', 'user_id'])]
 final class ProjectOverride extends Model
 {
     /** @return BelongsTo<Project, $this> */
@@ -30,6 +32,7 @@ final class ProjectOverride extends Model
     {
         return [
             'value' => 'json',
+            'gef_value' => 'json',
         ];
     }
 }

@@ -28,7 +28,8 @@ use Illuminate\Support\Str;
  * publishes; the others are local.
  *
  * Visibility and published_at are deliberately not fillable: a project is
- * published only by the approval workflow (F04), never by a form submission.
+ * published only through ProjectPublishing (step 6c, and the approval
+ * workflow in F04), never by a form submission.
  * Neither is gef_left_feed_at, which only the GEF sync sets.
  */
 #[Fillable([
@@ -92,6 +93,17 @@ final class Project extends Model implements NamedInAuditLog
     public function gefSyncChanges(): HasMany
     {
         return $this->hasMany(SyncChange::class);
+    }
+
+    /**
+     * The project's items in the review queue: what the sync found and
+     * nobody has decided yet.
+     *
+     * @return HasMany<SyncChange, $this>
+     */
+    public function openReviewItems(): HasMany
+    {
+        return $this->hasMany(SyncChange::class)->open();
     }
 
     /**

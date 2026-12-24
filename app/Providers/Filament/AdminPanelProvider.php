@@ -11,6 +11,8 @@ use App\Modules\IdentityAdministration\Filament\Resources\AuditLog\AuditLogResou
 use App\Modules\IdentityAdministration\Filament\Resources\Users\UserResource;
 use App\Modules\IdentityAdministration\Http\Middleware\EnsureStaffIsActive;
 use App\Modules\IdentityAdministration\Http\Middleware\SignOutIdleStaff;
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectResource;
+use App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems\ReviewItemResource;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\PublicPortal\Filament\Resources\CmsPages\CmsPageResource;
 use App\Shared\DemoAuth\Http\Middleware\DemoAuthOnly;
@@ -100,7 +102,9 @@ final class AdminPanelProvider extends PanelProvider
                 ] : []),
 
                 // Ours (F01 step 6, F07 step 5b): everywhere, for the roles their policies allow.
+                ProjectResource::class,
                 SyncRunResource::class,
+                ReviewItemResource::class,
                 UserResource::class,
                 AuditLogResource::class,
             ])
