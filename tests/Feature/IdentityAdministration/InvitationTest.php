@@ -3,8 +3,10 @@
 use App\Models\User;
 use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\AcceptInvitation;
+use App\Modules\IdentityAdministration\Notifications\InvitationWasRequested;
 use App\Modules\IdentityAdministration\Notifications\StaffInvitation;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -174,4 +176,55 @@ it('lets a deactivated invitee in by neither link nor password', function () {
     User::query()->where('email', 'ict.officer@example.test')->update(['deactivated_at' => now()]);
 
     Livewire::test(AcceptInvitation::class, invitationParts($link))->assertSee('This invitation link no longer works');
+});
+
+function askForNewInvitation(string $link): Testable
+{
+    return Livewire::test(AcceptInvitation::class, invitationParts($link))
+        ->callAction(TestAction::make('askForNewInvitation')->schemaComponent('invitationActions', 'content'));
+}
+
+it('lets someone whose link expired ask for a new one, which tells the active super admins', function () {
+    $admin = User::factory()->withTwoFactor()->create();
+    $admin->assignRole(Role::SuperAdmin->value);
+    $gone = User::factory()->withTwoFactor()->create(['deactivated_at' => now()]);
+    $gone->assignRole(Role::SuperAdmin->value);
+    $link = inviteSuperAdminWithLink();
+    $invitee = User::query()->where('email', 'ict.officer@example.test')->sole();
+    $this->travel(73)->hours();
+
+    askForNewInvitation($link)->assertSee('The super admin has been told');
+
+    Notification::assertSentTo($admin, InvitationWasRequested::class);
+    Notification::assertNotSentTo([$gone, $invitee], InvitationWasRequested::class);
+    expect($invitee->fresh()->invitation_requested_at)->not->toBeNull()
+        ->and(Activity::query()->where('event', 'invitation_requested')->sole()->subject?->is($invitee))->toBeTrue();
+});
+
+it('tells the super admins at most once an hour per person', function () {
+    $admin = User::factory()->withTwoFactor()->create();
+    $admin->assignRole(Role::SuperAdmin->value);
+    $link = inviteSuperAdminWithLink();
+    $this->travel(73)->hours();
+
+    askForNewInvitation($link)->assertSee('The super admin has been told');
+    askForNewInvitation($link)->assertSee('The super admin has been told');
+
+    Notification::assertSentToTimes($admin, InvitationWasRequested::class, 1);
+    expect(Activity::query()->where('event', 'invitation_requested')->count())->toBe(1);
+});
+
+it('offers no request for a link that was used, or to a deactivated invitee', function () {
+    $used = inviteSuperAdminWithLink();
+    acceptInvitation($used)->assertRedirect(Filament::getLoginUrl());
+
+    Livewire::test(AcceptInvitation::class, invitationParts($used))
+        ->assertSee('This invitation link no longer works')
+        ->assertDontSee('Ask for a new invitation');
+
+    $link = inviteSuperAdminWithLink('second@example.test');
+    User::query()->where('email', 'second@example.test')->update(['deactivated_at' => now()]);
+
+    Livewire::test(AcceptInvitation::class, invitationParts($link))->assertDontSee('Ask for a new invitation');
+    expect(Activity::query()->where('event', 'invitation_requested')->exists())->toBeFalse();
 });

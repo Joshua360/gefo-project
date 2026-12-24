@@ -15,4 +15,11 @@ return [
         env('GEF_LOCAL_SKIP_TWO_FACTOR', false),
         FILTER_VALIDATE_BOOLEAN,
     ),
+
+    // The staff screens show times in Kenya's time zone; the database keeps UTC.
+    'display_timezone' => 'Africa/Nairobi',
+
+    // The most audit log entries one CSV download may hold. Narrow the dates
+    // for more.
+    'audit_export_max_rows' => 10000,
 ];

@@ -116,9 +116,10 @@ final class Project extends Model
     /**
      * Only projects the user may reach. Nobody without projects.view_internal
      * reaches any, even if assigned; roles with projects.access_all reach
-     * every project; everyone else reaches only the projects they are
-     * assigned to. Screens and policies both use this, so the rule lives in
-     * one place.
+     * every project; everyone else reaches the projects they are assigned to,
+     * plus every project implemented by an agency they were given (UJ4), now
+     * or later. Screens and policies both use this, so the rule lives in one
+     * place.
      *
      * @param  Builder<self>  $query
      */
@@ -134,8 +135,14 @@ final class Project extends Model
             return;
         }
 
-        $query->whereHas('assignedUsers', function (Builder $assigned) use ($user): void {
-            $assigned->whereKey($user->getKey());
+        $query->where(function (Builder $reachable) use ($user): void {
+            $reachable
+                ->whereHas('assignedUsers', function (Builder $assigned) use ($user): void {
+                    $assigned->whereKey($user->getKey());
+                })
+                ->orWhereHas('implementingAgencies', function (Builder $agencies) use ($user): void {
+                    $agencies->whereIn('agencies.id', $user->agencies()->select('agencies.id'));
+                });
         });
     }
 

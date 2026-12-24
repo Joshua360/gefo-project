@@ -11,8 +11,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A deactivated account's open sessions end at its next request (SA1). The
- * account is read again on every request, so this needs no session list.
+ * A deactivated account's open sessions end at its next request (SA1), and so
+ * do sessions the super admin ended, for example by resetting the person's
+ * two-factor (SA2). The account is read again on every request, so this needs
+ * no session list.
  */
 final class EnsureStaffIsActive
 {
@@ -29,6 +31,11 @@ final class EnsureStaffIsActive
         if ($user instanceof User && $user->isDeactivated()) {
             $this->audit->record(AuditEvent::SignedOutDeactivated, $user, causer: $user);
             $this->sessions->endAndRedirect($request, 'This account has been deactivated. Ask the super admin if you think this is a mistake.');
+        }
+
+        if ($user instanceof User && $this->sessions->wasRevoked($user, $request)) {
+            $this->audit->record(AuditEvent::SignedOutRevoked, $user, causer: $user);
+            $this->sessions->endAndRedirect($request, 'The super admin changed how this account signs in, so you were signed out. Sign in again to carry on.');
         }
 
         return $next($request);

@@ -5,6 +5,7 @@ namespace App\Modules\IdentityAdministration\Filament\Pages\Auth;
 use App\Models\User;
 use App\Modules\IdentityAdministration\Audit\AuditEvent;
 use App\Modules\IdentityAdministration\Audit\AuditTrail;
+use App\Modules\IdentityAdministration\Invitations\InvitationRequests;
 use App\Modules\IdentityAdministration\Invitations\StaffInvitations;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
@@ -27,11 +28,20 @@ use SensitiveParameter;
  * Where an invited person sets their first password (ST1). It reuses Filament's
  * reset page and its password rule, with the invitations broker: the link
  * works once, within 72 hours. Two-factor is set up at the first sign-in.
+ *
+ * When the link no longer works but the person still hasn't joined, they can
+ * ask for a new invitation, which tells the super admin (step 5b).
  */
 final class AcceptInvitation extends ResetPassword
 {
     #[Locked]
     public bool $isUsable = false;
+
+    #[Locked]
+    public bool $mayAskForNewInvitation = false;
+
+    #[Locked]
+    public bool $hasAskedForNewInvitation = false;
 
     #[Unexposed]
     public function mount(?string $email = null, #[SensitiveParameter] ?string $token = null): void
@@ -42,6 +52,7 @@ final class AcceptInvitation extends ResetPassword
         $this->isUsable = $invitee !== null
             && is_string($this->token)
             && $this->invitations()->broker()->tokenExists($invitee, $this->token);
+        $this->mayAskForNewInvitation = ! $this->isUsable && $invitee !== null;
     }
 
     #[Exposed]
@@ -83,6 +94,7 @@ final class AcceptInvitation extends ResetPassword
             // The link was used, expired or the person joined since the page opened.
             // Rebuild the page now, so it shows the notice instead of the same form.
             $this->isUsable = false;
+            $this->mayAskForNewInvitation = $this->invitee() !== null;
             $this->cacheSchema('content');
 
             return null;
@@ -106,16 +118,31 @@ final class AcceptInvitation extends ResetPassword
             return parent::content($schema);
         }
 
+        if ($this->hasAskedForNewInvitation) {
+            return $schema->components([
+                Callout::make('The super admin has been told')
+                    ->description('If you should still join, they will send you a new invitation by email.')
+                    ->success(),
+            ]);
+        }
+
         return $schema->components([
             Callout::make('This invitation link no longer works')
-                ->description("It has expired or has already been used. Ask the portal's super admin for a new one.")
+                ->description($this->mayAskForNewInvitation
+                    ? 'It has expired, or a newer invitation replaced it.'
+                    : "It has expired or has already been used. Ask the portal's super admin for a new one.")
                 ->warning(),
             Actions::make([
+                Action::make('askForNewInvitation')
+                    ->label('Ask for a new invitation')
+                    ->visible($this->mayAskForNewInvitation)
+                    ->rateLimit(5)
+                    ->action(fn () => $this->askForNewInvitation()),
                 Action::make('signIn')
                     ->label('Go to sign in')
                     ->link()
                     ->url((string) Filament::getLoginUrl()),
-            ]),
+            ])->key('invitationActions'),
         ]);
     }
 
@@ -141,6 +168,26 @@ final class AcceptInvitation extends ResetPassword
     public function getResetPasswordFormAction(): Action
     {
         return parent::getResetPasswordFormAction()->label('Set my password');
+    }
+
+    /**
+     * Tells the super admin. The email is the one the signed link carried, and
+     * the page can't change it (it is locked), so only the invitee can ask.
+     */
+    private function askForNewInvitation(): void
+    {
+        if (! $this->mayAskForNewInvitation || $this->hasAskedForNewInvitation) {
+            return;
+        }
+
+        $invitee = $this->invitee();
+
+        if ($invitee !== null) {
+            app(InvitationRequests::class)->ask($invitee);
+        }
+
+        $this->hasAskedForNewInvitation = true;
+        $this->cacheSchema('content');
     }
 
     /** Someone who was invited and hasn't joined or been deactivated. */

@@ -9,10 +9,14 @@ use App\Modules\IdentityAdministration\Console\CreateSuperAdminCommand;
 use App\Modules\IdentityAdministration\Http\Middleware\EnsureStaffIsActive;
 use App\Modules\IdentityAdministration\Http\Middleware\EnsureTwoFactorIsSetUp;
 use App\Modules\IdentityAdministration\Http\Middleware\SignOutIdleStaff;
+use App\Modules\IdentityAdministration\Listeners\MarkStaffSessionStart;
 use App\Modules\IdentityAdministration\Listeners\RecordAuthenticationEvents;
 use App\Modules\IdentityAdministration\Listeners\ThrottleStaffLogins;
 use App\Modules\IdentityAdministration\Observers\RecordTwoFactorChanges;
 use App\Modules\IdentityAdministration\Passwords\StaffPasswordRules;
+use App\Modules\IdentityAdministration\Policies\AuditLogPolicy;
+use App\Modules\IdentityAdministration\Policies\UserPolicy;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
@@ -20,13 +24,16 @@ use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\NotPwnedVerifier;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Activitylog\Models\Activity;
 
 /**
- * F07, step 5: staff sign-in, two-factor, the audit log and the first super
- * admin. The admin panel's side is in App\Providers\Filament\AdminPanelProvider.
+ * F07, step 5: staff sign-in, two-factor, the audit log, the first super admin,
+ * and the Users and Audit log screens. The admin panel's side is in
+ * App\Providers\Filament\AdminPanelProvider.
  */
 final class IdentityAdministrationServiceProvider extends ServiceProvider
 {
@@ -55,7 +62,11 @@ final class IdentityAdministrationServiceProvider extends ServiceProvider
         $events = $this->app->make(Dispatcher::class);
         $events->subscribe(RecordAuthenticationEvents::class);
         $events->subscribe(ThrottleStaffLogins::class);
+        $events->listen(Login::class, MarkStaffSessionStart::class);
         User::observe(RecordTwoFactorChanges::class);
+
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Activity::class, AuditLogPolicy::class);
 
         // Laravel runs authentication before other route middleware. These
         // two must run first, so a deactivated or idle person is signed out

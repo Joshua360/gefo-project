@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Modules\IdentityAdministration\Access\StaffAccess;
+use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\ProjectPortfolio\Models\Agency;
+use App\Modules\ProjectPortfolio\Models\Project;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -12,6 +15,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use SensitiveParameter;
@@ -23,6 +27,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property list<string>|null $app_authentication_recovery_codes hashed by Filament
  * @property CarbonImmutable|null $deactivated_at
  * @property CarbonImmutable|null $last_login_at
+ * @property CarbonImmutable|null $sessions_revoked_at sessions begun before this end at their next request
+ * @property CarbonImmutable|null $invitation_requested_at the invitee asked for a new invitation
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
@@ -40,6 +46,35 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $panel->getId() === 'admin'
             && $this->exists
             && app(StaffAccess::class)->canEnterPanel($this);
+    }
+
+    /**
+     * Agencies whose projects this person reaches (agency staff, UJ4): every
+     * project the agency implements, including ones added later.
+     *
+     * @return BelongsToMany<Agency, $this>
+     */
+    public function agencies(): BelongsToMany
+    {
+        return $this->belongsToMany(Agency::class)->withTimestamps();
+    }
+
+    /**
+     * Projects this person was given one by one (agency staff, UJ4).
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function assignedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /** The person's one role (step 5), or null for an account without one. */
+    public function staffRole(): ?Role
+    {
+        $name = $this->roles->first()?->getAttribute('name');
+
+        return is_string($name) ? Role::tryFrom($name) : null;
     }
 
     /** Invited people have no password until they accept the invitation. */
@@ -102,6 +137,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'app_authentication_recovery_codes' => 'encrypted:array',
             'deactivated_at' => 'immutable_datetime',
             'last_login_at' => 'immutable_datetime',
+            'sessions_revoked_at' => 'immutable_datetime',
+            'invitation_requested_at' => 'immutable_datetime',
         ];
     }
 }

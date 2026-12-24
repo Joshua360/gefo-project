@@ -33,25 +33,46 @@ final class StaffInvitations
     /**
      * Emails a new invitation link, or returns it instead when $showLink is
      * true (for an environment without email yet, O9). Any earlier link for
-     * this person stops working.
+     * this person stops working, and an open request for a new invitation is
+     * answered.
      *
      * @param  array<string, mixed>  $details  what the invitation gives, for the audit log
      */
-    public function invite(User $user, array $details = [], bool $showLink = false): ?string
+    public function invite(User $user, array $details = [], bool $showLink = false, AuditEvent $event = AuditEvent::InvitationSent): ?string
     {
-        if ($user->hasJoined()) {
-            throw new LogicException('Only people who have not joined yet can be invited.');
+        if ($user->hasJoined() || $user->isDeactivated()) {
+            throw new LogicException('Only active people who have not joined yet can be invited.');
         }
 
         $link = $this->newLink($user);
+
+        if ($user->invitation_requested_at !== null) {
+            $user->forceFill(['invitation_requested_at' => null])->saveQuietly();
+        }
 
         if (! $showLink) {
             $user->notify(new StaffInvitation($link, $this->validForHours()));
         }
 
-        $this->audit->record(AuditEvent::InvitationSent, $user, [...$details, 'delivered_by' => $showLink ? 'shown_to_operator' : 'email']);
+        $this->audit->record($event, $user, [...$details, 'delivered_by' => $showLink ? 'shown_to_operator' : 'email']);
 
         return $showLink ? $link : null;
+    }
+
+    /**
+     * Whether this server can email an invitation. Where mail only goes to
+     * the log, as on Railway until O9, the screens show the link instead, for
+     * the super admin to pass on privately.
+     */
+    public function canEmail(): bool
+    {
+        return ! in_array($this->config->get('mail.default'), ['log', 'array', null], true);
+    }
+
+    /** The invitation link stops working, if there is one. */
+    public function withdraw(User $user): void
+    {
+        $this->broker()->deleteToken($user);
     }
 
     public function broker(): PasswordBroker
