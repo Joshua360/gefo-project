@@ -12,6 +12,8 @@ export GID := $(shell id -g)
 # and in phpstan.neon when it is created. The rest of the app is not checked yet.
 BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php \
 	app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php \
+	app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php \
+	app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php \
 	database/migrations/2026_12_22_190000_create_cycles_table.php \
 	database/migrations/2026_12_22_190100_create_agencies_table.php \
 	database/migrations/2026_12_22_190200_create_projects_table.php \

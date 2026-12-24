@@ -10,10 +10,14 @@ use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
 use App\Shared\Contracts\PublicProjectCatalog;
+use App\Shared\Contracts\PublicProjectExport;
 use App\Shared\Contracts\PublicProjectProgress;
+use App\Shared\Contracts\PublicProjectSearch;
 use App\Shared\DTOs\PublicProjectData;
+use App\Shared\DTOs\PublicProjectQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PresentationController extends Controller
 {
@@ -26,6 +30,7 @@ final class PresentationController extends Controller
         private PresentationContent $content,
         private PublishedPortalContent $published,
         private PublicCycleCatalog $cycleCatalog,
+        private PublicProjectSearch $projectSearch,
     ) {}
 
     private function page(string $name, array $data = []): View
@@ -91,31 +96,34 @@ final class PresentationController extends Controller
 
     private function directory(Request $request, ?string $fixedCycle = null): View
     {
-        $q = $this->query($request, 'q');
         $cycles = $this->cycleCatalog->listCycles();
         $cycleNames = array_column($cycles, 'name', 'code');
         abort_if($fixedCycle !== null && ! array_key_exists($fixedCycle, $cycleNames), 404);
-        $cycle = $fixedCycle ?? $this->query($request, 'cycle');
-        if (! array_key_exists($cycle, $cycleNames)) { $cycle = ''; }
-        $focal = $this->query($request, 'focal');
-        $agency = $this->query($request, 'agency');
-        $status = $this->query($request, 'status');
-        $focals = $agencies = $statuses = [];
-        foreach ($this->catalog->listPublished() as $p) {
-            $focals = array_merge($focals, $p->focalAreas);
-            $agencies = array_merge($agencies, $p->implementingAgencies);
-            $statuses[] = $p->implementationStatus ?? 'Unavailable';
-        }
-        $choices = static function (array $items): array { $items = array_values(array_unique($items)); sort($items); return $items; };
-        $projects = array_values(array_filter($this->catalog->listPublished($q === '' ? null : $q, $cycle === '' ? null : $cycle),
-            static fn (PublicProjectData $p): bool => ($focal === '' || in_array($focal, $p->focalAreas, true))
-                && ($agency === '' || in_array($agency, $p->implementingAgencies, true))
-                && ($status === '' || ($p->implementationStatus ?? 'Unavailable') === $status)));
+        $input = $request->query();
+        // A cycle page fixes the cycle; an unknown cycle in the query string shows every project, as before.
+        if ($fixedCycle !== null) { $input['cycle'] = $fixedCycle; }
+        elseif (! is_string($input['cycle'] ?? null) || ! array_key_exists($input['cycle'], $cycleNames)) { unset($input['cycle']); }
+        $query = PublicProjectQuery::fromInput($input);
+        $options = $this->projectSearch->filterOptions();
         return $this->page('projects', [
-            'projects' => $projects, 'q' => $q, 'cycle' => $cycle, 'fixedCycle' => $fixedCycle,
+            'projects' => $this->projectSearch->search($query), 'q' => $query->text ?? '', 'cycle' => $query->cycle ?? '', 'fixedCycle' => $fixedCycle,
             'fixedCycleName' => $fixedCycle === null ? null : $cycleNames[$fixedCycle],
-            'cycles' => $cycles, 'focal' => $focal, 'agency' => $agency, 'status' => $status,
-            'focals' => $choices($focals), 'agencies' => $choices($agencies), 'statuses' => $choices($statuses),
+            'cycles' => $cycles, 'focal' => $query->focalArea ?? '', 'agency' => $query->agency ?? '', 'status' => $query->status ?? '',
+            'focals' => $options->focalAreas, 'agencies' => $options->agencies, 'statuses' => $options->statuses,
+            'exportUrl' => route('gef.portal.projects.export', $query->toInput()),
+        ]);
+    }
+
+    /** The projects page as a CSV file, with the visitor's filters. */
+    public function exportProjects(Request $request, PublicProjectExport $export): StreamedResponse
+    {
+        $pieces = $export->csv(PublicProjectQuery::fromInput($request->query()),
+            static fn (string $gefId): string => route('gef.portal.projects.show', $gefId));
+        return response()->streamDownload(static function () use ($pieces): void {
+            foreach ($pieces as $piece) { echo $piece; }
+        }, 'gef-kenya-projects-'.now('Africa/Nairobi')->toDateString().'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -161,7 +169,7 @@ final class PresentationController extends Controller
         $q = $this->query($request, 'q');
         $results = [];
         if ($q !== '') {
-            foreach ($this->catalog->listPublished($q) as $p) {
+            foreach ($this->projectSearch->search(new PublicProjectQuery(text: $q)) as $p) {
                 $results[] = ['title' => $p->title, 'type' => 'Project', 'url' => route('gef.portal.projects.show', $p->gefId), 'description' => $p->description];
             }
             foreach ($this->published->articles() as $a) {
