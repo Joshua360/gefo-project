@@ -3,16 +3,35 @@
 namespace App\Modules\ProjectPortfolio\Policies;
 
 use App\Models\User;
+use App\Modules\IdentityAdministration\Access\StaffAccess;
 use App\Modules\IdentityAdministration\Enums\Permission;
 use App\Modules\ProjectPortfolio\Models\Project;
 
 /**
- * Who may do what to a project. Everything is refused unless the user has the
- * permission and can reach the project: every project for roles with
- * projects.access_all, otherwise only the projects they are assigned to.
+ * Who may do what to a project. Everything is refused unless the account is
+ * active, has two-factor where it is required, holds the permission and
+ * reaches the project: every project for roles with projects.access_all,
+ * otherwise only the projects they are assigned to or their agency
+ * implements (Project::scopeVisibleTo).
+ *
+ * Projects come from the GEF sync, so nobody creates or deletes one here;
+ * editing is step 7.
  */
 final class ProjectPolicy
 {
+    public function __construct(private readonly StaffAccess $access) {}
+
+    /** The Projects screen: anyone who may see projects' internal pages. */
+    public function viewAny(User $user): bool
+    {
+        return $this->access->allows($user, Permission::ProjectsViewInternal);
+    }
+
+    public function view(User $user, Project $project): bool
+    {
+        return $this->viewInternal($user, $project);
+    }
+
     public function viewInternal(User $user, Project $project): bool
     {
         return $this->allows($user, Permission::ProjectsViewInternal, $project);
@@ -38,14 +57,70 @@ final class ProjectPolicy
         return $this->allows($user, Permission::DocumentsUpload, $project);
     }
 
+    /** Whether the user may publish the project; whether it is ready is ProjectPublishing's check. */
     public function publish(User $user, Project $project): bool
     {
         return $this->allows($user, Permission::ProjectsPublish, $project);
     }
 
+    public function unpublish(User $user, Project $project): bool
+    {
+        return $this->publish($user, $project);
+    }
+
+    public function create(User $user): bool
+    {
+        return false;
+    }
+
+    public function update(User $user, Project $project): bool
+    {
+        return false;
+    }
+
+    public function delete(User $user, Project $project): bool
+    {
+        return false;
+    }
+
+    public function deleteAny(User $user): bool
+    {
+        return false;
+    }
+
+    public function forceDelete(User $user, Project $project): bool
+    {
+        return false;
+    }
+
+    public function forceDeleteAny(User $user): bool
+    {
+        return false;
+    }
+
+    public function restore(User $user, Project $project): bool
+    {
+        return false;
+    }
+
+    public function restoreAny(User $user): bool
+    {
+        return false;
+    }
+
+    public function replicate(User $user, Project $project): bool
+    {
+        return false;
+    }
+
+    public function reorder(User $user): bool
+    {
+        return false;
+    }
+
     private function allows(User $user, Permission $permission, Project $project): bool
     {
-        return $user->checkPermissionTo($permission->value)
+        return $this->access->allows($user, $permission)
             && $project->isVisibleTo($user);
     }
 }

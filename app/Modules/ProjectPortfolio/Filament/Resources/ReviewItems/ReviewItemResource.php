@@ -11,6 +11,7 @@ use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeStatus;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\Support\GefWebsite;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\TextEntry;
@@ -188,8 +189,8 @@ final class ReviewItemResource extends Resource
                         ->state(fn (SyncChange $record): string => "In run #{$record->sync_run_id}, ".$record->created_at?->setTimezone($timezone)->format('j M Y, H:i').' Nairobi time'),
                     TextEntry::make('gefPage')
                         ->label('On GEF’s website')
-                        ->state(fn (SyncChange $record): ?string => self::gefPage($record->project))
-                        ->url(fn (SyncChange $record): ?string => self::gefPage($record->project), shouldOpenInNewTab: true)
+                        ->state(fn (SyncChange $record): ?string => GefWebsite::projectPage($record->project))
+                        ->url(fn (SyncChange $record): ?string => GefWebsite::projectPage($record->project), shouldOpenInNewTab: true)
                         ->placeholder('-'),
                     TextEntry::make('note')
                         ->label('Why it waits')
@@ -265,14 +266,6 @@ final class ReviewItemResource extends Resource
     public static function getPages(): array
     {
         return ['index' => ListReviewItems::route('/')];
-    }
-
-    /** The project's page on GEF's website, where clerks check it (DC2). */
-    public static function gefPage(Project $project): ?string
-    {
-        return ctype_digit($project->gef_project_id)
-            ? 'https://www.thegef.org/projects-operations/projects/'.$project->gef_project_id
-            : null;
     }
 
     /**

@@ -154,6 +154,8 @@ Each fetch, retry and upload is in the audit log, and the emails about a run lin
 
 A later sync closes items it has replaced: when GEF changes a value again, only the newest waits. When the nightly run leaves items to review, every active data clerk gets an email; whoever starts a run gets one that links to the queue.
 
+**Projects and publishing.** **Projects → Projects** lists every project the signed-in person reaches, drafts included: clerks, OFP approvers and the super admin see all of them, agency staff see their own, and content editors don't see the screen. Filters pick out drafts or published projects, a cycle, an agency, the source, and projects with items waiting in the review queue. A project's details show what the portal shows, mark each field staff corrected, list the corrections with GEF's value and the reason, and link to the project's page on GEF's website. OFP approvers and the super admin **Publish** a project, which puts it on the public site, its totals and its CSV export, and **Unpublish** it, which makes it a draft again and keeps everything else. Both need a reason and go to the audit log. Publish stays off while anything about the project waits in the review queue. Editing a project comes in step 7, and the approval workflow with its four-eyes rule in step 9.
+
 **Reconciliation.** `php artisan gef:reconciliation` lists the projects in the portal but not in GEF's feed, the new ones in the feed that a clerk hasn't checked against the master list yet, and the ones in the feed that the sync skipped. Add `--csv` for a spreadsheet.
 
 The settings are in `config/gef_sync.php`: the time of the nightly run, the 15-minute wait between fetches by staff (O7), the longest a run may take, and when data counts as old.

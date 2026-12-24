@@ -19,7 +19,7 @@ beforeEach(function () {
 
 function staffMember(?Role $role, Project ...$assignedTo): User
 {
-    $user = User::factory()->create();
+    $user = User::factory()->withTwoFactor()->create();
 
     if ($role !== null) {
         $user->assignRole($role->value);
@@ -74,6 +74,26 @@ it('lets only approvers and super admins publish', function (Role $role, bool $c
     'content editor' => [Role::ContentEditor, false],
     'super admin' => [Role::SuperAdmin, true],
 ]);
+
+it('refuses an approver whose account is deactivated, or has no two-factor yet', function () {
+    $deactivated = staffMember(Role::OfpApprover);
+    $deactivated->forceFill(['deactivated_at' => now()])->save();
+    $withoutTwoFactor = User::factory()->create();
+    $withoutTwoFactor->assignRole(Role::OfpApprover->value);
+
+    foreach ([$deactivated, $withoutTwoFactor] as $user) {
+        expect($user->can('viewInternal', $this->assigned))->toBeFalse()
+            ->and($user->can('publish', $this->assigned))->toBeFalse()
+            ->and($user->can('unpublish', $this->other))->toBeFalse()
+            ->and($user->can('viewAny', Project::class))->toBeFalse();
+    }
+});
+
+it('lets nobody create, edit or delete a project here, not even the super admin', function (string $ability) {
+    $superAdmin = staffMember(Role::SuperAdmin);
+
+    expect($superAdmin->can($ability, in_array($ability, ['create', 'deleteAny', 'forceDeleteAny', 'restoreAny', 'reorder'], true) ? Project::class : $this->assigned))->toBeFalse();
+})->with(['create', 'update', 'delete', 'deleteAny', 'forceDelete', 'forceDeleteAny', 'restore', 'restoreAny', 'replicate', 'reorder']);
 
 it('refuses everything to guests', function () {
     expect(auth()->guest())->toBeTrue()

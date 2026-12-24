@@ -41,6 +41,8 @@ enum AuditEvent: string
     case GefAgencyAdded = 'gef_agency_added';
     case GefLeftFeedAcknowledged = 'gef_left_feed_acknowledged';
     case GefProjectMerged = 'gef_project_merged';
+    case ProjectPublished = 'project_published';
+    case ProjectUnpublished = 'project_unpublished';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -83,6 +85,8 @@ enum AuditEvent: string
             self::GefAgencyAdded => 'Added an agency GEF names',
             self::GefLeftFeedAcknowledged => "Acknowledged that a project left GEF's feed",
             self::GefProjectMerged => "Merged a project entered by hand with GEF's record",
+            self::ProjectPublished => 'Published a project on the public site',
+            self::ProjectUnpublished => 'Took a project off the public site',
         };
     }
 }

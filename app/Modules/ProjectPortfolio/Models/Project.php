@@ -28,7 +28,8 @@ use Illuminate\Support\Str;
  * publishes; the others are local.
  *
  * Visibility and published_at are deliberately not fillable: a project is
- * published only by the approval workflow (F04), never by a form submission.
+ * published only through ProjectPublishing (step 6c, and the approval
+ * workflow in F04), never by a form submission.
  * Neither is gef_left_feed_at, which only the GEF sync sets.
  */
 #[Fillable([
