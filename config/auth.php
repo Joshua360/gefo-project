@@ -99,6 +99,16 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Staff invitations (F07, step 5). The link sets the first password,
+        // works once, and lasts 72 hours. Its tokens are kept apart from the
+        // reset tokens, so asking for a password reset can't replace one.
+        'invitations' => [
+            'provider' => 'users',
+            'table' => 'staff_invitation_tokens',
+            'expire' => 72 * 60,
+            'throttle' => 60,
+        ],
     ],
 
     /*

@@ -2,6 +2,7 @@
 
 namespace App\Modules\PublicPortal\Console;
 
+use App\Modules\IdentityAdministration\Providers\IdentityAdministrationServiceProvider;
 use App\Modules\PublicPortal\Http\Middleware\PresentationOnly;
 use App\Modules\PublicPortal\Services\PresentationContent;
 use App\Shared\Contracts\PortfolioSummary;
@@ -122,12 +123,13 @@ final class CheckPresentationReadiness extends Command
         $this->info('Authentication and protected navigation');
         $guard = [DemoAuthOnly::class, 'web'];
         $member = [...$guard, 'auth:web'];
+        $staff = [...$member, IdentityAdministrationServiceProvider::STAFF_MIDDLEWARE];
         $cms = [...$member, 'can:gef-demo-cms'];
-        $this->check('GET /login', fn () => $this->matches('GET', '/login', 'login', [...$guard, 'guest:web']));
-        $this->check('POST /login with throttle', fn () => $this->matches('POST', '/login', 'gef.auth.authenticate', [...$guard, 'guest:web', 'throttle:gef-demo-login']));
+        $this->check('GET /login sends staff to the panel login', fn () => $this->matches('GET', '/login', 'login', $guard));
+        $this->check('Staff login with two-factor at /admin/login', fn () => $this->matches('GET', '/admin/login', 'filament.admin.auth.login', []));
         $this->check('POST /logout', fn () => $this->matches('POST', '/logout', 'logout', $member));
         foreach (['/members'=>'dashboard', '/members/profile'=>'profile', '/members/projects'=>'projects', '/members/notifications'=>'notifications'] as $path => $name) {
-            $this->check($path, fn () => $this->matches('GET', $path, 'gef.members.'.$name, $member));
+            $this->check($path, fn () => $this->matches('GET', $path, 'gef.members.'.$name, $staff));
         }
         $this->check('/cms-preview', fn () => $this->matches('GET', '/cms-preview', 'gef.cms.preview', $cms));
         foreach (['pages','news','banners','media','menus','publishing','analytics','settings'] as $section) {

@@ -10,8 +10,8 @@ export GID := $(shell id -g)
 
 # The backend team's code, which `make lint` checks. Add each backend module here
 # and in phpstan.neon when it is created. The rest of the app is not checked yet.
-BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php \
-	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php config/trustedproxy.php \
+BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Models/User.php \
+	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php \
 	app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php \
 	app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php \
 	database/migrations/2026_12_22_190000_create_cycles_table.php \
@@ -29,7 +29,10 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_23_110000_add_queued_status_to_sync_runs_table.php \
 	database/migrations/2026_12_23_110100_add_gef_project_ids_to_sync_run_files_table.php \
 	database/migrations/2026_12_23_110200_create_sync_uploads_table.php \
-	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php \
+	database/migrations/2026_12_24_100000_add_staff_security_columns_to_users_table.php \
+	database/migrations/2026_12_24_100100_create_staff_invitation_tokens_table.php \
+	database/migrations/2026_12_24_100200_create_activity_log_table.php \
+	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \
 	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio \

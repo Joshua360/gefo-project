@@ -20,7 +20,7 @@ final class AuthenticatedPresentationTest extends TestCase
 
     private function account(bool $admin = false): User
     {
-        $user = new User;
+        $user = User::factory()->withTwoFactor()->make();
         $user->forceFill(['id' => $admin ? 901 : 902, 'name' => $admin ? 'Demo Admin' : 'Demo Member', 'email' => $admin ? 'admin@example.test' : 'member@example.test']);
         return $user;
     }

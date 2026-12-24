@@ -57,7 +57,7 @@ docker compose --env-file .env.docker run --rm tools php artisan test
 
 # Check the backend code: style (Pint, on the files listed as BACKEND_CODE in the Makefile)
 # and static analysis (Larastan, see phpstan.neon)
-docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php config/trustedproxy.php app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/migrations/2026_12_23_100000_add_gef_sync_columns_to_projects_table.php database/migrations/2026_12_23_100100_create_sync_runs_table.php database/migrations/2026_12_23_100200_create_sync_run_files_table.php database/migrations/2026_12_23_100300_create_sync_changes_table.php database/migrations/2026_12_23_100400_create_source_snapshots_table.php database/migrations/2026_12_23_100500_create_project_overrides_table.php database/migrations/2026_12_23_100600_create_project_locations_table.php database/migrations/2026_12_23_110000_add_queued_status_to_sync_runs_table.php database/migrations/2026_12_23_110100_add_gef_project_ids_to_sync_run_files_table.php database/migrations/2026_12_23_110200_create_sync_uploads_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
+docker compose --env-file .env.docker run --rm tools vendor/bin/pint --test app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Models/User.php app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php database/migrations/2026_12_22_190000_create_cycles_table.php database/migrations/2026_12_22_190100_create_agencies_table.php database/migrations/2026_12_22_190200_create_projects_table.php database/migrations/2026_12_22_190300_create_agency_project_table.php database/migrations/2026_12_22_190400_create_project_user_table.php database/migrations/2026_12_23_100000_add_gef_sync_columns_to_projects_table.php database/migrations/2026_12_23_100100_create_sync_runs_table.php database/migrations/2026_12_23_100200_create_sync_run_files_table.php database/migrations/2026_12_23_100300_create_sync_changes_table.php database/migrations/2026_12_23_100400_create_source_snapshots_table.php database/migrations/2026_12_23_100500_create_project_overrides_table.php database/migrations/2026_12_23_100600_create_project_locations_table.php database/migrations/2026_12_23_110000_add_queued_status_to_sync_runs_table.php database/migrations/2026_12_23_110100_add_gef_project_ids_to_sync_run_files_table.php database/migrations/2026_12_23_110200_create_sync_uploads_table.php database/migrations/2026_12_24_100000_add_staff_security_columns_to_users_table.php database/migrations/2026_12_24_100100_create_staff_invitation_tokens_table.php database/migrations/2026_12_24_100200_create_activity_log_table.php database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
 docker compose --env-file .env.docker run --rm tools vendor/bin/phpstan analyse --memory-limit=1G
 
 # Check the packages: composer.json is valid and none has a known security advisory
@@ -81,7 +81,28 @@ On a hosted service, run `php artisan db:seed --class=ReferenceDataSeeder --forc
 
 `GEF_PUBLIC_DATA_SOURCE` sets where the public pages get project data from. Left unset, they use Joshua's sample data wherever it exists (local, testing and `GEF_PREVIEW_MODE=true`) and the database everywhere else. Set it to `database` to see the real tables locally, or to `fixtures` to keep the sample data. Any other value stops the app with an error, so a typo can't go unnoticed. The cycle pages follow the same setting: the sample data has GEF-1 to GEF-8, and the database has the pilot phase and GEF-1 to GEF-9.
 
-The CMS and the admin panel let in the emails in `GEF_DEMO_CMS_ADMINS` and the staff whose role can publish news and pages: the content editor, the OFP approver and the super administrator.
+### Staff sign-in
+
+Staff sign in at `/admin/login`; `/login` sends them there. After the password the panel asks for a code from an authenticator app, and someone without two-factor is sent to set it up before any staff page opens. Staff join only by invitation: the link sets their password once, within 72 hours. Passwords need at least 12 characters and are checked against known breaches (the check lets the password through if the breach service doesn't answer within 5 seconds).
+
+- After 30 minutes without activity a staff member is signed out. A deactivated account is signed out at its next request.
+- After 10 failed sign-ins in 15 minutes an account is paused for 15 minutes, whoever made the attempts.
+- Sign-ins, sign-outs, two-factor changes, password changes and invitations go to the audit log (`activity_log`). The database refuses to change or delete an entry, and no password, code or token is ever written there.
+
+The first super admin is created with a command, which emails them their invitation:
+
+```powershell
+docker compose --env-file .env.docker run --rm tools php artisan gef:create-super-admin ict.officer@example.org --name="ICT Officer"
+```
+
+Until the portal sends email (O9), add `--show-link`: the command prints the link instead, to pass on privately. Run it again for someone who hasn't joined yet to replace their link. The roles must exist first (see above).
+
+Locally, and only there:
+
+- the emails in `GEF_DEMO_CMS_ADMINS` can enter the panel and the CMS without a role;
+- `GEF_LOCAL_SKIP_TWO_FACTOR=true` turns off the two-factor requirement. Anywhere else both settings are ignored.
+
+The CMS screens and `/platform` open only locally and in tests. There, the CMS lets in the emails in `GEF_DEMO_CMS_ADMINS` and the staff whose role can publish news and pages (the content editor, the OFP approver and the super administrator), once they have set up two-factor. Horizon's dashboard at `/horizon` is for the super administrator.
 
 ### GEF sync
 
@@ -148,7 +169,7 @@ docker compose --env-file .env.docker up --build -d
 docker compose --env-file .env.docker ps
 ```
 
-Then open **http://localhost:8000/portal**. Local demo login is at **http://localhost:8000/login**, and the Filament panel is at **http://localhost:8000/admin**.
+Then open **http://localhost:8000/portal**. Staff sign in at **http://localhost:8000/admin/login** (http://localhost:8000/login sends you there), and the Filament panel is at **http://localhost:8000/admin**.
 
 The app boots with `RUN_MIGRATIONS=true` in the **local** environment example, which initializes tables on the new Docker PostgreSQL volume. This does not copy existing data from your Windows PostgreSQL database. Your existing local database is left alone.
 
@@ -158,7 +179,7 @@ Create the local demonstration user interactively:
 docker compose --env-file .env.docker exec app php artisan gef:demo-user
 ```
 
-For local CMS administrator access, edit **the private** `.env.docker` file to set `GEF_DEMO_CMS_ADMINS` to the email of your newly created user, then restart:
+For local CMS administrator access, edit **the private** `.env.docker` file to set `GEF_DEMO_CMS_ADMINS` to the email of your newly created user, then restart. At your first sign-in the panel asks you to set up two-factor with an authenticator app; to skip that locally, also set `GEF_LOCAL_SKIP_TWO_FACTOR=true`.
 
 ```powershell
 docker compose --env-file .env.docker up -d --force-recreate app
@@ -223,6 +244,7 @@ DB_DATABASE=<provider-db-name>
 DB_USERNAME=<provider-db-user>
 DB_PASSWORD=<provider-db-password>
 SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
 QUEUE_CONNECTION=sync
 FILESYSTEM_DISK=public
@@ -238,6 +260,8 @@ php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
 For **Railway** PostgreSQL, the database exposes `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, and `PGDATABASE`; create corresponding reference variables on the application service. The server listens on Railway's assigned `PORT`. In Railway's web service settings, use `/up` as the health check path.
 
 **Visitor addresses behind a proxy.** Railway's edge proxy sits in front of every request. Where Railway runs the app (it sets `RAILWAY_ENVIRONMENT_ID`), the app trusts that proxy and takes each visitor's address from its `X-Real-IP` header, so limits such as the CSV download's count per visitor. Nothing needs setting. On any other host no proxy is trusted until `TRUSTED_PROXIES` is set (`*`, or the proxies' addresses), plus `TRUSTED_PROXY_CLIENT_IP_HEADER` if the proxy gives the address in a header other than `X-Forwarded-For`; see `config/trustedproxy.php`. Requests over Railway's private network skip the edge and can claim any address, so keep only this app's own services in its Railway environment.
+
+**Staff accounts.** After merging the staff sign-in change (step 5a), run `php artisan migrate --force` on the web service, then `php artisan db:seed --class=ReferenceDataSeeder --force` if the roles aren't there yet, then create the first super admin: `php artisan gef:create-super-admin <email> --name="<full name>" --show-link`. Pass the printed link to that person privately. They set a password, sign in at `/admin/login` and set up two-factor. Invitation links are signed for the `https://` address, so the app must see requests as HTTPS: on Railway it does, because it trusts Railway's proxy (above); on another host set `TRUSTED_PROXIES`, or every invitation link answers 403.
 
 For **Render**, select Docker as the runtime; its default port environment is also handled. Use an external durable PostgreSQL provider as needed. Do not assume a free host retains local media files after redeployment.
 
@@ -269,7 +293,7 @@ Keep only one of the two setups, or the sync runs twice a night. Either way, run
 
 ## Critical limitation: current demonstration routes are local-only
 
-As written in the uploaded application, the `/portal` presentation, `/platform` workspace and `/login` demo authentication are deliberately registered only when Laravel runs in `local` or `testing`. Deploying with `APP_ENV=production` **will not expose those routes**. The default `/` URL displays the Laravel welcome view. This Docker change preserves that restriction deliberately.
+As written in the uploaded application, the `/portal` presentation and the `/platform` workspace are deliberately registered only when Laravel runs in `local` or `testing`, and so are the CMS screens in the admin panel. Deploying with `APP_ENV=production` **will not expose those routes**. Staff sign-in at `/admin/login` works everywhere, and `/login` redirects there. The default `/` URL displays the Laravel welcome view. This Docker change preserves that restriction deliberately.
 
 **Do not simply switch a public web service to `APP_ENV=local`**, because that would also expose local-only demonstration authentication and fixtures. Before showing the platform to external stakeholders, implement a proper staging access policy and an environment-aware presentation feature flag, and then test them.
 

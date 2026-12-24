@@ -34,7 +34,7 @@ final class CmsMediaLibraryTest extends TestCase
     private function account(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails'=>['media-admin@example.test'],'cache.default'=>'array','session.driver'=>'array']);
-        return User::query()->create(['name'=>'Media test account','email'=>$admin?'media-admin@example.test':'media-member@example.test','password'=>Hash::make('Local-test-password!')]);
+        return User::factory()->withTwoFactor()->create(['name'=>'Media test account','email'=>$admin?'media-admin@example.test':'media-member@example.test','password'=>Hash::make('Local-test-password!')]);
     }
 
     private function data(mixed $file): array

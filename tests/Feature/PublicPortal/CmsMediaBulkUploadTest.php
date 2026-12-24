@@ -37,7 +37,7 @@ final class CmsMediaBulkUploadTest extends TestCase
     private function user(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails' => ['upload-admin@example.test'], 'cache.default' => 'array', 'session.driver' => 'array']);
-        return User::query()->create([
+        return User::factory()->withTwoFactor()->create([
             'name' => 'Upload test account',
             'email' => $admin ? 'upload-admin@example.test' : 'upload-member@example.test',
             'password' => Hash::make('Local-test-password!'),

@@ -38,7 +38,7 @@ final class CmsVisualContentTest extends TestCase
     private function account(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails'=>['visual-admin@example.test']]);
-        return User::query()->create(['name'=>'Visual editor','email'=>$admin?'visual-admin@example.test':'visual-member@example.test','password'=>Hash::make('Local-test-password!')]);
+        return User::factory()->withTwoFactor()->create(['name'=>'Visual editor','email'=>$admin?'visual-admin@example.test':'visual-member@example.test','password'=>Hash::make('Local-test-password!')]);
     }
     private function banner(): array
     {

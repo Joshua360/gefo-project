@@ -2,38 +2,17 @@
 
 namespace App\Shared\DemoAuth\Http\Controllers;
 
+use App\Modules\IdentityAdministration\Access\StaffSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 final class SessionController
 {
-    public function show(): Response
+    /** The demo login retired in step 5: staff sign in on the admin panel. */
+    public function show(StaffSessions $sessions): RedirectResponse
     {
-        return response()->view('gef-demo-auth::login')
-            ->header('Cache-Control', 'private, no-store');
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $credentials = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'max:255'],
-        ]);
-
-        if (
-            strlen($credentials['password']) > 72
-            || ! Auth::guard('web')->attempt($credentials)
-        ) {
-            return back()->withErrors([
-                'email' => 'The email or password is incorrect.',
-            ])->onlyInput('email');
-        }
-
-        $request->session()->regenerate();
-
-        return redirect()->route('gef.platform.home');
+        return redirect()->to($sessions->loginUrl());
     }
 
     public function destroy(Request $request): RedirectResponse

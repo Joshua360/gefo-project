@@ -38,7 +38,7 @@ final class CmsArticleManagementTest extends TestCase
     private function account(bool $admin = true): User
     {
         config(['gef_demo_auth.cms_admin_emails' => ['article-admin@example.test']]);
-        return User::query()->create([
+        return User::factory()->withTwoFactor()->create([
             'name' => 'Editorial Test Account',
             'email' => $admin ? 'article-admin@example.test' : 'article-member@example.test',
             'password' => Hash::make('Local-test-password!'),

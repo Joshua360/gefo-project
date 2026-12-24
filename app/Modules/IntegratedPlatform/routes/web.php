@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Modules\IdentityAdministration\Providers\IdentityAdministrationServiceProvider;
 use App\Modules\IntegratedPlatform\Http\Controllers\WorkspaceController;
 use App\Modules\IntegratedPlatform\Http\Controllers\FrontendReviewController;
 use App\Shared\DemoAuth\Http\Middleware\DemoAuthOnly;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', DemoAuthOnly::class, 'auth:web'])
+// Behind the staff login and its checks: an active account, not idle, with
+// two-factor set up (F07, step 5).
+Route::middleware(['web', DemoAuthOnly::class, 'auth:web', IdentityAdministrationServiceProvider::STAFF_MIDDLEWARE])
     ->prefix('platform')
     ->name('gef.platform.')
     ->group(function (): void {

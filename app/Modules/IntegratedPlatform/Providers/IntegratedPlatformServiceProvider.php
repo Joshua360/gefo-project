@@ -18,9 +18,13 @@ final class IntegratedPlatformServiceProvider extends ServiceProvider
             'gef-integrated-platform'
         );
 
-        $this->loadRoutesFrom(
-            $module.'/routes/web.php'
-        );
+        // The members-workspace previews run on local machines only, until
+        // the backend's staff screens replace them (step 5, decision 2).
+        if ($this->app->environment(['local', 'testing'])) {
+            $this->loadRoutesFrom(
+                $module.'/routes/web.php'
+            );
+        }
 
         if (
             $this->app->runningInConsole()

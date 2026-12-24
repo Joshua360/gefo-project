@@ -27,7 +27,7 @@ final class AdminDashboardPresentationTest extends TestCase
     public function test_admin_dashboard_shows_editorial_overview_without_draft_body(): void
     {
         config(['gef_demo_auth.cms_admin_emails' => ['dashboard-admin@example.test'], 'cache.default' => 'array', 'session.driver' => 'array']);
-        $admin = User::query()->create(['name' => 'Dashboard admin', 'email' => 'dashboard-admin@example.test', 'password' => Hash::make('Local-test-password!')]);
+        $admin = User::factory()->withTwoFactor()->create(['name' => 'Dashboard admin', 'email' => 'dashboard-admin@example.test', 'password' => Hash::make('Local-test-password!')]);
         app(DraftContentService::class)->createPage($admin, 'dashboard-test', ['title' => 'Dashboard test page', 'body' => 'Private body should not appear here.', 'body_format' => 'plain']);
 
         $previous = app()->environment();

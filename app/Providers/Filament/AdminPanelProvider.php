@@ -2,10 +2,19 @@
 
 namespace App\Providers\Filament;
 
-use App\Shared\DemoAuth\Http\Middleware\AuthenticateGefAdmin;
+use App\Modules\IdentityAdministration\Access\TwoFactorRequirement;
+use App\Modules\IdentityAdministration\Filament\Pages\Auth\AcceptInvitation;
+use App\Modules\IdentityAdministration\Filament\Pages\Auth\EditStaffProfile;
+use App\Modules\IdentityAdministration\Filament\Pages\Auth\RequestStaffPasswordReset;
+use App\Modules\IdentityAdministration\Filament\Pages\Auth\StaffLogin;
+use App\Modules\IdentityAdministration\Http\Middleware\EnsureStaffIsActive;
+use App\Modules\IdentityAdministration\Http\Middleware\SignOutIdleStaff;
 use App\Modules\PublicPortal\Filament\Resources\CmsPages\CmsPageResource;
+use App\Shared\DemoAuth\Http\Middleware\DemoAuthOnly;
 use App\Modules\PublicPortal\Filament\Resources\CmsArticles\CmsArticleResource;
 use App\Modules\PublicPortal\Filament\Resources\CmsCategories\CmsCategoryResource;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -19,6 +28,7 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use App\Modules\PublicPortal\Filament\Resources\CmsBanners\CmsBannerResource;
@@ -29,6 +39,10 @@ final class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        // Joshua's CMS screens stay on local machines until he opens them
+        // (step 5, decision 2). The panel itself opens everywhere.
+        $cmsIsOpen = $this->app->environment(['local', 'testing']);
+
         return $panel
             ->default()
             ->id('admin')
@@ -52,11 +66,25 @@ final class AdminPanelProvider extends PanelProvider
             ->unsavedChangesAlerts()
             ->broadcasting(false)
 
+            // Staff sign-in (F07, step 5): one login, two-factor required,
+            // invitations instead of sign-up.
+            ->login(StaffLogin::class)
+            ->passwordReset(RequestStaffPasswordReset::class)
+            ->profile(EditStaffProfile::class, isSimple: false)
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()->codeWindow(2)],
+                isRequired: fn (): bool => $this->app->make(TwoFactorRequirement::class)->isRequired(),
+            )
+            ->livewireComponents([AcceptInvitation::class])
+            ->routes(fn () => Route::get('invitation/accept', AcceptInvitation::class)
+                ->middleware('signed')
+                ->name('auth.invitation.accept')) // StaffInvitations::ROUTE
+
             ->pages([
                 Dashboard::class,
             ])
 
-            ->resources([
+            ->resources($cmsIsOpen ? [
                 CmsPageResource::class,
                 CmsArticleResource::class,
                 CmsCategoryResource::class,
@@ -65,13 +93,15 @@ final class AdminPanelProvider extends PanelProvider
                 \App\Modules\PublicPortal\Filament\Resources\CmsSettings\CmsSettingResource::class,
                 \App\Modules\PublicPortal\Filament\Resources\CmsActivityLogs\CmsActivityLogResource::class,
                 \App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\CmsMediaAssetResource::class,
-            ])
+            ] : [])
 
-            ->widgets([
+            ->widgets($cmsIsOpen ? [
                 EditorialOverview::class,
-            ])
+            ] : [])
 
             ->middleware([
+                // Staff pages, the login included, are never indexed or cached.
+                DemoAuthOnly::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -83,8 +113,12 @@ final class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
 
+            // Deactivated and idle staff are signed out before Filament checks
+            // the session, so they land on the login page with the reason.
             ->authMiddleware([
-                AuthenticateGefAdmin::class,
+                EnsureStaffIsActive::class,
+                SignOutIdleStaff::class,
+                Authenticate::class,
             ], isPersistent: true);
     }
 }
