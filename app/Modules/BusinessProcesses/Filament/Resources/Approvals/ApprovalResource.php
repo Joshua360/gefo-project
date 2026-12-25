@@ -92,7 +92,7 @@ final class ApprovalResource extends Resource
 
         return app(ApprovalInbox::class)->itemsFor($user)
             // The whole project: the item's page works out what the public would see from it.
-            ->with(['project', 'submitter:id,name', 'reviewer:id,name,deactivated_at']);
+            ->with(['project', 'latestRevision', 'submitter:id,name', 'reviewer:id,name,deactivated_at']);
     }
 
     public static function table(Table $table): Table
@@ -188,7 +188,9 @@ final class ApprovalResource extends Resource
                         ->label('Sent by')
                         ->state(fn (ApprovalItem $record): string => ApprovalText::sent($record).' Nairobi time'),
                     TextEntry::make('note')
-                        ->label('Their note')
+                        ->label(fn (ApprovalItem $record): string => app(ApprovalKinds::class)->has($record->kind) && app(ApprovalKinds::class)->get($record->kind)->needsReason()
+                            ? 'Their reason'
+                            : 'Their note')
                         ->state(fn (ApprovalItem $record): ?string => $record->latestRevision->note)
                         ->placeholder('No note')
                         ->columnSpanFull(),

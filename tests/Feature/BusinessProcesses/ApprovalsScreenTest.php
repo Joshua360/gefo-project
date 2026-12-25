@@ -72,7 +72,7 @@ function inboxItem(ApprovalItem $item): Testable
     return Livewire::test(ViewApproval::class, ['record' => $item->getRouteKey()]);
 }
 
-it('opens for approvers, clerks and the super admin, and not for agency staff or content editors', function (Role $role, int $status) {
+it('opens for approvers, clerks, agency staff and the super admin, and not for content editors', function (Role $role, int $status) {
     $this->actingAs(inboxStaff($role));
 
     $this->get('/admin/approvals')->assertStatus($status);
@@ -80,7 +80,8 @@ it('opens for approvers, clerks and the super admin, and not for agency staff or
     'OFP approver' => [Role::OfpApprover, 200],
     'data clerk' => [Role::DataClerk, 200],
     'super admin' => [Role::SuperAdmin, 200],
-    'agency staff' => [Role::AgencyStaff, 403],
+    // They correct their own projects (step 9b).
+    'agency staff' => [Role::AgencyStaff, 200],
     'content editor' => [Role::ContentEditor, 403],
 ]);
 
@@ -148,7 +149,7 @@ it('takes an item, returns it with a reason, and approves it once it is sent aga
         ->callAction('take')
         ->callAction('approve', data: ['note' => 'Fine.'])
         ->assertHasNoFormErrors()
-        ->assertNotified('Approved and published.')
+        ->assertNotified('Approved.')
         ->assertSee('Approved by Achieng Approver')
         ->assertActionHidden('approve')
         ->assertActionHidden('take');

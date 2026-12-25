@@ -12,6 +12,7 @@ use App\Modules\MonitoringEvaluation\Models\IndicatorFigure;
 use App\Modules\MonitoringEvaluation\Models\Milestone;
 use App\Modules\MonitoringEvaluation\Models\PirRating;
 use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
+use App\Modules\ProjectPortfolio\Corrections\ProjectCorrectionApproval;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
@@ -215,6 +216,19 @@ final class Project extends Model implements NamedInAuditLog
     {
         return $this->hasOne(ApprovalItem::class)
             ->where('kind', ProjectPublicationApproval::KEY)
+            ->whereIn('status', ApprovalStatus::ACTIVE);
+    }
+
+    /**
+     * The correction of the project's GEF fields (DC3) that waits in
+     * Approvals or was returned for changes; null otherwise.
+     *
+     * @return HasOne<ApprovalItem, $this>
+     */
+    public function correctionApproval(): HasOne
+    {
+        return $this->hasOne(ApprovalItem::class)
+            ->where('kind', ProjectCorrectionApproval::KEY)
             ->whereIn('status', ApprovalStatus::ACTIVE);
     }
 

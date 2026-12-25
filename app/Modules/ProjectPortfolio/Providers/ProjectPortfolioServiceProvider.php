@@ -3,6 +3,9 @@
 namespace App\Modules\ProjectPortfolio\Providers;
 
 use App\Modules\BusinessProcesses\Approvals\ApprovalKinds;
+use App\Modules\BusinessProcesses\Filament\Proposals\ProposalForms;
+use App\Modules\ProjectPortfolio\Corrections\ProjectCorrectionApproval;
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\CorrectionForm;
 use App\Modules\ProjectPortfolio\GefSync\Console\ReconciliationCommand;
 use App\Modules\ProjectPortfolio\GefSync\Console\SyncFromGefCommand;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
@@ -58,8 +61,9 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
             (array) $this->app->make('config')->get('gef_sync', []),
         ));
         $this->app->bind(FeedFetcher::class, HttpFeedFetcher::class);
-        // Publishing a project goes through Approvals (F04, step 9a).
-        $this->app->tag([ProjectPublicationApproval::class], ApprovalKinds::TAG);
+        // Publishing a project (step 9a) and correcting its GEF fields (9b) go through Approvals (F04).
+        $this->app->tag([ProjectPublicationApproval::class, ProjectCorrectionApproval::class], ApprovalKinds::TAG);
+        $this->app->tag([CorrectionForm::class], ProposalForms::TAG);
 
         $this->registerPublicData();
     }

@@ -7,6 +7,8 @@ use App\Modules\BusinessProcesses\Approvals\ApprovalKinds;
 use App\Modules\BusinessProcesses\Approvals\ApprovalRefused;
 use App\Modules\BusinessProcesses\Approvals\Approvals;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
+use App\Modules\BusinessProcesses\Filament\Proposals\ProposalForm;
+use App\Modules\BusinessProcesses\Filament\Proposals\ProposalForms;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use Closure;
 use Filament\Actions\Action;
@@ -63,7 +65,7 @@ final class ApprovalActions
     public static function approve(): Action
     {
         return Action::make('approve')
-            ->label('Approve and publish')
+            ->label('Approve')
             ->icon('heroicon-o-check-circle')
             ->color('success')
             ->authorize('decide')
@@ -71,10 +73,10 @@ final class ApprovalActions
             ->disabled(fn (ApprovalItem $record): bool => self::approvals()->whyNotApprovable($record) !== null)
             ->tooltip(fn (ApprovalItem $record): ?string => self::approvals()->whyNotApprovable($record))
             ->modalHeading(fn (ApprovalItem $record): string => "Approve item #{$record->id}?")
-            ->modalDescription('The public site shows it at once, as it is on this page.')
+            ->modalDescription(fn (ApprovalItem $record): string => ApprovalText::approving($record).' It is approved as it is on this page.')
             ->schema([self::text('note', 'Note', required: false)])
-            ->modalSubmitActionLabel('Approve and publish')
-            ->action(fn (ApprovalItem $record, array $data, Action $action) => self::attempt($action, $record, 'Approved and published.',
+            ->modalSubmitActionLabel('Approve it')
+            ->action(fn (ApprovalItem $record, array $data, Action $action) => self::attempt($action, $record, 'Approved.',
                 fn () => self::approvals()->approve(self::actor(), $record, self::textFrom($data, 'note'))));
     }
 
@@ -117,14 +119,22 @@ final class ApprovalActions
             ->icon('heroicon-o-paper-airplane')
             ->color('primary')
             ->visible(fn (ApprovalItem $record): bool => $record->status === ApprovalStatus::Returned
-                && app(ApprovalKinds::class)->has($record->kind)
-                && Gate::forUser(self::actor())->allows('submit', [ApprovalItem::class, app(ApprovalKinds::class)->get($record->kind), $record->project]))
+                && self::kinds()->has($record->kind)
+                && Gate::forUser(self::actor())->allows('submit', [ApprovalItem::class, self::kinds()->get($record->kind), $record->project]))
             ->modalHeading(fn (ApprovalItem $record): string => "Send item #{$record->id} again?")
-            ->modalDescription('It is sent as it is now. An approver sees what changed since the last time.')
-            ->schema([self::text('note', 'What you changed', required: false)])
+            ->modalDescription(fn (ApprovalItem $record): string => self::proposalForm($record) === null
+                ? 'It is sent as the project is now. An approver sees what changed since the last time.'
+                : 'Change what the approver asked for, then send it. An approver sees what changed since the last time.')
+            ->fillForm(fn (ApprovalItem $record): array => self::proposalForm($record)?->fill($record->project, self::kinds()->get($record->kind)->proposal($record->latestRevision->snapshot)) ?? [])
+            ->schema(fn (ApprovalItem $record): array => [
+                ...self::proposalForm($record)?->components($record->project) ?? [],
+                self::kinds()->get($record->kind)->needsReason()
+                    ? self::text('note', 'Reason', required: true)->helperText('Required. The approver sees it, and it goes to the audit log.')
+                    : self::text('note', 'What you changed', required: false),
+            ])
             ->modalSubmitActionLabel('Send it')
             ->action(fn (ApprovalItem $record, array $data, Action $action) => self::attempt($action, $record, 'Sent again. It waits for an approver.',
-                fn () => self::approvals()->resubmit(self::actor(), $record, self::textFrom($data, 'note'))));
+                fn () => self::approvals()->resubmit(self::actor(), $record, self::textFrom($data, 'note'), self::proposalForm($record)?->proposal($data))));
     }
 
     public static function withdraw(): Action
@@ -195,6 +205,16 @@ final class ApprovalActions
     private static function approvals(): Approvals
     {
         return app(Approvals::class);
+    }
+
+    private static function kinds(): ApprovalKinds
+    {
+        return app(ApprovalKinds::class);
+    }
+
+    private static function proposalForm(ApprovalItem $record): ?ProposalForm
+    {
+        return app(ProposalForms::class)->for($record->kind);
     }
 
     private static function actor(): User

@@ -18,9 +18,24 @@ final class ApprovalText
 
     public const string SAME = 'Same';
 
+    /** What the item asks for, as its kind describes it; the kind's key for a kind the app no longer knows. */
     public static function what(ApprovalItem $item): string
     {
-        return app(ApprovalKinds::class)->label($item->kind);
+        $kinds = app(ApprovalKinds::class);
+
+        return $kinds->has($item->kind)
+            ? $kinds->get($item->kind)->describe($item->latestRevision->snapshot, $item->project)
+            : $item->kind;
+    }
+
+    /** What approving the item does, as its kind says. */
+    public static function approving(ApprovalItem $item): string
+    {
+        $kinds = app(ApprovalKinds::class);
+
+        return $kinds->has($item->kind)
+            ? $kinds->get($item->kind)->whatApprovingDoes($item->latestRevision->snapshot, $item->project)
+            : '';
     }
 
     public static function project(ApprovalItem $item): string

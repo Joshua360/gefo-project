@@ -15,7 +15,10 @@ use App\Modules\ProjectPortfolio\Models\Project;
  * implements (Project::scopeVisibleTo).
  *
  * Projects come from the GEF sync, so nobody creates, edits or deletes one
- * here. Tracking data (F02) is changed through updateTracking.
+ * through the usual screens. Those who work the review queue add a project
+ * missing from GEF's feed (addByHand, DC4); GEF fields change through an
+ * approved correction (proposeCorrection, DC3); tracking data (F02) through
+ * updateTracking.
  */
 final class ProjectPolicy
 {
@@ -45,6 +48,18 @@ final class ProjectPolicy
     public function proposeCorrection(User $user, Project $project): bool
     {
         return $this->allows($user, Permission::ProjectsProposeCorrection, $project);
+    }
+
+    /**
+     * DC4: add a project GEF's feed doesn't list, as a draft sent for
+     * approval. For those who work the review queue across the portfolio
+     * (clerks, OFP approvers and the super admin), as merging it with GEF's
+     * record later is theirs too.
+     */
+    public function addByHand(User $user): bool
+    {
+        return $this->access->allows($user, Permission::SyncResolve)
+            && $this->access->allows($user, Permission::ProjectsAccessAll);
     }
 
     public function viewRestrictedDocuments(User $user, Project $project): bool
