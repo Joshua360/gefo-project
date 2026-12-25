@@ -7,11 +7,11 @@ use App\Modules\ProjectPortfolio\PublicData\CsvPublicProjectExport;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
+use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectProgress;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\InMemoryPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
-use App\Modules\ProjectPortfolio\PublicData\NoPublishedProgress;
 use App\Modules\ProjectPortfolio\PublicData\PublicDataSource;
 use App\Modules\PublicPortal\Services\FixturePublicData;
 use App\Modules\PublicPortal\Services\FixturePublicProjectCatalog;
@@ -61,7 +61,7 @@ it('binds the database versions of every public data interface', function () {
     expect(app(PublicProjectCatalog::class))->toBeInstanceOf(EloquentPublicProjectCatalog::class)
         ->and(app(PortfolioSummary::class))->toBeInstanceOf(EloquentPortfolioSummary::class)
         ->and(app(PublicCycleCatalog::class))->toBeInstanceOf(EloquentPublicCycleCatalog::class)
-        ->and(app(PublicProjectProgress::class))->toBeInstanceOf(NoPublishedProgress::class)
+        ->and(app(PublicProjectProgress::class))->toBeInstanceOf(EloquentPublicProjectProgress::class)
         ->and(app(PublicDocumentCatalog::class))->toBeInstanceOf(NoPublicDocuments::class)
         ->and(app(PublicInsightsService::class))->toBeInstanceOf(NoPublicInsights::class)
         ->and(app(PublicProjectSearch::class))->toBeInstanceOf(EloquentPublicProjectSearch::class)

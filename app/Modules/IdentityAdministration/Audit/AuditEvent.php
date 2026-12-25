@@ -62,6 +62,8 @@ enum AuditEvent: string
     case IndicatorFigureChanged = 'indicator_figure_changed';
     case IndicatorFigureRemoved = 'indicator_figure_removed';
     case CountiesChanged = 'counties_changed';
+    case ProgressUpdatePublished = 'progress_update_published';
+    case ProgressUpdateTakenOff = 'progress_update_taken_off';
     case ApprovalSubmitted = 'approval_submitted';
     case ApprovalTaken = 'approval_taken';
     case ApprovalPutBack = 'approval_put_back';
@@ -133,6 +135,8 @@ enum AuditEvent: string
             self::IndicatorFigureChanged => 'Corrected a figure for a results indicator',
             self::IndicatorFigureRemoved => 'Removed a figure for a results indicator',
             self::CountiesChanged => 'Changed the counties a project works in',
+            self::ProgressUpdatePublished => 'Published a progress update, as approved in Approvals',
+            self::ProgressUpdateTakenOff => 'Took a progress update off the public site',
             self::ApprovalSubmitted => 'Sent something for approval',
             self::ApprovalTaken => 'Took an item in Approvals to review',
             self::ApprovalPutBack => 'Put an item in Approvals back for another approver',
