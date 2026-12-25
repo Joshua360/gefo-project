@@ -60,10 +60,29 @@ final class FeedValues
         return (int) $match[1] * 100 + (int) str_pad($match[2] ?? '0', 2, '0');
     }
 
-    /** Cents as a decimal amount: 72500000 is "725000.00". */
+    /** An amount that may be negative, in cents: a reversed disbursement is "-2339893  ". */
+    public static function signedCents(?string $value, string $what): int
+    {
+        $value = trim((string) $value);
+
+        if (! str_starts_with($value, '-')) {
+            return self::cents($value, $what);
+        }
+
+        if (preg_match('/^-\d/', $value) !== 1) {
+            throw new InvalidActivity(sprintf('its %s "%s" is not an amount', $what, $value));
+        }
+
+        return -self::cents(substr($value, 1), $what);
+    }
+
+    /** Cents as a decimal amount: 72500000 is "725000.00", and -150 is "-1.50". */
     public static function amount(int $cents): string
     {
-        return intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+        $sign = $cents < 0 ? '-' : '';
+        $cents = abs($cents);
+
+        return $sign.intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     /** A percentage with four decimals, or null when missing. */

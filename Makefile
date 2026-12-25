@@ -11,7 +11,7 @@ export GID := $(shell id -g)
 # The backend team's code, which `make lint` checks. Add each backend module here
 # and in phpstan.neon when it is created. The rest of the app is not checked yet.
 BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Models/User.php \
-	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration config/gef_portfolio.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php \
+	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration app/Modules/MonitoringEvaluation config/gef_portfolio.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php \
 	app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php \
 	app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php \
 	database/migrations/2026_12_22_190000_create_cycles_table.php \
@@ -36,11 +36,16 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_24_110100_add_staff_management_columns_to_users_table.php \
 	database/migrations/2026_12_24_120000_add_review_columns_to_sync_changes_table.php \
 	database/migrations/2026_12_24_120100_add_gef_value_to_project_overrides_table.php \
+	database/migrations/2026_12_24_130000_add_reader_version_to_sync_run_files_table.php \
+	database/migrations/2026_12_24_130100_create_gef_disbursements_table.php \
+	database/migrations/2026_12_24_130200_create_milestones_table.php \
+	database/migrations/2026_12_24_130300_create_reported_disbursements_table.php \
+	database/migrations/2026_12_24_130400_create_pir_ratings_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \
-	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio \
-	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration
+	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Unit/MonitoringEvaluation \
+	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration tests/Feature/MonitoringEvaluation
 
 # Tests that already failed on main when CI was added: the CMS and preview tests below.
 # `make ci` leaves them out so a red result always means something new broke; `make test`

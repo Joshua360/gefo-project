@@ -4,6 +4,7 @@ use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidActivity;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\AgencyReference;
+use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedDisbursement;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedLocation;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivity;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivityNormaliser;
@@ -88,6 +89,29 @@ it("reads Kenya's share of regional projects and the regional file's quirks", fu
         ->and($smallGrants->executingPartners)->toBe([]);
 });
 
+it('reads the payments GEF lists, oldest first, leaving out payments of 0', function () {
+    expect(($this->normalise)('9708')->disbursements)->toEqual([
+        new FeedDisbursement('2021-09-14', '368307.00'),
+        new FeedDisbursement('2022-09-11', '582409.00'),
+        new FeedDisbursement('2023-09-12', '735366.00'),
+        new FeedDisbursement('2024-08-31', '186118.00'),
+        new FeedDisbursement('2025-09-05', '705391.00'),
+    ])
+        // Lewa lists five payments, all of 0.
+        ->and(($this->normalise)('18')->disbursements)->toBe([])
+        // A concept not yet funded lists none.
+        ->and(($this->normalise)('9071')->disbursements)->toBe([]);
+});
+
+it('counts a payment GEF lists once per agency once, and keeps reversals', function () {
+    // Project 3808 has two implementing agencies, and GEF lists each payment for both.
+    expect(($this->normalise)('3808')->disbursements)->toEqual([
+        new FeedDisbursement('2018-09-15', '4995000.00'),
+        new FeedDisbursement('2020-09-03', '-2339893.00'),
+        new FeedDisbursement('2025-07-11', '2865118.00'),
+    ]);
+});
+
 it('leaves out activities that are not for Kenya', function () {
     expect(($this->normalise)('11892'))->toBeNull()
         ->and(($this->normalise)('11901'))->toBeNull();
@@ -106,6 +130,8 @@ it('skips an activity it cannot read with confidence, naming the project', funct
     'an identifier from another publisher' => ['18', ['XI-BRIDGE-6385676864-18' => 'XM-DAC-41114-18'], 'is not a GEF project identifier', null],
     'an amount in another currency' => ['18', ['default-currency="USD"' => 'default-currency="EUR"', 'currency="USD"' => 'currency="EUR"'], 'not US dollars', '18'],
     'a malformed amount' => ['18', ['>725000  </value>' => '>725,000</value>'], 'is not an amount', '18'],
+    'a payment in another currency' => ['9708', ['<value currency="USD" value-date="2021-09-14">' => '<value currency="EUR" value-date="2021-09-14">'], 'its disbursement is in "EUR", not US dollars', '9708'],
+    'a malformed payment' => ['9708', ['>705391  </value>' => '>705,391</value>'], 'its disbursement "705,391" is not an amount', '9708'],
     'an end before the start' => ['18', ['"2003-10-01"' => '"1999-01-01"'], 'end date 1999-01-01 is before its start date', '18'],
     'no title' => ['18', ['<narrative>Lewa Wildlife Conservancy</narrative>' => '<narrative>NA</narrative>'], 'has no title', '18'],
 ]);

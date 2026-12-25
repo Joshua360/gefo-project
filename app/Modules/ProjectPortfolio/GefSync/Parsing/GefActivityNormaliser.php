@@ -16,10 +16,23 @@ use SimpleXMLElement;
  *   activity date of type 1, which IATI calls the planned start.
  * - The grant is the sum of the commitments, counting a repeated commitment
  *   (same amount, same date) once: one regional project lists its grant twice.
+ * - Disbursements are separate payments, not running totals, and a negative
+ *   one reverses an earlier payment. A project with two implementing agencies
+ *   lists each payment once per agency, so a repeat (same amount, same date)
+ *   counts once, as for the grant. GEF lists many payments of 0, which say
+ *   nothing and are left out.
  * - Executing partners have names but no identifiers.
  */
 final readonly class GefActivityNormaliser
 {
+    /**
+     * Raise this when the normaliser learns to read more of GEF's files. A
+     * file an older version read is downloaded and read again at the next
+     * run, even if GEF hasn't changed it, so every project gets the new data.
+     * 2: disbursements (step 7a).
+     */
+    public const int READER_VERSION = 2;
+
     /** IATI activity status codes, and the GEF stage each one means. */
     private const array STAGES = [
         // Pipeline/identification: GEF has approved the concept (PIF).
@@ -41,6 +54,8 @@ final readonly class GefActivityNormaliser
     private const int ACTUAL_END = 4;
 
     private const string COMMITMENT = '2';
+
+    private const string DISBURSEMENT = '3';
 
     private const string IMPLEMENTING_AGENCY = '3';
 
@@ -122,6 +137,7 @@ final readonly class GefActivityNormaliser
             implementingAgencies: $this->agencies($activity),
             executingPartners: $this->executingPartners($activity),
             locations: $this->locations($activity),
+            disbursements: $this->disbursements($activity),
         );
     }
 
@@ -227,6 +243,38 @@ final readonly class GefActivityNormaliser
         }
 
         return $commitments === [] ? null : FeedValues::amount(array_sum($commitments));
+    }
+
+    /** @return list<FeedDisbursement> oldest first */
+    private function disbursements(SimpleXMLElement $activity): array
+    {
+        $defaultCurrency = trim((string) $activity['default-currency']);
+        $payments = [];
+
+        foreach ($activity->transaction as $transaction) {
+            if (trim((string) $transaction->{'transaction-type'}['code']) !== self::DISBURSEMENT) {
+                continue;
+            }
+
+            $currency = trim((string) $transaction->value['currency']) ?: $defaultCurrency;
+
+            if ($currency !== 'USD') {
+                throw new InvalidActivity(sprintf('its disbursement is in "%s", not US dollars', $currency));
+            }
+
+            $cents = FeedValues::signedCents((string) $transaction->value, 'disbursement');
+            $date = FeedValues::date((string) $transaction->{'transaction-date'}['iso-date'], 'disbursement date')
+                ?? throw new InvalidActivity('a disbursement has no date');
+
+            if ($cents !== 0) {
+                $payments["{$date}|{$cents}"] = [$date, $cents];
+            }
+        }
+
+        // By date, then amount: the order GefDisbursement::forProject reads them in.
+        usort($payments, static fn (array $a, array $b): int => $a <=> $b);
+
+        return array_map(static fn (array $payment): FeedDisbursement => new FeedDisbursement($payment[0], FeedValues::amount($payment[1])), $payments);
     }
 
     /** @return list<string> */
