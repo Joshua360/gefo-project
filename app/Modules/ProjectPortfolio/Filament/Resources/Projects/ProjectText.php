@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
+use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
@@ -52,9 +53,18 @@ final class ProjectText
             : $source.'; no longer in GEF’s feed since '.$project->gef_left_feed_at->setTimezone(SyncRunResource::displayTimezone())->format('j M Y');
     }
 
+    /** Published, or a draft, with where its request to publish it is in Approvals. */
     public static function visibility(Project $project): string
     {
-        return $project->visibility === ProjectVisibility::Published ? 'Published' : 'Draft';
+        if ($project->visibility === ProjectVisibility::Published) {
+            return 'Published';
+        }
+
+        return match ($project->publicationApproval?->status) {
+            ApprovalStatus::Submitted, ApprovalStatus::InReview => 'Draft, waiting for approval',
+            ApprovalStatus::Returned => 'Draft, returned for changes',
+            default => 'Draft',
+        };
     }
 
     public static function publishedOn(Project $project): ?string

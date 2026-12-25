@@ -19,5 +19,6 @@ return [
     App\Providers\HorizonServiceProvider::class,
     App\Modules\ProjectPortfolio\Providers\ProjectPortfolioServiceProvider::class,
     App\Modules\IdentityAdministration\Providers\IdentityAdministrationServiceProvider::class,
+    App\Modules\BusinessProcesses\Providers\BusinessProcessesServiceProvider::class,
 ];
 

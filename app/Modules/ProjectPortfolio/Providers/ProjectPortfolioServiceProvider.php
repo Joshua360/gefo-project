@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\Providers;
 
+use App\Modules\BusinessProcesses\Approvals\ApprovalKinds;
 use App\Modules\ProjectPortfolio\GefSync\Console\ReconciliationCommand;
 use App\Modules\ProjectPortfolio\GefSync\Console\SyncFromGefCommand;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
@@ -21,6 +22,7 @@ use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
 use App\Modules\ProjectPortfolio\PublicData\NoPublishedProgress;
 use App\Modules\ProjectPortfolio\PublicData\PublicDataSource;
+use App\Modules\ProjectPortfolio\Publishing\ProjectPublicationApproval;
 use App\Shared\Contracts\PortfolioSummary;
 use App\Shared\Contracts\PublicCycleCatalog;
 use App\Shared\Contracts\PublicDocumentCatalog;
@@ -56,6 +58,8 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
             (array) $this->app->make('config')->get('gef_sync', []),
         ));
         $this->app->bind(FeedFetcher::class, HttpFeedFetcher::class);
+        // Publishing a project goes through Approvals (F04, step 9a).
+        $this->app->tag([ProjectPublicationApproval::class], ApprovalKinds::TAG);
 
         $this->registerPublicData();
     }

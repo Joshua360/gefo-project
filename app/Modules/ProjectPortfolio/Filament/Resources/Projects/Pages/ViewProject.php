@@ -21,7 +21,8 @@ final class ViewProject extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            ProjectActions::publish(),
+            ProjectActions::sendForApproval(),
+            ProjectActions::openApproval(),
             ProjectActions::unpublish(),
         ];
     }

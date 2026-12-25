@@ -4,8 +4,8 @@ namespace App\Modules\IdentityAdministration\Audit;
 
 /**
  * What the audit log records: access (step 5), the GEF sync, its review
- * queue and publishing (step 6), and tracking data (step 7).
- * Later steps add their own events: documents and approvals.
+ * queue and publishing (step 6), tracking data (step 7) and Approvals
+ * (step 9). Later steps add their own events, such as documents.
  */
 enum AuditEvent: string
 {
@@ -60,6 +60,14 @@ enum AuditEvent: string
     case IndicatorFigureChanged = 'indicator_figure_changed';
     case IndicatorFigureRemoved = 'indicator_figure_removed';
     case CountiesChanged = 'counties_changed';
+    case ApprovalSubmitted = 'approval_submitted';
+    case ApprovalTaken = 'approval_taken';
+    case ApprovalPutBack = 'approval_put_back';
+    case ApprovalApproved = 'approval_approved';
+    case ApprovalReturned = 'approval_returned';
+    case ApprovalRejected = 'approval_rejected';
+    case ApprovalResubmitted = 'approval_resubmitted';
+    case ApprovalWithdrawn = 'approval_withdrawn';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -121,6 +129,14 @@ enum AuditEvent: string
             self::IndicatorFigureChanged => 'Corrected a figure for a results indicator',
             self::IndicatorFigureRemoved => 'Removed a figure for a results indicator',
             self::CountiesChanged => 'Changed the counties a project works in',
+            self::ApprovalSubmitted => 'Sent something for approval',
+            self::ApprovalTaken => 'Took an item in Approvals to review',
+            self::ApprovalPutBack => 'Put an item in Approvals back for another approver',
+            self::ApprovalApproved => 'Approved an item in Approvals, which published it',
+            self::ApprovalReturned => 'Returned an item in Approvals for changes',
+            self::ApprovalRejected => 'Rejected an item in Approvals',
+            self::ApprovalResubmitted => 'Sent a returned item in Approvals again',
+            self::ApprovalWithdrawn => 'Withdrew an item from Approvals',
         };
     }
 }
