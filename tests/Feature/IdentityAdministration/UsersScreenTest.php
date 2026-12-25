@@ -8,6 +8,8 @@ use App\Modules\IdentityAdministration\Notifications\StaffInvitation;
 use App\Modules\IdentityAdministration\Notifications\TwoFactorWasReset;
 use App\Modules\IdentityAdministration\Users\ChangeStaffAccess;
 use App\Modules\IdentityAdministration\Users\DeactivateStaffMember;
+use App\Modules\IdentityAdministration\Users\InviteStaffMember;
+use App\Modules\IdentityAdministration\Users\ResendInvitation;
 use App\Modules\IdentityAdministration\Users\ResetTwoFactor;
 use App\Modules\IdentityAdministration\Users\StaffAccessGrant;
 use App\Modules\IdentityAdministration\Users\StaffManagementRefused;
@@ -17,11 +19,15 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 /*
 | The Users screen (step 5b, UJ9): only the super admin manages accounts, nobody
@@ -65,16 +71,20 @@ function lastAccessEntry(string $event): Activity
     return Activity::query()->where('event', $event)->latest('id')->firstOrFail();
 }
 
-/** The link shown in place of an email, read from the open "Pass this link on" window. */
-function shownInvitationLink(Testable $screen): string
+/** The link in the last invitation emailed to this person. */
+function emailedInvitationLink(string $email): string
 {
-    $mounted = $screen->instance()->mountedActions;
+    $invitee = User::query()->where('email', $email)->sole();
+    $sent = Notification::sent($invitee, StaffInvitation::class)->last();
 
-    expect($mounted)->toHaveCount(1)
-        ->and($mounted[0]['name'])->toBe('invitationLink');
+    expect($sent)->toBeInstanceOf(StaffInvitation::class);
 
-    return (string) $mounted[0]['data']['link'];
+    return (string) $sent->toMail($invitee)->actionUrl;
 }
+
+const NO_EMAIL_YET = 'This server can’t send email yet, so no invitation was sent. Ask whoever runs the server to set up email. Nothing was changed.';
+
+const MAIL_SERVER_REFUSED = 'The invitation email couldn’t be sent, because the mail server didn’t take it. Try again in a few minutes, or ask whoever runs the server to check its email settings. Nothing was changed.';
 
 it('opens only for the super admin', function (Role $role) {
     $this->actingAs(staffAccount($role))->get('/admin/users')->assertForbidden();
@@ -130,20 +140,79 @@ it('invites someone by email, with their role and agencies, and logs it', functi
         ->and($entry->getProperty('delivered_by'))->toBe('email');
 });
 
-it('shows the link once instead, where this server cannot send email', function () {
-    config(['mail.default' => 'log']);
+it('invites by email only: without email it says why and invites nobody', function (string $mailer) {
+    config(['mail.default' => $mailer]);
+    $waiting = User::factory()->invited()->create(['email' => 'waiting@example.test']);
+    $waiting->assignRole(Role::DataClerk->value);
 
-    $screen = usersScreen()->callAction('invite', [
-        'name' => 'Otieno Clerk',
-        'email' => 'otieno@example.test',
-        'role' => Role::DataClerk->value,
-    ]);
+    $screen = usersScreen()
+        ->assertActionDisabled('invite')
+        ->assertActionDisabled(TestAction::make('resendInvitation')->table($waiting));
 
-    $link = shownInvitationLink($screen);
+    expect($screen->instance()->getAction('invite')?->getTooltip())->toContain('invitations go by email only');
 
-    expect($link)->toContain('/admin/invitation/accept?')
-        ->and(lastAccessEntry('invitation_sent')->getProperty('delivered_by'))->toBe('shown_to_operator');
+    // The rule holds below the screen too.
+    $grant = StaffAccessGrant::from(Role::DataClerk->value, [], []);
+    expect(fn () => app(InviteStaffMember::class)('Otieno Clerk', 'otieno@example.test', $grant))
+        ->toThrow(StaffManagementRefused::class, NO_EMAIL_YET)
+        ->and(fn () => app(ResendInvitation::class)($waiting))
+        ->toThrow(StaffManagementRefused::class, NO_EMAIL_YET);
+
+    expect(User::query()->where('email', 'otieno@example.test')->exists())->toBeFalse()
+        ->and(DB::table('staff_invitation_tokens')->count())->toBe(0)
+        ->and(Activity::query()->whereIn('event', ['invitation_sent', 'invitation_resent'])->exists())->toBeFalse();
     Notification::assertNothingSent();
+})->with(['the log mailer' => 'log', 'the array mailer' => 'array']);
+
+it('invites nobody when the mail server refuses the email, and says so', function () {
+    Exceptions::fake();
+    mailServerRefuses();
+
+    usersScreen()
+        ->callAction('invite', ['name' => 'Otieno Clerk', 'email' => 'otieno@example.test', 'role' => Role::DataClerk->value])
+        ->assertNotified(MAIL_SERVER_REFUSED);
+
+    expect(User::query()->where('email', 'otieno@example.test')->exists())->toBeFalse()
+        ->and(DB::table('staff_invitation_tokens')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'invitation_sent')->exists())->toBeFalse();
+    Exceptions::assertReported(TransportException::class);
+});
+
+it('invites nobody when Resend cannot be reached, and says so', function () {
+    Exceptions::fake();
+    config(['mail.default' => 'resend', 'services.resend.key' => 're_test_key']);
+    // Nothing listens on port 1, so Resend's own client fails to connect.
+    putenv('RESEND_BASE_URL=http://127.0.0.1:1');
+    Notification::swap(new ChannelManager(app()));
+
+    try {
+        usersScreen()
+            ->callAction('invite', ['name' => 'Otieno Clerk', 'email' => 'otieno@example.test', 'role' => Role::DataClerk->value])
+            ->assertNotified(MAIL_SERVER_REFUSED);
+    } finally {
+        putenv('RESEND_BASE_URL');
+    }
+
+    expect(User::query()->where('email', 'otieno@example.test')->exists())->toBeFalse()
+        ->and(DB::table('staff_invitation_tokens')->count())->toBe(0);
+    Exceptions::assertReported(fn (TransportException $failure): bool => str_starts_with($failure->getMessage(), 'Request to Resend API failed'));
+});
+
+it('keeps the earlier link working when a new invitation cannot be emailed', function () {
+    usersScreen()->callAction('invite', ['name' => 'Otieno Clerk', 'email' => 'otieno@example.test', 'role' => Role::DataClerk->value]);
+    $link = emailedInvitationLink('otieno@example.test');
+    $invitee = User::query()->where('email', 'otieno@example.test')->sole();
+    $invitee->forceFill(['invitation_requested_at' => $asked = now()->subHour()->startOfSecond()])->save();
+
+    Exceptions::fake();
+    mailServerRefuses();
+
+    usersScreen()
+        ->callAction(TestAction::make('resendInvitation')->table($invitee))
+        ->assertNotified(MAIL_SERVER_REFUSED);
+
+    expect($invitee->fresh()->invitation_requested_at?->equalTo($asked))->toBeTrue()
+        ->and(Activity::query()->where('event', 'invitation_resent')->exists())->toBeFalse();
 
     $this->post('/logout');
     $this->get($link)->assertOk()->assertSee('Set my password');
@@ -183,16 +252,20 @@ it('refuses an email that already has an account or an invitation', function () 
 });
 
 it('sends a new invitation that replaces the earlier link, and answers a request for one', function () {
-    config(['mail.default' => 'log']);
-    $first = shownInvitationLink(usersScreen()->callAction('invite', [
+    usersScreen()->callAction('invite', [
         'name' => 'Otieno Clerk', 'email' => 'otieno@example.test', 'role' => Role::DataClerk->value,
-    ]));
+    ]);
+    $first = emailedInvitationLink('otieno@example.test');
     $invitee = User::query()->where('email', 'otieno@example.test')->sole();
     $invitee->forceFill(['invitation_requested_at' => now()])->save();
 
-    $second = shownInvitationLink(usersScreen()->callAction(TestAction::make('resendInvitation')->table($invitee)));
+    usersScreen()
+        ->callAction(TestAction::make('resendInvitation')->table($invitee))
+        ->assertNotified('A new invitation was sent to otieno@example.test.');
+    $second = emailedInvitationLink('otieno@example.test');
 
     expect($second)->not->toBe($first)
+        ->and(lastAccessEntry('invitation_resent')->getProperty('delivered_by'))->toBe('email')
         ->and($invitee->fresh()->invitation_requested_at)->toBeNull()
         ->and(lastAccessEntry('invitation_resent')->subject?->is($invitee))->toBeTrue();
 
@@ -271,10 +344,10 @@ it('ends sessions on /platform too, and a session with no recorded start counts 
 });
 
 it('deactivates and reactivates, withdrawing an unused invitation', function () {
-    config(['mail.default' => 'log']);
-    $link = shownInvitationLink(usersScreen()->callAction('invite', [
+    usersScreen()->callAction('invite', [
         'name' => 'Otieno Clerk', 'email' => 'otieno@example.test', 'role' => Role::DataClerk->value,
-    ]));
+    ]);
+    $link = emailedInvitationLink('otieno@example.test');
     $invitee = User::query()->where('email', 'otieno@example.test')->sole();
 
     usersScreen()->callAction(TestAction::make('deactivate')->table($invitee))->assertNotified('Otieno Clerk is deactivated.');

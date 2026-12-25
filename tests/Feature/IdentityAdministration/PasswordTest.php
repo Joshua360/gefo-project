@@ -11,14 +11,18 @@ use Filament\Auth\Pages\PasswordReset\ResetPassword;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 /*
 | Passwords (ST1, ST2): at least 12 characters, at most 72 bytes, not breached;
@@ -39,6 +43,8 @@ beforeEach(function () {
 
         return $answer instanceof Closure ? $answer() : (is_int($answer) ? Http::response('', $answer) : Http::response($answer));
     }]);
+    // A mailer that delivers; the tests' own array mailer only keeps messages.
+    config(['mail.default' => 'smtp']);
 });
 
 /** What the fake Have I Been Pwned answers: a body, an HTTP status, or a closure that throws. */
@@ -106,6 +112,39 @@ it('emails a reset link to staff who may use the panel', function () {
 
     Notification::assertSentTo($user, ResetPasswordNotification::class);
     expect(Activity::query()->where('event', 'password_reset_requested')->where('subject_id', $user->id)->exists())->toBeTrue();
+});
+
+it('makes no reset link where this server cannot send email, and answers the same', function () {
+    config(['mail.default' => 'log']);
+    Log::spy();
+    $user = passwordHolder();
+
+    Livewire::test(RequestStaffPasswordReset::class)
+        ->fillForm(['email' => $user->email])
+        ->call('request')
+        ->assertNotified('Check your email')
+        ->assertFormSet(['email' => null]);
+
+    expect(DB::table('password_reset_tokens')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'password_reset_requested')->exists())->toBeFalse();
+    Notification::assertNothingSent();
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => str_contains($message, 'no reset link was made') && $context === ['user_id' => $user->id]);
+});
+
+it('answers the same, and leaves no link, when the mail server refuses the reset email', function () {
+    Exceptions::fake();
+    mailServerRefuses();
+    $user = passwordHolder();
+
+    Livewire::test(RequestStaffPasswordReset::class)
+        ->fillForm(['email' => $user->email])
+        ->call('request')
+        ->assertNotified('Check your email')
+        ->assertFormSet(['email' => null]);
+
+    expect(DB::table('password_reset_tokens')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'password_reset_requested')->exists())->toBeFalse();
+    Exceptions::assertReported(TransportException::class);
 });
 
 it('answers the same, and sends nothing, for anyone else', function (Closure $email) {

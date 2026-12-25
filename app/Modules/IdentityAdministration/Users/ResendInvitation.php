@@ -4,19 +4,19 @@ namespace App\Modules\IdentityAdministration\Users;
 
 use App\Models\User;
 use App\Modules\IdentityAdministration\Audit\AuditEvent;
+use App\Modules\IdentityAdministration\Invitations\InvitationNotSent;
 use App\Modules\IdentityAdministration\Invitations\StaffInvitations;
 
-/** A new invitation link for someone who hasn't joined. The old link stops working. */
+/**
+ * Emails a new invitation link to someone who hasn't joined. The old link
+ * stops working, unless the email can't be sent.
+ */
 final class ResendInvitation
 {
     public function __construct(private readonly StaffInvitations $invitations) {}
 
-    /**
-     * @return string|null the link to pass on privately, when this server can't email it
-     *
-     * @throws StaffManagementRefused
-     */
-    public function __invoke(User $invitee): ?string
+    /** @throws StaffManagementRefused */
+    public function __invoke(User $invitee): void
     {
         if ($invitee->hasJoined()) {
             throw new StaffManagementRefused("{$invitee->name} has already joined.");
@@ -26,11 +26,10 @@ final class ResendInvitation
             throw new StaffManagementRefused("Reactivate {$invitee->name} first.");
         }
 
-        return $this->invitations->invite(
-            $invitee,
-            AccessSnapshot::of($invitee),
-            showLink: ! $this->invitations->canEmail(),
-            event: AuditEvent::InvitationResent,
-        );
+        try {
+            $this->invitations->invite($invitee, AccessSnapshot::of($invitee), AuditEvent::InvitationResent);
+        } catch (InvitationNotSent $notSent) {
+            throw new StaffManagementRefused($notSent->getMessage(), previous: $notSent);
+        }
     }
 }

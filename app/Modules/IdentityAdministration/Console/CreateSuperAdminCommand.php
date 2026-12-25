@@ -5,6 +5,7 @@ namespace App\Modules\IdentityAdministration\Console;
 use App\Models\User;
 use App\Modules\IdentityAdministration\Access\EmailAddress;
 use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\IdentityAdministration\Invitations\InvitationNotSent;
 use App\Modules\IdentityAdministration\Invitations\StaffInvitations;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -12,16 +13,18 @@ use Illuminate\Support\Facades\Validator;
 use Spatie\Permission\Models\Role as RoleModel;
 
 /**
- * Creates the first super admin on an environment and invites them (UJ9). Run
- * once; after that the super admin invites everyone else from the Users screen.
- * Running it again for someone who hasn't joined yet sends a new invitation.
+ * Creates the first super admin on an environment and emails them an
+ * invitation (UJ9). Run once; after that the super admin invites everyone else
+ * from the Users screen. Running it again for someone who hasn't joined yet
+ * sends a new invitation. If the email can't be sent, nothing is changed;
+ * --show-link prints the link instead, for when email isn't working.
  */
 final class CreateSuperAdminCommand extends Command
 {
     protected $signature = 'gef:create-super-admin
         {email : Their email address, which is also their sign-in name}
         {--name= : Their full name}
-        {--show-link : Print the one-time invitation link instead of emailing it, for an environment without email}';
+        {--show-link : Print the one-time invitation link instead of emailing it, only for when email is not working}';
 
     protected $description = 'Create the first super admin and send them an invitation';
 
@@ -57,15 +60,30 @@ final class CreateSuperAdminCommand extends Command
             return self::FAILURE;
         }
 
-        $user = DB::transaction(function () use ($user, $email, $name): User {
-            $user ??= new User;
-            $user->forceFill(['name' => $name, 'email' => $email, 'password' => null, 'deactivated_at' => null])->save();
-            $user->syncRoles([Role::SuperAdmin->value]);
+        $showLink = (bool) $this->option('show-link');
 
-            return $user;
-        });
+        try {
+            $link = DB::transaction(function () use ($user, $email, $name, $showLink, $invitations): ?string {
+                $user ??= new User;
+                $user->forceFill(['name' => $name, 'email' => $email, 'password' => null, 'deactivated_at' => null])->save();
+                $user->syncRoles([Role::SuperAdmin->value]);
 
-        $link = $invitations->invite($user, ['role' => Role::SuperAdmin->value], (bool) $this->option('show-link'));
+                if ($showLink) {
+                    return $invitations->linkForOperator($user, ['role' => Role::SuperAdmin->value]);
+                }
+
+                $invitations->invite($user, ['role' => Role::SuperAdmin->value]);
+
+                return null;
+            });
+        } catch (InvitationNotSent $notSent) {
+            $this->error($notSent->emailIsSetUp
+                ? 'The mail server didn’t take the invitation email; its error is in the log. Check the MAIL_ settings and run this again, or add --show-link to print the link instead. Nothing was changed.'
+                : 'This server can’t send email yet. Set the MAIL_ variables first (see README.DOCKER.md), or add --show-link to print the link instead. Nothing was changed.');
+
+            return self::FAILURE;
+        }
+
         $hours = $invitations->validForHours();
 
         if ($link === null) {

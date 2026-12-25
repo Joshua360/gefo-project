@@ -95,11 +95,11 @@ The first super admin is created with a command, which emails them their invitat
 docker compose --env-file .env.docker run --rm tools php artisan gef:create-super-admin ict.officer@example.org --name="ICT Officer"
 ```
 
-Until the portal sends email (O9), add `--show-link`: the command prints the link instead, to pass on privately. Run it again for someone who hasn't joined yet to replace their link. The roles must exist first (see above).
+Invitations go by email only, so the server needs email first (locally, Mailpit catches it; on a host, see **Email** below). Where the server can't send email, the command stops and changes nothing. Only if email isn't working, add `--show-link`: the command prints the link instead, to pass on privately. Run it again for someone who hasn't joined yet to replace their link. The roles must exist first (see above).
 
 After that, the super admin manages everyone in the panel, under **Users and access**:
 
-- **Users** (super admin only): invite someone with their role, and for agency staff the agencies or projects they work on; send a new invitation; change a role or access; reset two-factor after checking who is asking; deactivate or reactivate. Nobody can change their own account, and the last active super admin can't be deactivated or lose the role. Accounts are never deleted. Where mail only goes to the log (`MAIL_MAILER=log`, as on Railway until O9), inviting shows the link once instead of emailing it.
+- **Users** (super admin only): invite someone with their role, and for agency staff the agencies or projects they work on; send a new invitation; change a role or access; reset two-factor after checking who is asking; deactivate or reactivate. Nobody can change their own account, and the last active super admin can't be deactivated or lose the role. Accounts are never deleted. Invitations and password resets go by email only, and their links are never shown on screen or written to the log. Where mail only goes to the log (`MAIL_MAILER=log`, Laravel's default) or nowhere, the invitation buttons are off and say why, and "Forgot password" makes no link. If the mail server refuses an invitation, nothing changes and the screen says so.
 - **Audit log** (OFP approvers and the super admin): search by person, project, event and date, and download the results as CSV, at most 10,000 entries at a time. Each download is itself logged.
 
 Someone whose invitation expired can ask for a new one from the link's page. That emails the super admins, and the Users screen shows the request until a new invitation is sent.
@@ -290,7 +290,7 @@ For **Railway** PostgreSQL, the database exposes `PGHOST`, `PGPORT`, `PGUSER`, `
 
 **Visitor addresses behind a proxy.** Railway's edge proxy sits in front of every request. Where Railway runs the app (it sets `RAILWAY_ENVIRONMENT_ID`), the app trusts that proxy and takes each visitor's address from its `X-Real-IP` header, so limits such as the CSV download's count per visitor. Nothing needs setting. On any other host no proxy is trusted until `TRUSTED_PROXIES` is set (`*`, or the proxies' addresses), plus `TRUSTED_PROXY_CLIENT_IP_HEADER` if the proxy gives the address in a header other than `X-Forwarded-For`; see `config/trustedproxy.php`. Requests over Railway's private network skip the edge and can claim any address, so keep only this app's own services in its Railway environment.
 
-**Staff accounts.** After merging the staff sign-in change (step 5a), run `php artisan migrate --force` on the web service, then `php artisan db:seed --class=ReferenceDataSeeder --force` if the roles aren't there yet, then create the first super admin: `php artisan gef:create-super-admin <email> --name="<full name>" --show-link`. Pass the printed link to that person privately. They set a password, sign in at `/admin/login` and set up two-factor. Invitation links are signed for the `https://` address, so the app must see requests as HTTPS: on Railway it does, because it trusts Railway's proxy (above); on another host set `TRUSTED_PROXIES`, or every invitation link answers 403.
+**Staff accounts.** After merging the staff sign-in change (step 5a), run `php artisan migrate --force` on the web service, then `php artisan db:seed --class=ReferenceDataSeeder --force` if the roles aren't there yet, then set up email (below) and create the first super admin: `php artisan gef:create-super-admin <email> --name="<full name>"`, which emails them their invitation. They set a password, sign in at `/admin/login` and set up two-factor. Invitation links are signed for the `https://` address, so the app must see requests as HTTPS: on Railway it does, because it trusts Railway's proxy (above); on another host set `TRUSTED_PROXIES`, or every invitation link answers 403.
 
 For **Render**, select Docker as the runtime; its default port environment is also handled. Use an external durable PostgreSQL provider as needed. Do not assume a free host retains local media files after redeployment.
 
@@ -318,7 +318,16 @@ Railway doesn't promise to start a cron job to the minute, and it skips a run wh
 | Worker | `gef-entrypoint runuser -u www-data -- php artisan queue:work database --tries=1` |
 | Scheduler | `gef-entrypoint runuser -u www-data -- php artisan schedule:work` |
 
-Keep only one of the two setups, or the sync runs twice a night. Either way, run `php artisan migrate --force` on the web service after merging a change with migrations. The sync's alerts reach the Railway logs; to email them, set the `MAIL_*` variables for an email service and `GEF_SYNC_ALERT_EMAILS` (O9 decides how the portal sends email).
+Keep only one of the two setups, or the sync runs twice a night. Either way, run `php artisan migrate --force` on the web service after merging a change with migrations. The sync's alerts reach the Railway logs, and go by email once email is set up (below); `GEF_SYNC_ALERT_EMAILS` adds addresses.
+
+**Email.** Invitations and password-reset links go by email only, so nobody can be invited until the portal can send email. Railway blocks outbound SMTP except on its Pro plan, so on Railway the portal sends through the API of [Resend](https://resend.com), an email service:
+
+1. In Resend, add a domain whose DNS you control, preferably a subdomain such as `mail.example.org`, and add the DNS records Resend lists at that domain's DNS host. Wait until Resend shows the domain as verified. Until then Resend delivers only to the Resend account's own address.
+2. Create an API key with sending access only, limited to that domain.
+3. On every Railway service (web, worker and scheduler: the worker sends the queued emails), set `MAIL_MAILER=resend`, `RESEND_API_KEY` (the key; keep it only in Railway's variables), `MAIL_FROM_ADDRESS` (an address on the verified domain, such as `no-reply@mail.example.org`) and `MAIL_FROM_NAME`.
+4. Redeploy, then invite someone from the Users screen, or run `gef:create-super-admin`.
+
+Resend's free plan sends 100 emails a day. Without `RESEND_API_KEY` the portal counts email as not set up. If Resend refuses an email, for example because of a wrong key or a from address on an unverified domain, the invitation isn't sent, nothing changes, and Resend's reason is in the log. On a host that allows SMTP, set `MAIL_MAILER=smtp` with `MAIL_HOST`, `MAIL_PORT` (usually 587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` instead. Resend receives staff names and email addresses, so the production mail service is for O9, checked against O2.
 
 ## Critical limitation: current demonstration routes are local-only
 

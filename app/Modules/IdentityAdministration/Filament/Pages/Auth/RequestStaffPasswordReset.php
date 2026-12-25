@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\IdentityAdministration\Access\EmailAddress;
 use App\Modules\IdentityAdministration\Audit\AuditEvent;
 use App\Modules\IdentityAdministration\Audit\AuditTrail;
+use App\Modules\IdentityAdministration\Notifications\MailDelivery;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
@@ -14,15 +15,18 @@ use Filament\Notifications\Notification;
 use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Timebox;
 use SensitiveParameter;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * "Forgot password". Filament's page says when an email has no account; this
  * one always gives the same answer, in the same time, and clears the form,
  * whoever the email belongs to (ASVS L2). A link is sent only to someone who
- * has joined and may still use the panel.
+ * has joined and may still use the panel, and only by email: where this
+ * server can't send email, no link is made, so none lands in the log.
  */
 final class RequestStaffPasswordReset extends RequestPasswordReset
 {
@@ -66,6 +70,12 @@ final class RequestStaffPasswordReset extends RequestPasswordReset
             return;
         }
 
+        if (! app(MailDelivery::class)->isSetUp()) {
+            Log::warning('A staff member asked to reset their password, but this server can’t send email, so no reset link was made.', ['user_id' => $user->id]);
+
+            return;
+        }
+
         try {
             $status = $broker->sendResetLink(['email' => $user->email], static function (User $user, #[SensitiveParameter] string $token): void {
                 $notification = app(ResetPasswordNotification::class, ['token' => $token]);
@@ -74,6 +84,14 @@ final class RequestStaffPasswordReset extends RequestPasswordReset
             });
         } catch (UniqueConstraintViolationException) {
             // Another request for this email created a token first, and its link is on the way.
+            return;
+        } catch (TransportExceptionInterface $failure) {
+            // The email is queued, so this happens only where the queue runs
+            // jobs at once. The page answers as always; the unsent link goes,
+            // so that asking again isn't held back by the broker's throttle.
+            report($failure);
+            $broker->deleteToken($user);
+
             return;
         }
 
