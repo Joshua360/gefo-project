@@ -28,7 +28,7 @@ enum ApprovalStep: string
             self::Submitted => 'Sent for approval',
             self::Taken => 'Took it to review',
             self::PutBack => 'Put it back for another approver',
-            self::Approved => 'Approved and published',
+            self::Approved => 'Approved',
             self::Returned => 'Returned it for changes',
             self::Rejected => 'Rejected it',
             self::Resubmitted => 'Sent it again',

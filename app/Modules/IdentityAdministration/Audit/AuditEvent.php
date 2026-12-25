@@ -43,6 +43,8 @@ enum AuditEvent: string
     case GefProjectMerged = 'gef_project_merged';
     case ProjectPublished = 'project_published';
     case ProjectUnpublished = 'project_unpublished';
+    case ProjectCorrected = 'project_corrected';
+    case ProjectAddedByHand = 'project_added_by_hand';
     case MilestoneAdded = 'milestone_added';
     case MilestoneChanged = 'milestone_changed';
     case MilestoneStatusChanged = 'milestone_status_changed';
@@ -112,6 +114,8 @@ enum AuditEvent: string
             self::GefProjectMerged => "Merged a project entered by hand with GEF's record",
             self::ProjectPublished => 'Published a project on the public site',
             self::ProjectUnpublished => 'Took a project off the public site',
+            self::ProjectCorrected => 'Corrected a field GEF publishes, as approved in Approvals',
+            self::ProjectAddedByHand => "Added a project missing from GEF's feed",
             self::MilestoneAdded => 'Added a milestone',
             self::MilestoneChanged => 'Corrected a milestone',
             self::MilestoneStatusChanged => 'Marked a milestone done, delayed, cancelled or planned',
@@ -132,7 +136,7 @@ enum AuditEvent: string
             self::ApprovalSubmitted => 'Sent something for approval',
             self::ApprovalTaken => 'Took an item in Approvals to review',
             self::ApprovalPutBack => 'Put an item in Approvals back for another approver',
-            self::ApprovalApproved => 'Approved an item in Approvals, which published it',
+            self::ApprovalApproved => 'Approved an item in Approvals',
             self::ApprovalReturned => 'Returned an item in Approvals for changes',
             self::ApprovalRejected => 'Rejected an item in Approvals',
             self::ApprovalResubmitted => 'Sent a returned item in Approvals again',

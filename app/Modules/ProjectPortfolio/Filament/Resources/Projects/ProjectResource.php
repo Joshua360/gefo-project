@@ -103,7 +103,7 @@ final class ProjectResource extends Resource
 
         return $projects
             ->visibleTo($user)
-            ->with(['cycle', 'implementingAgencies', 'locations', 'overrides.user:id,name', 'publicationApproval'])
+            ->with(['cycle', 'implementingAgencies', 'locations', 'overrides.user:id,name', 'publicationApproval', 'correctionApproval'])
             ->withCount('openReviewItems');
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Modules\ProjectPortfolio\PublicData;
 
+use App\Modules\ProjectPortfolio\Corrections\CorrectableFields;
+use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Shared\DTOs\PublicProjectData;
@@ -10,7 +12,7 @@ use App\Shared\DTOs\PublicProjectData;
 final class PublicProjectMapper
 {
     /** The relations toData() reads, for eager loading. */
-    public const array RELATIONS = ['cycle', 'implementingAgencies'];
+    public const array RELATIONS = ['cycle', 'implementingAgencies', 'overrides'];
 
     public function toData(Project $project): PublicProjectData
     {
@@ -35,6 +37,20 @@ final class PublicProjectMapper
             startDate: $project->gef_start_date?->toDateString(),
             endDate: $project->gef_end_date?->toDateString(),
             sourceAsOf: $project->gef_source_as_of?->toDateString(),
+            correctedFields: $this->correctedFields($project),
+            inGefFeed: $project->source === ProjectSource::Iati && $project->gef_left_feed_at === null,
         );
+    }
+
+    /**
+     * The public fields staff corrected, in the order the DTO lists them.
+     *
+     * @return list<string>
+     */
+    private function correctedFields(Project $project): array
+    {
+        $corrected = $project->overrides->pluck('field')->all();
+
+        return array_values(array_filter(CorrectableFields::PUBLIC_NAMES, static fn (string $field): bool => in_array($field, $corrected, true), ARRAY_FILTER_USE_KEY));
     }
 }

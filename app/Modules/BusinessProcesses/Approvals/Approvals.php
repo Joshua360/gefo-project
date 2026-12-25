@@ -41,17 +41,20 @@ final readonly class Approvals
 
     /**
      * Sends something for approval, with a copy of what the public would see.
+     * $proposal is what the sender wrote, for kinds that take one.
+     *
+     * @param  array<string, mixed>  $proposal
      *
      * @throws AuthorizationException when the user may not send this kind for the project
-     * @throws ApprovalRefused when it is waiting already, can't be sent now, or the note is too long
+     * @throws ApprovalRefused when it is waiting already, can't be sent now, the proposal isn't valid, or the note is missing or too long
      */
-    public function submit(User $user, string $kindKey, Project $project, ?string $note = null, ?int $subjectId = null): ApprovalItem
+    public function submit(User $user, string $kindKey, Project $project, ?string $note = null, array $proposal = [], ?int $subjectId = null): ApprovalItem
     {
         $kind = $this->kinds->get($kindKey);
-        $note = self::optional($note);
+        $note = $this->noteFor($kind, $note);
 
         try {
-            return DB::transaction(function () use ($user, $kind, $project, $note, $subjectId): ApprovalItem {
+            return DB::transaction(function () use ($user, $kind, $project, $note, $proposal, $subjectId): ApprovalItem {
                 $project = $this->lockProject($project->getKey());
                 $this->gate->forUser($user)->authorize('submit', [ApprovalItem::class, $kind, $project]);
 
@@ -67,6 +70,7 @@ final readonly class Approvals
                 }
 
                 $this->refuseUnless($kind->whyNotSubmittable($project, $subjectId));
+                $snapshot = $kind->snapshot($project, $subjectId, $proposal);
 
                 $item = new ApprovalItem;
                 $item->forceFill([
@@ -79,7 +83,7 @@ final readonly class Approvals
                     'submitted_at' => now(),
                 ])->save();
 
-                $this->addRevision($item, 1, $kind->snapshot($project, $subjectId), $note, $user);
+                $this->addRevision($item, 1, $snapshot, $note, $user);
                 $this->record($item, $project, ApprovalStep::Submitted, $user, $note);
 
                 return $item;
@@ -201,17 +205,20 @@ final readonly class Approvals
 
     /**
      * Sends a returned item again, with a new copy of what the public would
-     * see. Anyone who may send this kind for the project may, so a colleague
-     * can fix it.
+     * see: from $proposal when given, otherwise from what was sent last time,
+     * as the project is now. Anyone who may send this kind for the project
+     * may, so a colleague can fix it.
+     *
+     * @param  array<string, mixed>|null  $proposal
      *
      * @throws AuthorizationException when the user may not send it
-     * @throws ApprovalRefused when it wasn't returned, can't be sent now, or the note is too long
+     * @throws ApprovalRefused when it wasn't returned, can't be sent now, the proposal isn't valid, or the note is missing or too long
      */
-    public function resubmit(User $user, ApprovalItem $item, ?string $note = null): ApprovalItem
+    public function resubmit(User $user, ApprovalItem $item, ?string $note = null, ?array $proposal = null): ApprovalItem
     {
-        $note = self::optional($note);
+        $note = $this->noteFor($this->kinds->get($item->kind), $note);
 
-        return $this->step($user, $item, 'view', function (ApprovalItem $item, Project $project) use ($user, $note): void {
+        return $this->step($user, $item, 'view', function (ApprovalItem $item, Project $project) use ($user, $note, $proposal): void {
             $kind = $this->kinds->get($item->kind);
             $this->gate->forUser($user)->authorize('submit', [ApprovalItem::class, $kind, $project]);
 
@@ -222,7 +229,8 @@ final readonly class Approvals
             $this->refuseUnless($kind->whyNotSubmittable($project, $item->subject_id));
 
             $number = $item->revision_count + 1;
-            $this->addRevision($item, $number, $kind->snapshot($project, $item->subject_id), $note, $user);
+            $proposal ??= $kind->proposal($item->latestRevision->snapshot);
+            $this->addRevision($item, $number, $kind->snapshot($project, $item->subject_id, $proposal), $note, $user);
 
             $item->forceFill([
                 'status' => ApprovalStatus::Submitted,
@@ -342,6 +350,10 @@ final readonly class Approvals
             'note' => $note,
             'submitted_by' => $user->getKey(),
         ])->save();
+
+        // Whoever holds the item reads the new revision from now on.
+        $item->setRelation('latestRevision', $revision);
+        $item->unsetRelation('revisions');
     }
 
     /**
@@ -434,6 +446,18 @@ final readonly class Approvals
         }
 
         return self::limited($reason);
+    }
+
+    /** @throws ApprovalRefused when the kind needs a reason and there is none, or the note is too long */
+    private function noteFor(ApprovalKind $kind, ?string $note): ?string
+    {
+        $note = self::optional($note);
+
+        if ($note === null && $kind->needsReason()) {
+            throw new ApprovalRefused('Give a reason, so the approver knows why. Nothing was changed.');
+        }
+
+        return $note;
     }
 
     /** @throws ApprovalRefused when the note is too long */

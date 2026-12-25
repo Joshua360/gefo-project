@@ -8,6 +8,7 @@ use App\Modules\BusinessProcesses\Approvals\ApprovalKind;
 use App\Modules\BusinessProcesses\Approvals\ApprovalRefused;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\IdentityAdministration\Enums\Permission;
+use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\PublicData\PublicProjectMapper;
@@ -42,6 +43,8 @@ final readonly class ProjectPublicationApproval implements ApprovalKind
         'startDate' => 'Start date',
         'endDate' => 'End date',
         'description' => 'Description',
+        'correctedFields' => 'Differs from GEF',
+        'inGefFeed' => 'In GEF’s public feed',
     ];
 
     public function __construct(
@@ -59,16 +62,32 @@ final readonly class ProjectPublicationApproval implements ApprovalKind
         return 'Publish a project';
     }
 
+    public function describe(array $snapshot, Project $project): string
+    {
+        return $project->source === ProjectSource::Manual ? 'Publish a project added by hand' : 'Publish a project';
+    }
+
     public function submitPermission(): Permission
     {
         return Permission::SyncResolve;
     }
 
-    public function snapshot(Project $project, ?int $subjectId): array
+    public function needsReason(): bool
+    {
+        return false;
+    }
+
+    /** What the project would show: a project has no proposal, so $proposal is ignored. */
+    public function snapshot(Project $project, ?int $subjectId, array $proposal = []): array
     {
         $data = get_object_vars($this->mapper->toData($project));
 
         return array_intersect_key($data, self::FIELDS);
+    }
+
+    public function proposal(array $snapshot): array
+    {
+        return [];
     }
 
     public function whyNotSubmittable(Project $project, ?int $subjectId): ?string
@@ -112,6 +131,11 @@ final readonly class ProjectPublicationApproval implements ApprovalKind
         return "GEF {$project->gef_project_id} changed after it was sent ({$labels}), so the public would see something nobody approved. Return it, so it can be sent again as it is now.";
     }
 
+    public function whatApprovingDoes(array $snapshot, Project $project): string
+    {
+        return "GEF {$project->gef_project_id} goes on the public site at once: its page, the lists, the totals and the CSV export.";
+    }
+
     public function publish(User $approver, ApprovalItem $item, array $snapshot, Project $project): void
     {
         try {
@@ -141,6 +165,16 @@ final readonly class ProjectPublicationApproval implements ApprovalKind
     /** A value as staff read it: amounts in USD, dates in words, lists joined; null when there is none. */
     private static function show(string $key, mixed $value): ?string
     {
+        if ($key === 'inGefFeed') {
+            return $value === false ? 'No' : 'Yes';
+        }
+
+        if ($key === 'correctedFields') {
+            $labels = array_map(static fn (mixed $field): string => is_string($field) ? self::FIELDS[$field] ?? $field : '', is_array($value) ? $value : []);
+
+            return $labels === [] ? 'None' : implode(', ', $labels);
+        }
+
         if (is_array($value)) {
             $value = implode(', ', array_map(static fn (mixed $part): string => is_scalar($part) ? (string) $part : '', $value));
         }

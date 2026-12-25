@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects\Pages;
 
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectActions;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectResource;
 use Filament\Resources\Pages\ListRecords;
 
@@ -12,6 +13,11 @@ final class ListProjects extends ListRecords
     public function getTitle(): string
     {
         return 'Projects';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [ProjectActions::addByHand()];
     }
 
     public function getSubheading(): string

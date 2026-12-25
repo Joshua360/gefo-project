@@ -23,6 +23,8 @@ final class ViewProject extends ViewRecord
         return [
             ProjectActions::sendForApproval(),
             ProjectActions::openApproval(),
+            ProjectActions::proposeCorrection(),
+            ProjectActions::openCorrection(),
             ProjectActions::unpublish(),
         ];
     }
