@@ -10,6 +10,8 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -17,6 +19,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 /*
 | Invitations are the only way in (ST1, UJ9). The first super admin comes from
@@ -31,6 +34,8 @@ beforeEach(function () {
     Notification::fake();
     Http::preventStrayRequests();
     Http::fake(['api.pwnedpasswords.com/*' => Http::response('')]);
+    // A mailer that delivers; the tests' own array mailer only keeps messages.
+    config(['mail.default' => 'smtp']);
 });
 
 /** Runs the command with --show-link and returns the link it printed. */
@@ -72,12 +77,45 @@ it('creates the first super admin and emails them an invitation', function () {
         ->toBe('super_admin');
 });
 
-it('prints the link instead of emailing it when asked', function () {
+it('prints the link instead of emailing it when asked, for when email is not working', function () {
+    config(['mail.default' => 'log']);
+
     $link = inviteSuperAdminWithLink();
 
-    expect($link)->toContain('/admin/invitation/accept?');
+    expect($link)->toContain('/admin/invitation/accept?')
+        ->and(Activity::query()->where('event', 'invitation_sent')->sole()->getProperty('delivered_by'))->toBe('shown_to_operator');
     Notification::assertNothingSent();
     $this->get($link)->assertOk()->assertSee('Accept your invitation');
+});
+
+it('creates nobody without email, unless asked to print the link', function () {
+    config(['mail.default' => 'log']);
+
+    $this->artisan('gef:create-super-admin', ['email' => 'ict.officer@example.test', '--name' => 'ICT Officer'])
+        ->expectsOutputToContain('This server can’t send email yet')
+        ->expectsOutputToContain('--show-link')
+        ->assertFailed();
+
+    expect(User::query()->count())->toBe(0)
+        ->and(DB::table('staff_invitation_tokens')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'invitation_sent')->exists())->toBeFalse();
+    Notification::assertNothingSent();
+});
+
+it('changes nothing when the mail server refuses the invitation', function () {
+    $waiting = User::factory()->invited()->create(['email' => 'ict.officer@example.test', 'name' => 'Old Name']);
+    Exceptions::fake();
+    mailServerRefuses();
+
+    $this->artisan('gef:create-super-admin', ['email' => 'ict.officer@example.test', '--name' => 'ICT Officer'])
+        ->expectsOutputToContain('The mail server didn’t take the invitation email')
+        ->assertFailed();
+
+    expect($waiting->fresh()->name)->toBe('Old Name')
+        ->and($waiting->fresh()->hasRole(Role::SuperAdmin->value))->toBeFalse()
+        ->and(DB::table('staff_invitation_tokens')->count())->toBe(0)
+        ->and(Activity::query()->where('event', 'invitation_sent')->exists())->toBeFalse();
+    Exceptions::assertReported(TransportException::class);
 });
 
 it('sets the password once, confirms the email, and sends the person to sign in', function () {

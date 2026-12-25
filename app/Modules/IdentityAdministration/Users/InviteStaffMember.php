@@ -4,11 +4,15 @@ namespace App\Modules\IdentityAdministration\Users;
 
 use App\Models\User;
 use App\Modules\IdentityAdministration\Access\EmailAddress;
+use App\Modules\IdentityAdministration\Invitations\InvitationNotSent;
 use App\Modules\IdentityAdministration\Invitations\StaffInvitations;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 
-/** The super admin invites someone, with their role and access (UJ9, ST1). */
+/**
+ * The super admin invites someone, with their role and access (UJ9, ST1). The
+ * account exists only once the invitation email has gone.
+ */
 final class InviteStaffMember
 {
     public function __construct(
@@ -16,12 +20,8 @@ final class InviteStaffMember
         private readonly ConnectionInterface $db,
     ) {}
 
-    /**
-     * @return string|null the link to pass on privately, when this server can't email it
-     *
-     * @throws StaffManagementRefused
-     */
-    public function __invoke(string $name, string $email, StaffAccessGrant $grant): ?string
+    /** @throws StaffManagementRefused */
+    public function __invoke(string $name, string $email, StaffAccessGrant $grant): void
     {
         $name = trim($name);
         $email = EmailAddress::normalise($email);
@@ -35,7 +35,7 @@ final class InviteStaffMember
         }
 
         try {
-            return $this->db->transaction(function () use ($name, $email, $grant): ?string {
+            $this->db->transaction(function () use ($name, $email, $grant): void {
                 $existing = User::query()->where('email', $email)->first();
 
                 if ($existing !== null) {
@@ -48,8 +48,10 @@ final class InviteStaffMember
                 $user->save();
                 $grant->applyTo($user);
 
-                return $this->invitations->invite($user, AccessSnapshot::of($user), showLink: ! $this->invitations->canEmail());
+                $this->invitations->invite($user, AccessSnapshot::of($user));
             });
+        } catch (InvitationNotSent $notSent) {
+            throw new StaffManagementRefused($notSent->getMessage(), previous: $notSent);
         } catch (UniqueConstraintViolationException) {
             throw new StaffManagementRefused("{$email} has been invited already. Use “Send a new invitation” on their row.");
         }

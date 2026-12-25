@@ -5,17 +5,22 @@ namespace App\Modules\IdentityAdministration\Invitations;
 use App\Models\User;
 use App\Modules\IdentityAdministration\Audit\AuditEvent;
 use App\Modules\IdentityAdministration\Audit\AuditTrail;
+use App\Modules\IdentityAdministration\Notifications\MailDelivery;
 use App\Modules\IdentityAdministration\Notifications\StaffInvitation;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\UrlGenerator as RoutingUrlGenerator;
 use LogicException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Invitations are the only way into the portal (ST1, UJ9). An invitation is a
- * one-time link to set the first password; a new one replaces the old.
+ * one-time link to set the first password; a new one replaces the old. It goes
+ * by email, never on a screen or in the log (decided 25 Dec 2026). Only
+ * `gef:create-super-admin --show-link` prints one, for when email isn't working.
  */
 final class StaffInvitations
 {
@@ -28,45 +33,61 @@ final class StaffInvitations
         private readonly UrlGenerator $urls,
         private readonly Repository $config,
         private readonly AuditTrail $audit,
+        private readonly MailDelivery $mail,
+        private readonly ConnectionInterface $db,
     ) {}
 
     /**
-     * Emails a new invitation link, or returns it instead when $showLink is
-     * true (for an environment without email yet, O9). Any earlier link for
-     * this person stops working, and an open request for a new invitation is
-     * answered.
+     * Emails a new invitation link. Any earlier link for this person stops
+     * working, and an open request for a new invitation is answered. If the
+     * email can't be sent, nothing changes and an earlier link still works.
+     *
+     * The email goes out inside the transaction, so that a refused email
+     * leaves no new link behind. If the commit itself then failed, the person
+     * would hold a link that doesn't work, and could ask for a new one.
      *
      * @param  array<string, mixed>  $details  what the invitation gives, for the audit log
+     *
+     * @throws InvitationNotSent
      */
-    public function invite(User $user, array $details = [], bool $showLink = false, AuditEvent $event = AuditEvent::InvitationSent): ?string
+    public function invite(User $user, array $details = [], AuditEvent $event = AuditEvent::InvitationSent): void
     {
-        if ($user->hasJoined() || $user->isDeactivated()) {
-            throw new LogicException('Only active people who have not joined yet can be invited.');
+        $this->ensureInvitable($user);
+
+        if (! $this->mail->isSetUp()) {
+            throw InvitationNotSent::noEmail();
         }
 
-        $link = $this->newLink($user);
+        try {
+            $this->db->transaction(function () use ($user, $details, $event): void {
+                $user->notify(new StaffInvitation($this->newLink($user), $this->validForHours()));
+                $this->recordInvitation($user, $event, [...$details, 'delivered_by' => 'email']);
+            });
+        } catch (TransportExceptionInterface $failure) {
+            report($failure);
 
-        if ($user->invitation_requested_at !== null) {
-            $user->forceFill(['invitation_requested_at' => null])->saveQuietly();
+            throw InvitationNotSent::refused($failure);
         }
-
-        if (! $showLink) {
-            $user->notify(new StaffInvitation($link, $this->validForHours()));
-        }
-
-        $this->audit->record($event, $user, [...$details, 'delivered_by' => $showLink ? 'shown_to_operator' : 'email']);
-
-        return $showLink ? $link : null;
     }
 
     /**
-     * Whether this server can email an invitation. Where mail only goes to
-     * the log, as on Railway until O9, the screens show the link instead, for
-     * the super admin to pass on privately.
+     * A new invitation link for whoever runs `gef:create-super-admin
+     * --show-link`, when this server's email isn't working. The command prints
+     * it once; it is never stored or logged, and the audit log says it was
+     * shown rather than emailed.
+     *
+     * @param  array<string, mixed>  $details  what the invitation gives, for the audit log
      */
-    public function canEmail(): bool
+    public function linkForOperator(User $user, array $details = []): string
     {
-        return ! in_array($this->config->get('mail.default'), ['log', 'array', null], true);
+        $this->ensureInvitable($user);
+
+        return $this->db->transaction(function () use ($user, $details): string {
+            $link = $this->newLink($user);
+            $this->recordInvitation($user, AuditEvent::InvitationSent, [...$details, 'delivered_by' => 'shown_to_operator']);
+
+            return $link;
+        });
     }
 
     /** The invitation link stops working, if there is one. */
@@ -91,6 +112,27 @@ final class StaffInvitations
         $minutes = $this->config->get('auth.passwords.'.self::BROKER.'.expire');
 
         return intdiv(is_int($minutes) ? $minutes : 72 * 60, 60);
+    }
+
+    private function ensureInvitable(User $user): void
+    {
+        if ($user->hasJoined() || $user->isDeactivated()) {
+            throw new LogicException('Only active people who have not joined yet can be invited.');
+        }
+    }
+
+    /**
+     * Answers an open request for a new invitation, and logs this one.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function recordInvitation(User $user, AuditEvent $event, array $details): void
+    {
+        if ($user->invitation_requested_at !== null) {
+            $user->forceFill(['invitation_requested_at' => null])->saveQuietly();
+        }
+
+        $this->audit->record($event, $user, $details);
     }
 
     private function newLink(User $user): string

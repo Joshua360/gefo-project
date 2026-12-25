@@ -3,8 +3,7 @@
 namespace App\Modules\IdentityAdministration\Filament\Resources\Users;
 
 use App\Models\User;
-use App\Modules\IdentityAdministration\Filament\Resources\Users\Pages\ListUsers;
-use App\Modules\IdentityAdministration\Invitations\StaffInvitations;
+use App\Modules\IdentityAdministration\Notifications\MailDelivery;
 use App\Modules\IdentityAdministration\Users\ChangeStaffAccess;
 use App\Modules\IdentityAdministration\Users\DeactivateStaffMember;
 use App\Modules\IdentityAdministration\Users\InviteStaffMember;
@@ -33,23 +32,25 @@ final class UserActions
             ->label('Invite someone')
             ->icon('heroicon-o-user-plus')
             ->authorize('create', User::class)
+            ->disabled(fn (): bool => self::whyNoEmail() !== null)
+            ->tooltip(fn (): ?string => self::whyNoEmail())
             ->modalHeading('Invite someone')
-            ->modalDescription('They get a link to set their password. It works once, within 72 hours.')
+            ->modalDescription('They get an email with a link to set their password. It works once, within 72 hours.')
             ->schema([
                 TextInput::make('name')->label('Full name')->required()->maxLength(255),
                 TextInput::make('email')->label('Email')->email()->required()->maxLength(255),
                 ...StaffAccessFields::make(),
             ])
             ->modalSubmitActionLabel('Send the invitation')
-            ->action(function (array $data, Action $action, ListUsers $livewire): void {
+            ->action(function (array $data, Action $action): void {
                 $email = (string) ($data['email'] ?? '');
-                $link = self::attempt($action, fn (): ?string => app(InviteStaffMember::class)(
+                self::attempt($action, fn () => app(InviteStaffMember::class)(
                     (string) ($data['name'] ?? ''),
                     $email,
                     self::grant($data),
                 ));
 
-                self::deliver($livewire, is_string($link) ? $link : null, "Invitation sent to {$email}.");
+                Notification::make()->success()->title("Invitation sent to {$email}.")->send();
             });
     }
 
@@ -59,13 +60,15 @@ final class UserActions
             ->label('Send a new invitation')
             ->icon('heroicon-o-envelope')
             ->authorize('resendInvitation')
+            ->disabled(fn (): bool => self::whyNoEmail() !== null)
+            ->tooltip(fn (): ?string => self::whyNoEmail())
             ->requiresConfirmation()
             ->modalHeading(fn (User $record): string => "Send {$record->name} a new invitation?")
-            ->modalDescription('The earlier link stops working.')
-            ->action(function (User $record, Action $action, ListUsers $livewire): void {
-                $link = self::attempt($action, fn (): ?string => app(ResendInvitation::class)($record));
+            ->modalDescription('They get an email with a new link, and the earlier link stops working.')
+            ->action(function (User $record, Action $action): void {
+                self::attempt($action, fn () => app(ResendInvitation::class)($record));
 
-                self::deliver($livewire, is_string($link) ? $link : null, "A new invitation was sent to {$record->email}.");
+                Notification::make()->success()->title("A new invitation was sent to {$record->email}.")->send();
             });
     }
 
@@ -149,26 +152,6 @@ final class UserActions
     }
 
     /**
-     * Shown once, instead of an email, where this server can't send email
-     * yet (O9). The link is not stored anywhere.
-     */
-    public static function invitationLink(): Action
-    {
-        $hours = app(StaffInvitations::class)->validForHours();
-
-        return Action::make('invitationLink')
-            ->authorize('create', User::class)
-            ->modalHeading('Pass this link on privately')
-            ->modalDescription("This server can’t send email yet, so nothing was emailed. Send the link to the person yourself, by a private channel. It works once, within {$hours} hours, and won’t be shown again.")
-            ->fillForm(fn (array $arguments): array => ['link' => is_string($arguments['link'] ?? null) ? $arguments['link'] : ''])
-            ->schema([
-                TextInput::make('link')->label('Invitation link')->readOnly()->copyable(),
-            ])
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Done');
-    }
-
-    /**
      * Runs a change; on a refusal, tells the super admin why and keeps the
      * form open.
      *
@@ -186,15 +169,12 @@ final class UserActions
         }
     }
 
-    private static function deliver(ListUsers $livewire, ?string $link, string $sent): void
+    /** Invitations go by email only, so without email the buttons say why they are off. */
+    private static function whyNoEmail(): ?string
     {
-        if ($link === null) {
-            Notification::make()->success()->title($sent)->send();
-
-            return;
-        }
-
-        $livewire->replaceMountedAction('invitationLink', ['link' => $link]);
+        return app(MailDelivery::class)->isSetUp()
+            ? null
+            : 'This server can’t send email yet, and invitations go by email only. Ask whoever runs the server to set up email.';
     }
 
     /** @param  array<string, mixed>  $data */

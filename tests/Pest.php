@@ -1,5 +1,11 @@
 <?php
 
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\TestCase;
 
 /*
@@ -10,3 +16,28 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)->in('Feature');
+
+/**
+ * Makes the mail server refuse every message, as a real one does when it is
+ * down or rejects the sender, and sends notifications for real again where a
+ * test faked them.
+ */
+function mailServerRefuses(): void
+{
+    Mail::extend('refusing', static fn () => new class extends AbstractTransport
+    {
+        protected function doSend(SentMessage $message): void
+        {
+            throw new TransportException('550 Mailbox unavailable');
+        }
+
+        public function __toString(): string
+        {
+            return 'refusing://';
+        }
+    });
+
+    config(['mail.default' => 'refusing', 'mail.mailers.refusing' => ['transport' => 'refusing']]);
+    // Notification::fake() also replaced the container's manager, so build a new one.
+    Notification::swap(new ChannelManager(app()));
+}
