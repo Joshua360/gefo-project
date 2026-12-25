@@ -18,6 +18,7 @@ parameters:
         - app/Modules/ProjectPortfolio
         - app/Modules/IdentityAdministration
         - app/Modules/MonitoringEvaluation
+        - app/Modules/BusinessProcesses
         - app/Shared/Contracts/PublicProjectSearch.php
         - app/Shared/Contracts/PublicProjectExport.php
         - app/Shared/DTOs/PublicProjectQuery.php

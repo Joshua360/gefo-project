@@ -16,6 +16,6 @@ final class ListProjects extends ListRecords
 
     public function getSubheading(): string
     {
-        return 'Every project you can reach, drafts included. The public site shows only published projects. An approver publishes a project once nothing about it waits in the review queue.';
+        return 'Every project you can reach, drafts included. The public site shows only published projects. Once nothing about a draft waits in the review queue, send it for approval: an approver publishes it from Approvals.';
     }
 }

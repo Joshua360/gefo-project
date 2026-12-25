@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Puts a project on the public site, or takes it off (step 6c). Only users
  * with projects.publish who reach the project may (ProjectPolicy), and every
- * time with a reason, which goes to the audit log.
+ * time with a reason, which goes to the audit log. Since step 9a nothing on
+ * screen calls publish() directly: an approver approves the project in
+ * Approvals, and ProjectPublicationApproval calls it.
  *
  * A project with items waiting in the review queue isn't published: the
  * public would see values, a cycle or agencies nobody has checked yet.
@@ -22,8 +24,7 @@ use Illuminate\Support\Facades\DB;
  * draft again until someone publishes it.
  *
  * Each runs in one transaction with the project locked, so a sync can't add a
- * review item between the check and the change. The approval workflow with
- * its four-eyes rule (F04, step 9) builds on this.
+ * review item between the check and the change.
  */
 final readonly class ProjectPublishing
 {

@@ -1,7 +1,8 @@
 <?php
 
 use App\Models\User;
-use App\Modules\IdentityAdministration\Audit\AuditEvent;
+use App\Modules\BusinessProcesses\Approvals\Approvals;
+use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\Pages\ListProjects;
@@ -22,13 +23,13 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Spatie\Activitylog\Models\Activity;
 use Tests\Feature\ProjectPortfolio\GefSync\FakeGefHosts;
 
 /*
 | The Projects screen (step 6c): every project a user reaches, drafts
-| included, with what waits in the review queue. OFP approvers and the super
-| admin publish and unpublish, with a reason.
+| included, with what waits in the review queue. Clerks send a draft for
+| approval and an approver publishes it from Approvals (step 9a); approvers
+| and the super admin take a project off the public site, with a reason.
 */
 
 uses(RefreshDatabase::class);
@@ -176,47 +177,63 @@ it('filters by public site, cycle, agency, review queue and source, and searches
         ->assertCanNotSeeTableRecords([$lewa]);
 });
 
-it('shows Publish only to approvers and the super admin, and holds it while items wait', function () {
+it('shows Send for approval to those who decide the review queue, and holds it while items wait', function () {
     $lewa = projectOnScreen('18');
 
     projectsList()
-        ->assertActionVisible(TestAction::make('publish')->table($lewa))
-        ->assertActionDisabled(TestAction::make('publish')->table($lewa))
+        ->assertActionVisible(TestAction::make('sendForApproval')->table($lewa))
+        ->assertActionDisabled(TestAction::make('sendForApproval')->table($lewa))
         ->assertActionHidden(TestAction::make('unpublish')->table($lewa));
 
     $lewa = confirmOnScreen($this->clerk, '18');
 
-    projectsList()->assertActionEnabled(TestAction::make('publish')->table($lewa));
+    projectsList()->assertActionEnabled(TestAction::make('sendForApproval')->table($lewa));
 
     $this->actingAs($this->clerk);
 
     projectsList()
-        ->assertActionHidden(TestAction::make('publish')->table($lewa))
+        ->assertActionEnabled(TestAction::make('sendForApproval')->table($lewa))
         ->assertActionHidden(TestAction::make('unpublish')->table($lewa));
+
+    $agency = projectsStaff(Role::AgencyStaff);
+    $agency->assignedProjects()->attach($lewa);
+    $this->actingAs($agency);
+
+    projectsList()->assertActionHidden(TestAction::make('sendForApproval')->table($lewa));
 });
 
-it('publishes with a reason, and unpublishes', function () {
+it('sends a project for approval, shows where it is, and unpublishes it once approved', function () {
     $lewa = confirmOnScreen($this->clerk, '18');
+    $this->actingAs($this->clerk);
 
     projectsList()
-        ->callAction(TestAction::make('publish')->table($lewa), data: ['reason' => ''])
-        ->assertHasFormErrors(['reason' => 'required']);
-
-    expect(projectOnScreen('18')->visibility)->toBe(ProjectVisibility::Draft);
-
-    projectsList()
-        ->callAction(TestAction::make('publish')->table($lewa), data: ['reason' => 'Confirmed and checked.'])
+        ->callAction(TestAction::make('sendForApproval')->table($lewa), data: ['note' => 'Checked against the agreement.'])
         ->assertHasNoFormErrors()
-        ->assertNotified('Published. The public site shows GEF 18 now.')
-        ->assertSee('Published');
+        ->assertNotified('Sent for approval. GEF 18 goes on the public site once an approver approves it.')
+        ->assertSee('Draft, waiting for approval')
+        ->assertActionHidden(TestAction::make('sendForApproval')->table($lewa))
+        ->assertActionVisible(TestAction::make('openApproval')->table($lewa));
 
+    $item = ApprovalItem::query()->sole();
+    $approvals = app(Approvals::class);
+
+    expect($item->latestRevision->note)->toBe('Checked against the agreement.')
+        ->and(projectOnScreen('18')->visibility)->toBe(ProjectVisibility::Draft);
+
+    $approvals->take($this->approver, $item);
+    $approvals->returnForChanges($this->approver, $item, 'Check the dates.');
+
+    projectsList()->assertSee('Draft, returned for changes');
+
+    $approvals->resubmit($this->clerk, $item);
+    $approvals->take($this->approver, $item);
+    $approvals->approve($this->approver, $item);
+    $this->actingAs($this->approver);
     $lewa = projectOnScreen('18');
 
-    expect($lewa->visibility)->toBe(ProjectVisibility::Published)
-        ->and(Activity::query()->where('event', AuditEvent::ProjectPublished->value)->sole()->causer_id)->toBe($this->approver->id);
-
     projectsList()
-        ->assertActionHidden(TestAction::make('publish')->table($lewa))
+        ->assertActionHidden(TestAction::make('sendForApproval')->table($lewa))
+        ->assertActionHidden(TestAction::make('openApproval')->table($lewa))
         ->callAction(TestAction::make('unpublish')->table($lewa), data: ['reason' => 'The OFP asked to wait.'])
         ->assertHasNoFormErrors()
         ->assertNotified('Taken off the public site. GEF 18 is a draft again.');
@@ -224,20 +241,20 @@ it('publishes with a reason, and unpublishes', function () {
     expect(projectOnScreen('18')->visibility)->toBe(ProjectVisibility::Draft);
 });
 
-it('publishes nothing when an item arrived while the window was open', function () {
+it('sends nothing when an item arrived in the review queue while the window was open', function () {
     $lewa = confirmOnScreen($this->clerk, '18');
-    $list = projectsList()->mountAction(TestAction::make('publish')->table($lewa));
+    $list = projectsList()->mountAction(TestAction::make('sendForApproval')->table($lewa));
 
     // The nightly sync finds a change while the window is open.
     $this->hosts->files['kenya'] = str_replace('>725000  </value>', '>800000  </value>', $this->hosts->files['kenya']);
     app(GefSync::class)->run(SyncTrigger::Console);
 
-    $list->setActionData(['reason' => 'Ready.'])->callMountedAction();
+    $list->setActionData(['note' => 'Ready.'])->callMountedAction();
 
-    expect(projectOnScreen('18')->visibility)->toBe(ProjectVisibility::Draft)
-        ->and(Activity::query()->where('event', AuditEvent::ProjectPublished->value)->exists())->toBeFalse();
+    expect(ApprovalItem::query()->exists())->toBeFalse()
+        ->and(projectOnScreen('18')->visibility)->toBe(ProjectVisibility::Draft);
 
-    projectsList()->assertActionDisabled(TestAction::make('publish')->table($lewa));
+    projectsList()->assertActionDisabled(TestAction::make('sendForApproval')->table($lewa));
 });
 
 it('shows a project’s details, its corrections and what waits', function () {
@@ -272,10 +289,10 @@ it('shows a project’s details, its corrections and what waits', function () {
         ->assertSee("#{$waiting->id} New project")
         ->assertDontSee('the sync asks again only if GEF changes it')
         ->assertDontSee('Corrected')
-        ->assertActionDisabled('publish');
+        ->assertActionDisabled('sendForApproval');
 });
 
-it('holds Publish when GEF’s change arrived while the details were open', function () {
+it('holds Send for approval when GEF’s change arrived while the details were open', function () {
     $lewa = confirmOnScreen($this->clerk, '18');
     $lewa->forceFill(['visibility' => ProjectVisibility::Published, 'published_at' => now()])->save();
     $details = projectDetails($lewa)->assertDontSee('Waiting for a decision');
@@ -285,21 +302,32 @@ it('holds Publish when GEF’s change arrived while the details were open', func
 
     $details->callAction('unpublish', data: ['reason' => 'GEF changed the grant.'])
         ->assertHasNoFormErrors()
-        ->assertActionVisible('publish')
-        ->assertActionDisabled('publish')
+        ->assertActionVisible('sendForApproval')
+        ->assertActionDisabled('sendForApproval')
         ->assertSee('Waiting for a decision');
 });
 
-it('publishes from the details page, and links to the public page', function () {
+it('sends for approval from the details page, and links to the public page once approved', function () {
     $lewa = confirmOnScreen($this->clerk, '18');
+    $this->actingAs($this->clerk);
 
     projectDetails($lewa)
-        ->assertActionVisible('publish')
+        ->assertActionVisible('sendForApproval')
         ->assertActionHidden('unpublish')
-        ->callAction('publish', data: ['reason' => 'Ready.'])
+        ->callAction('sendForApproval')
         ->assertHasNoFormErrors()
-        ->assertNotified('Published. The public site shows GEF 18 now.')
-        ->assertActionHidden('publish')
+        ->assertNotified('Sent for approval. GEF 18 goes on the public site once an approver approves it.')
+        ->assertActionHidden('sendForApproval')
+        ->assertActionVisible('openApproval');
+
+    $item = ApprovalItem::query()->sole();
+    app(Approvals::class)->take($this->approver, $item);
+    app(Approvals::class)->approve($this->approver, $item);
+    $this->actingAs($this->approver);
+
+    projectDetails(projectOnScreen('18'))
+        ->assertActionHidden('sendForApproval')
+        ->assertActionHidden('openApproval')
         ->assertActionVisible('unpublish')
         ->assertSee(route('gef.portal.projects.show', ['gefId' => '18']));
 });

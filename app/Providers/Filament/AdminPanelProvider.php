@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Modules\BusinessProcesses\Filament\Resources\Approvals\ApprovalResource;
 use App\Modules\IdentityAdministration\Access\TwoFactorRequirement;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\AcceptInvitation;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\EditStaffProfile;
@@ -101,7 +102,8 @@ final class AdminPanelProvider extends PanelProvider
                     \App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\CmsMediaAssetResource::class,
                 ] : []),
 
-                // Ours (F01 step 6, F07 step 5b): everywhere, for the roles their policies allow.
+                // Ours (F01 step 6, F07 step 5b, F04 step 9): everywhere, for the roles their policies allow.
+                ApprovalResource::class,
                 ProjectResource::class,
                 SyncRunResource::class,
                 ReviewItemResource::class,

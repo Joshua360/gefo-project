@@ -44,8 +44,9 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The Projects screen (step 6c): every project the signed-in user reaches,
  * drafts included, with what GEF sent, the staff corrections and what waits
- * in the review queue. OFP approvers and the super admin publish and
- * unpublish here (ProjectActions). Read-only otherwise: editing is step 7.
+ * in the review queue. Clerks send a draft for approval, and an approver
+ * publishes it from Approvals (step 9a); approvers and the super admin take
+ * a project off the public site here (ProjectActions).
  * Who sees which projects is Project::scopeVisibleTo's rule; ProjectPolicy
  * says who may open the screen.
  */
@@ -102,7 +103,7 @@ final class ProjectResource extends Resource
 
         return $projects
             ->visibleTo($user)
-            ->with(['cycle', 'implementingAgencies', 'locations', 'overrides.user:id,name'])
+            ->with(['cycle', 'implementingAgencies', 'locations', 'overrides.user:id,name', 'publicationApproval'])
             ->withCount('openReviewItems');
     }
 
@@ -204,7 +205,8 @@ final class ProjectResource extends Resource
             ])
             ->recordActions([
                 ViewAction::make()->label('Details'),
-                ProjectActions::publish(),
+                ProjectActions::sendForApproval(),
+                ProjectActions::openApproval(),
                 ProjectActions::unpublish(),
             ])
             ->toolbarActions([])

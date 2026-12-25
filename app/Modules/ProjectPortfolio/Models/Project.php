@@ -3,6 +3,8 @@
 namespace App\Modules\ProjectPortfolio\Models;
 
 use App\Models\User;
+use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
+use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
 use App\Modules\IdentityAdministration\Enums\Permission;
 use App\Modules\MonitoringEvaluation\Models\Indicator;
@@ -16,6 +18,7 @@ use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\Policies\ProjectPolicy;
+use App\Modules\ProjectPortfolio\Publishing\ProjectPublicationApproval;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -26,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -189,6 +193,29 @@ final class Project extends Model implements NamedInAuditLog
     public function openReviewItems(): HasMany
     {
         return $this->hasMany(SyncChange::class)->open();
+    }
+
+    /**
+     * The project's items in Approvals (step 9), of every kind.
+     *
+     * @return HasMany<ApprovalItem, $this>
+     */
+    public function approvalItems(): HasMany
+    {
+        return $this->hasMany(ApprovalItem::class);
+    }
+
+    /**
+     * The request to publish the project, while it waits in Approvals or
+     * was returned for changes; null otherwise.
+     *
+     * @return HasOne<ApprovalItem, $this>
+     */
+    public function publicationApproval(): HasOne
+    {
+        return $this->hasOne(ApprovalItem::class)
+            ->where('kind', ProjectPublicationApproval::KEY)
+            ->whereIn('status', ApprovalStatus::ACTIVE);
     }
 
     /**
