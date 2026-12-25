@@ -3,7 +3,11 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
 use App\Models\User;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\CountiesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefDisbursementsRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefResultsRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\IndicatorFiguresRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\IndicatorsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\MilestonesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\PirRatingsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ReportedDisbursementsRelationManager;
@@ -17,6 +21,7 @@ use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFields;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldText;
 use App\Modules\ProjectPortfolio\Models\Agency;
+use App\Modules\ProjectPortfolio\Models\County;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Models\ProjectOverride;
@@ -26,6 +31,7 @@ use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\RelationManagers\RelationGroup;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -164,6 +170,19 @@ final class ProjectResource extends Resource
 
                         $query->whereHas('implementingAgencies', static function (Builder $agencies) use ($data): void {
                             $agencies->whereKey((int) $data['value']);
+                        });
+                    }),
+                SelectFilter::make('county')
+                    ->label('County')
+                    ->options(fn (): array => County::choices())
+                    ->searchable()
+                    ->query(function (Builder $query, array $data): void {
+                        if (! is_numeric($data['value'] ?? null)) {
+                            return;
+                        }
+
+                        $query->whereHas('counties', static function (Builder $counties) use ($data): void {
+                            $counties->whereKey((int) $data['value']);
                         });
                     }),
                 SelectFilter::make('review')
@@ -349,15 +368,24 @@ final class ProjectResource extends Resource
 
     /**
      * The project's tracking data (F02), as tabs under its details: each table
-     * shows itself to whoever may see the project's internal page.
+     * shows itself to whoever may see the project's internal page. GEF's own
+     * figures sit in the same tab as the agency's, below them.
      */
     public static function getRelations(): array
     {
         return [
             MilestonesRelationManager::class,
-            ReportedDisbursementsRelationManager::class,
-            GefDisbursementsRelationManager::class,
+            RelationGroup::make('Disbursement', [
+                ReportedDisbursementsRelationManager::class,
+                GefDisbursementsRelationManager::class,
+            ]),
+            RelationGroup::make('Results', [
+                IndicatorsRelationManager::class,
+                IndicatorFiguresRelationManager::class,
+                GefResultsRelationManager::class,
+            ]),
             PirRatingsRelationManager::class,
+            CountiesRelationManager::class,
         ];
     }
 

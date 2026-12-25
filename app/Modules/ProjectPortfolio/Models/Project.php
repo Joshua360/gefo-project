@@ -5,6 +5,8 @@ namespace App\Modules\ProjectPortfolio\Models;
 use App\Models\User;
 use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
 use App\Modules\IdentityAdministration\Enums\Permission;
+use App\Modules\MonitoringEvaluation\Models\Indicator;
+use App\Modules\MonitoringEvaluation\Models\IndicatorFigure;
 use App\Modules\MonitoringEvaluation\Models\Milestone;
 use App\Modules\MonitoringEvaluation\Models\PirRating;
 use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
@@ -97,6 +99,16 @@ final class Project extends Model implements NamedInAuditLog
     }
 
     /**
+     * The results GEF lists for the project, by indicator.
+     *
+     * @return HasMany<GefResult, $this>
+     */
+    public function gefResults(): HasMany
+    {
+        return $this->hasMany(GefResult::class)->inOrder();
+    }
+
+    /**
      * Tracking data (F02): the project's milestones.
      *
      * @return HasMany<Milestone, $this>
@@ -124,6 +136,36 @@ final class Project extends Model implements NamedInAuditLog
     public function pirRatings(): HasMany
     {
         return $this->hasMany(PirRating::class);
+    }
+
+    /**
+     * Tracking data (F02): what the project measures, in the order staff added them.
+     *
+     * @return HasMany<Indicator, $this>
+     */
+    public function indicators(): HasMany
+    {
+        return $this->hasMany(Indicator::class);
+    }
+
+    /**
+     * Tracking data (F02): the figures the agency reports for the project's indicators.
+     *
+     * @return HasMany<IndicatorFigure, $this>
+     */
+    public function indicatorFigures(): HasMany
+    {
+        return $this->hasMany(IndicatorFigure::class);
+    }
+
+    /**
+     * The counties the project works in, as staff chose them.
+     *
+     * @return BelongsToMany<County, $this>
+     */
+    public function counties(): BelongsToMany
+    {
+        return $this->belongsToMany(County::class);
     }
 
     /** @return HasMany<ProjectOverride, $this> */

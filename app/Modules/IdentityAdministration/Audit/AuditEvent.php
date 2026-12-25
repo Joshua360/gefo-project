@@ -53,6 +53,13 @@ enum AuditEvent: string
     case PirRatingsRecorded = 'pir_ratings_recorded';
     case PirRatingsChanged = 'pir_ratings_changed';
     case PirRatingsRemoved = 'pir_ratings_removed';
+    case IndicatorAdded = 'indicator_added';
+    case IndicatorChanged = 'indicator_changed';
+    case IndicatorRemoved = 'indicator_removed';
+    case IndicatorFigureRecorded = 'indicator_figure_recorded';
+    case IndicatorFigureChanged = 'indicator_figure_changed';
+    case IndicatorFigureRemoved = 'indicator_figure_removed';
+    case CountiesChanged = 'counties_changed';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -107,6 +114,13 @@ enum AuditEvent: string
             self::PirRatingsRecorded => 'Recorded the ratings of a Project Implementation Report',
             self::PirRatingsChanged => 'Corrected the ratings of a Project Implementation Report',
             self::PirRatingsRemoved => 'Removed the ratings of a Project Implementation Report',
+            self::IndicatorAdded => 'Added a results indicator',
+            self::IndicatorChanged => 'Corrected a results indicator',
+            self::IndicatorRemoved => 'Removed a results indicator and its figures',
+            self::IndicatorFigureRecorded => 'Recorded a figure for a results indicator',
+            self::IndicatorFigureChanged => 'Corrected a figure for a results indicator',
+            self::IndicatorFigureRemoved => 'Removed a figure for a results indicator',
+            self::CountiesChanged => 'Changed the counties a project works in',
         };
     }
 }

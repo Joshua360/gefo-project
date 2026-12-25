@@ -3,6 +3,8 @@
 namespace App\Modules\ProjectPortfolio\GefSync\Parsing;
 
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidActivity;
+use App\Modules\ProjectPortfolio\Support\Quantity;
+use InvalidArgumentException;
 
 /**
  * Cleans the values in GEF's files: stray spaces and tabs, "NA" for missing
@@ -83,6 +85,25 @@ final class FeedValues
         $cents = abs($cents);
 
         return $sign.intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * A result's target or actual with four decimals, "1600" is "1600.0000",
+     * or null when missing: unknown is not zero.
+     */
+    public static function quantity(?string $value, string $what): ?string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        try {
+            return Quantity::normal($value);
+        } catch (InvalidArgumentException) {
+            throw new InvalidActivity(sprintf('its %s "%s" is not a number', $what, $value));
+        }
     }
 
     /** A percentage with four decimals, or null when missing. */

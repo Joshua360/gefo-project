@@ -2,8 +2,10 @@
 
 namespace App\Modules\MonitoringEvaluation\Tracking;
 
+use App\Modules\ProjectPortfolio\Support\Quantity;
 use App\Modules\ProjectPortfolio\Support\Usd;
 use Carbon\CarbonImmutable;
+use InvalidArgumentException;
 
 /**
  * Checks and cleans what staff type into the tracking forms. The forms check
@@ -15,6 +17,10 @@ final class TrackingInput
     public const int MAX_TITLE_LENGTH = 200;
 
     public const int MAX_NOTE_LENGTH = 1000;
+
+    public const int MAX_INDICATOR_NAME_LENGTH = 300;
+
+    public const int MAX_UNIT_LENGTH = 100;
 
     /** The GEF's pilot phase began in 1991: no project date is earlier. */
     public const string EARLIEST_DATE = '1991-01-01';
@@ -38,6 +44,53 @@ final class TrackingInput
     }
 
     /**
+     * A line of text that must be given, such as an indicator's name, with its
+     * spaces tidied.
+     *
+     * @throws TrackingRefused
+     */
+    public static function line(?string $value, string $what, int $maxLength): string
+    {
+        $value = trim((string) preg_replace('/\s+/u', ' ', (string) $value));
+
+        if ($value === '') {
+            throw new TrackingRefused("Give the {$what}. Nothing was changed.");
+        }
+
+        if (mb_strlen($value) > $maxLength) {
+            throw new TrackingRefused("The {$what} is longer than {$maxLength} characters. Nothing was changed.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * A number such as "19,000" or "12.5", returned as the database stores it,
+     * "19000.0000"; null when empty and not required. Unknown stays null,
+     * never zero.
+     *
+     * @throws TrackingRefused
+     */
+    public static function quantity(?string $value, string $what, bool $required): ?string
+    {
+        $value = str_replace([',', ' '], '', trim((string) $value));
+
+        if ($value === '') {
+            if ($required) {
+                throw new TrackingRefused("Give the {$what}. Nothing was changed.");
+            }
+
+            return null;
+        }
+
+        try {
+            return Quantity::normal($value);
+        } catch (InvalidArgumentException) {
+            throw new TrackingRefused("Give the {$what} as a number, such as 1600 or 12.5, with at most ".Quantity::MAX_DECIMALS.' decimals. Nothing was changed.');
+        }
+    }
+
+    /**
      * A date such as "2026-09-30", as the forms send it.
      *
      * @throws TrackingRefused
@@ -56,6 +109,16 @@ final class TrackingInput
         }
 
         return $value;
+    }
+
+    /**
+     * A date that may be left out: null when empty.
+     *
+     * @throws TrackingRefused
+     */
+    public static function optionalDate(mixed $value, string $what): ?string
+    {
+        return $value === null || (is_string($value) && trim($value) === '') ? null : self::date($value, $what);
     }
 
     /**

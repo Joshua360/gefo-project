@@ -6,20 +6,25 @@ use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\MonitoringEvaluation\Enums\MilestoneStatus;
 use App\Modules\MonitoringEvaluation\Enums\PerformanceRating;
 use App\Modules\MonitoringEvaluation\Enums\RiskRating;
+use App\Modules\MonitoringEvaluation\Models\Indicator;
 use App\Modules\MonitoringEvaluation\Models\Milestone;
 use App\Modules\MonitoringEvaluation\Models\PirRating;
 use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
+use App\Modules\MonitoringEvaluation\Tracking\IndicatorFigures;
+use App\Modules\MonitoringEvaluation\Tracking\Indicators;
 use App\Modules\MonitoringEvaluation\Tracking\Milestones;
 use App\Modules\MonitoringEvaluation\Tracking\PirRatings;
+use App\Modules\MonitoringEvaluation\Tracking\ProjectCounties;
 use App\Modules\MonitoringEvaluation\Tracking\ReportedDisbursements;
 use App\Modules\ProjectPortfolio\Models\Agency;
+use App\Modules\ProjectPortfolio\Models\County;
 use App\Modules\ProjectPortfolio\Models\Project;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 /*
-| Who may change tracking data (step 7a): the user journeys' access table
+| Who may change tracking data (steps 7a and 7b): the user journeys' access table
 | says clerks, OFP approvers and the super admin on every project, and agency
 | staff on their own projects; content editors never (D11). The account must
 | be active and have two-factor. Every service checks this itself, whatever
@@ -56,6 +61,14 @@ function trackingChangesAllowed(User $user, Project $project, User $clerk): arra
     $milestone = $milestones->add($clerk, $project, 'Existing milestone', '2026-06-30');
     $figure = $figures->record($clerk, $project, '2026-06-30', '1000');
     $rating = $ratings->record($clerk, $project, 2025, PerformanceRating::Satisfactory, PerformanceRating::Satisfactory, RiskRating::Low);
+    $indicators = app(Indicators::class);
+    $results = app(IndicatorFigures::class);
+    // Names are unique within a project, and a test may try every change more than once.
+    $run = Indicator::query()->count();
+    $indicator = $indicators->add($clerk, $project, "Existing indicator {$run}", 'Hectares', null, '1600');
+    $result = $results->record($clerk, $indicator, '2026-06-30', '400');
+    $doomed = $indicators->add($clerk, $project, "Doomed indicator {$run}", 'People');
+    $county = County::query()->where('name', 'Nakuru')->sole();
 
     $attempts = [
         'add a milestone' => fn () => $milestones->add($user, $project, 'Survey', '2026-06-30'),
@@ -68,6 +81,13 @@ function trackingChangesAllowed(User $user, Project $project, User $clerk): arra
         'record ratings' => fn () => $ratings->record($user, $project, 2026, PerformanceRating::Satisfactory, PerformanceRating::Satisfactory, RiskRating::Low),
         'correct ratings' => fn () => $ratings->change($user, $rating, PerformanceRating::Unsatisfactory, PerformanceRating::Satisfactory, RiskRating::Low),
         'remove ratings' => fn () => $ratings->remove($user, $rating),
+        'add an indicator' => fn () => $indicators->add($user, $project, "Trees planted {$run}", 'Trees'),
+        'correct an indicator' => fn () => $indicators->edit($user, $indicator, "Existing indicator {$run}", 'Hectares', null, '2000'),
+        'remove an indicator' => fn () => $indicators->remove($user, $doomed),
+        'record an indicator figure' => fn () => $results->record($user, $indicator, '2026-09-30', '600'),
+        'correct an indicator figure' => fn () => $results->change($user, $result, '2026-06-30', '450'),
+        'remove an indicator figure' => fn () => $results->remove($user, $result),
+        'choose counties' => fn () => app(ProjectCounties::class)->choose($user, $project, [$county->id]),
     ];
 
     $allowed = [];
@@ -127,5 +147,7 @@ it('refuses someone who may see the project but not change its tracking data', f
     expect(array_unique(array_values(trackingChangesAllowed($reader, $this->project, $this->clerk))))->toBe([false])
         ->and(Milestone::query()->where('title', 'Survey')->exists())->toBeFalse()
         ->and(ReportedDisbursement::query()->where('as_of', '2026-09-30')->exists())->toBeFalse()
-        ->and(PirRating::query()->where('pir_year', 2026)->exists())->toBeFalse();
+        ->and(PirRating::query()->where('pir_year', 2026)->exists())->toBeFalse()
+        ->and(Indicator::query()->where('name', 'like', 'Trees planted%')->exists())->toBeFalse()
+        ->and($this->project->counties()->exists())->toBeFalse();
 });
