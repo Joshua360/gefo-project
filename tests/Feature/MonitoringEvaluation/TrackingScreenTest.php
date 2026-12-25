@@ -73,13 +73,14 @@ function trackingTable(string $table, Project $project): Testable
 it("shows the tracking tables under a project's details, GEF's figures in the same tab as the agency's", function () {
     Livewire::test(ViewProject::class, ['record' => $this->mercury->getRouteKey()])
         ->assertSuccessful()
-        ->assertSeeInOrder(['Milestones', 'Disbursement', 'Results', 'PIR ratings', 'Counties']);
+        ->assertSeeInOrder(['Milestones', 'Progress updates', 'Disbursement', 'Results', 'PIR ratings', 'Counties']);
 
     expect(array_map(
         fn ($manager): string|array => is_string($manager) ? class_basename($manager) : array_map(class_basename(...), $manager->getManagers()),
         ProjectResource::getRelations(),
     ))->toBe([
         'MilestonesRelationManager',
+        'ProgressUpdatesRelationManager',
         ['ReportedDisbursementsRelationManager', 'GefDisbursementsRelationManager'],
         ['IndicatorsRelationManager', 'IndicatorFiguresRelationManager', 'GefResultsRelationManager'],
         'PirRatingsRelationManager',

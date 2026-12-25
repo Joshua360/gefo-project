@@ -10,6 +10,7 @@ use App\Modules\MonitoringEvaluation\Filament\RelationManagers\IndicatorFiguresR
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\IndicatorsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\MilestonesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\PirRatingsRelationManager;
+use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ProgressUpdatesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ReportedDisbursementsRelationManager;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
@@ -371,12 +372,15 @@ final class ProjectResource extends Resource
     /**
      * The project's tracking data (F02), as tabs under its details: each table
      * shows itself to whoever may see the project's internal page. GEF's own
-     * figures sit in the same tab as the agency's, below them.
+     * figures sit in the same tab as the agency's, below them. Progress
+     * updates, next to milestones, are what the public page shows of them,
+     * so they go through Approvals.
      */
     public static function getRelations(): array
     {
         return [
             MilestonesRelationManager::class,
+            ProgressUpdatesRelationManager::class,
             RelationGroup::make('Disbursement', [
                 ReportedDisbursementsRelationManager::class,
                 GefDisbursementsRelationManager::class,

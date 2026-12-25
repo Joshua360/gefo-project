@@ -49,6 +49,7 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_25_110000_create_approval_items_table.php \
 	database/migrations/2026_12_25_110100_create_approval_revisions_table.php \
 	database/migrations/2026_12_25_110200_create_approval_events_table.php \
+	database/migrations/2026_12_25_120000_create_progress_updates_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \

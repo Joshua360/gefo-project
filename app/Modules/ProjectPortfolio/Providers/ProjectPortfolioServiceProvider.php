@@ -19,11 +19,11 @@ use App\Modules\ProjectPortfolio\PublicData\CsvPublicProjectExport;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectCatalog;
+use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectProgress;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\InMemoryPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
-use App\Modules\ProjectPortfolio\PublicData\NoPublishedProgress;
 use App\Modules\ProjectPortfolio\PublicData\PublicDataSource;
 use App\Modules\ProjectPortfolio\Publishing\ProjectPublicationApproval;
 use App\Shared\Contracts\PortfolioSummary;
@@ -50,7 +50,7 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
         PublicProjectSearch::class => EloquentPublicProjectSearch::class,
         PortfolioSummary::class => EloquentPortfolioSummary::class,
         PublicCycleCatalog::class => EloquentPublicCycleCatalog::class,
-        PublicProjectProgress::class => NoPublishedProgress::class,
+        PublicProjectProgress::class => EloquentPublicProjectProgress::class,
         PublicDocumentCatalog::class => NoPublicDocuments::class,
         PublicInsightsService::class => NoPublicInsights::class,
     ];

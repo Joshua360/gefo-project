@@ -11,7 +11,9 @@ use App\Modules\MonitoringEvaluation\Models\Indicator;
 use App\Modules\MonitoringEvaluation\Models\IndicatorFigure;
 use App\Modules\MonitoringEvaluation\Models\Milestone;
 use App\Modules\MonitoringEvaluation\Models\PirRating;
+use App\Modules\MonitoringEvaluation\Models\ProgressUpdate;
 use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
+use App\Modules\MonitoringEvaluation\Progress\ProgressUpdateApproval;
 use App\Modules\ProjectPortfolio\Corrections\ProjectCorrectionApproval;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
@@ -164,6 +166,35 @@ final class Project extends Model implements NamedInAuditLog
     }
 
     /**
+     * The progress updates approvers approved (step 9c), on the public site
+     * or taken off it.
+     *
+     * @return HasMany<ProgressUpdate, $this>
+     */
+    public function progressUpdates(): HasMany
+    {
+        return $this->hasMany(ProgressUpdate::class);
+    }
+
+    /**
+     * The progress update the public page shows: of those on the public
+     * site, the one with the latest period, and of two for the same period
+     * the one approved last (ProgressUpdate::scopeLatestFirst). Null when
+     * there is none. The public sees it only while the project is published.
+     *
+     * @return HasOne<ProgressUpdate, $this>
+     */
+    public function latestPublicProgress(): HasOne
+    {
+        return $this->hasOne(ProgressUpdate::class)->ofMany(
+            ['period_end' => 'max', 'id' => 'max'],
+            static function (Builder $query): void {
+                $query->whereNull('taken_off_at');
+            },
+        );
+    }
+
+    /**
      * The counties the project works in, as staff chose them.
      *
      * @return BelongsToMany<County, $this>
@@ -229,6 +260,19 @@ final class Project extends Model implements NamedInAuditLog
     {
         return $this->hasOne(ApprovalItem::class)
             ->where('kind', ProjectCorrectionApproval::KEY)
+            ->whereIn('status', ApprovalStatus::ACTIVE);
+    }
+
+    /**
+     * The progress update (step 9c) that waits in Approvals or was returned
+     * for changes; null otherwise.
+     *
+     * @return HasOne<ApprovalItem, $this>
+     */
+    public function progressApproval(): HasOne
+    {
+        return $this->hasOne(ApprovalItem::class)
+            ->where('kind', ProgressUpdateApproval::KEY)
             ->whereIn('status', ApprovalStatus::ACTIVE);
     }
 

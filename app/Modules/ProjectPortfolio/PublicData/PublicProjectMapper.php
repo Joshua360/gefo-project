@@ -12,7 +12,7 @@ use App\Shared\DTOs\PublicProjectData;
 final class PublicProjectMapper
 {
     /** The relations toData() reads, for eager loading. */
-    public const array RELATIONS = ['cycle', 'implementingAgencies', 'overrides'];
+    public const array RELATIONS = ['cycle', 'implementingAgencies', 'overrides', 'latestPublicProgress'];
 
     public function toData(Project $project): PublicProjectData
     {
@@ -30,8 +30,8 @@ final class PublicProjectMapper
             focalAreas: array_values($project->gef_focal_areas ?? []),
             implementingAgencies: $agencies,
             approvalStage: $project->gef_stage->label(),
-            // Comes with monitoring (F02): the ratings in the latest approved report.
-            implementationStatus: null,
+            // The status in the progress update the project page shows (step 9c).
+            implementationStatus: $project->latestPublicProgress?->status?->label(),
             gefGrantUsd: $project->gef_grant_usd,
             coFinancingUsd: $project->gef_co_financing_usd,
             startDate: $project->gef_start_date?->toDateString(),
