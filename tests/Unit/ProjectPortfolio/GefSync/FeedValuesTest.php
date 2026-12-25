@@ -50,6 +50,21 @@ it('refuses negative amounts it would have to guess', function (string $raw) {
     expect(fn () => FeedValues::signedCents($raw, 'disbursement'))->toThrow(InvalidActivity::class, 'is not an amount');
 })->with(['two signs' => '--5', 'a sign alone' => '-', 'a plus sign' => '+5', 'a space after the sign' => '- 5']);
 
+it('reads result values with four decimals, and a missing one as unknown, not zero', function (?string $raw, ?string $value) {
+    expect(FeedValues::quantity($raw, 'result target'))->toBe($value);
+})->with([
+    'a whole number' => ['1600', '1600.0000'],
+    'trailing spaces' => ['6414261  ', '6414261.0000'],
+    'decimals' => ['12.5', '12.5000'],
+    'zero' => ['0', '0.0000'],
+    'missing' => ['', null],
+    'no attribute at all' => [null, null],
+]);
+
+it('refuses result values it would have to guess', function (string $raw) {
+    expect(fn () => FeedValues::quantity($raw, 'result target'))->toThrow(InvalidActivity::class, "its result target \"{$raw}\" is not a number");
+})->with(['thousands separator' => '1,600', 'text' => 'NA', 'five decimals' => '1.00001']);
+
 it('reads dates and refuses impossible ones', function () {
     expect(FeedValues::date('2000-03-22', 'start date'))->toBe('2000-03-22')
         ->and(FeedValues::date('2000-03-22T10:00:00', 'start date'))->toBe('2000-03-22')

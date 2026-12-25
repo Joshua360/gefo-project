@@ -21,6 +21,10 @@ use SimpleXMLElement;
  *   lists each payment once per agency, so a repeat (same amount, same date)
  *   counts once, as for the grant. GEF lists many payments of 0, which say
  *   nothing and are left out.
+ * - Results: GEF lists them only for its newer projects, one per GEF core
+ *   indicator. The result's title names the indicator and the indicator's
+ *   title gives the unit, such as "Hectares". Each has one period, running
+ *   to the project's end, with a target and GEF's actual.
  * - Executing partners have names but no identifiers.
  */
 final readonly class GefActivityNormaliser
@@ -30,8 +34,9 @@ final readonly class GefActivityNormaliser
      * file an older version read is downloaded and read again at the next
      * run, even if GEF hasn't changed it, so every project gets the new data.
      * 2: disbursements (step 7a).
+     * 3: results (step 7b).
      */
-    public const int READER_VERSION = 2;
+    public const int READER_VERSION = 3;
 
     /** IATI activity status codes, and the GEF stage each one means. */
     private const array STAGES = [
@@ -138,6 +143,7 @@ final readonly class GefActivityNormaliser
             executingPartners: $this->executingPartners($activity),
             locations: $this->locations($activity),
             disbursements: $this->disbursements($activity),
+            results: $this->results($activity),
         );
     }
 
@@ -275,6 +281,60 @@ final readonly class GefActivityNormaliser
         usort($payments, static fn (array $a, array $b): int => $a <=> $b);
 
         return array_map(static fn (array $payment): FeedDisbursement => new FeedDisbursement($payment[0], FeedValues::amount($payment[1])), $payments);
+    }
+
+    /**
+     * Each period of each indicator is one result; an indicator with no
+     * period is kept, with no values. A period's first target and actual
+     * count, as GEF gives one of each. A repeat counts once. GEF's order is
+     * kept.
+     *
+     * @return list<FeedResult>
+     */
+    private function results(SimpleXMLElement $activity): array
+    {
+        $results = [];
+
+        foreach ($activity->result as $result) {
+            $resultTitle = FeedValues::text((string) $result->title->narrative);
+
+            foreach ($result->indicator as $indicator) {
+                $indicatorTitle = FeedValues::text((string) $indicator->title->narrative);
+                $name = $resultTitle ?? $indicatorTitle;
+
+                if ($name === null) {
+                    continue;
+                }
+
+                // Without a result title, the indicator's title is the name, not a unit.
+                $unit = $resultTitle === null ? null : $indicatorTitle;
+                $rows = [];
+
+                foreach ($indicator->period as $period) {
+                    $start = FeedValues::date((string) $period->{'period-start'}['iso-date'], 'result period start');
+                    $end = FeedValues::date((string) $period->{'period-end'}['iso-date'], 'result period end');
+
+                    if ($start !== null && $end !== null && $end < $start) {
+                        throw new InvalidActivity("a result's period ends on {$end}, before it starts on {$start}");
+                    }
+
+                    $rows[] = new FeedResult(
+                        $name,
+                        $unit,
+                        $start,
+                        $end,
+                        FeedValues::quantity((string) $period->target['value'], 'result target'),
+                        FeedValues::quantity((string) $period->actual['value'], 'result actual'),
+                    );
+                }
+
+                foreach ($rows === [] ? [new FeedResult($name, $unit, null, null, null, null)] : $rows as $row) {
+                    $results[serialize($row->values())] ??= $row;
+                }
+            }
+        }
+
+        return array_values($results);
     }
 
     /** @return list<string> */

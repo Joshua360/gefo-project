@@ -16,6 +16,7 @@ use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
 use App\Modules\MonitoringEvaluation\Tracking\Milestones;
 use App\Modules\MonitoringEvaluation\Tracking\PirRatings;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\Pages\ViewProject;
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectResource;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\GefSync;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -69,13 +70,21 @@ function trackingTable(string $table, Project $project): Testable
     return Livewire::test($table, ['ownerRecord' => $project, 'pageClass' => ViewProject::class]);
 }
 
-it("shows the tracking tables under a project's details", function () {
+it("shows the tracking tables under a project's details, GEF's figures in the same tab as the agency's", function () {
     Livewire::test(ViewProject::class, ['record' => $this->mercury->getRouteKey()])
         ->assertSuccessful()
-        ->assertSee('Milestones')
-        ->assertSee('Disbursement')
-        ->assertSee('GEF’s payments')
-        ->assertSee('PIR ratings');
+        ->assertSeeInOrder(['Milestones', 'Disbursement', 'Results', 'PIR ratings', 'Counties']);
+
+    expect(array_map(
+        fn ($manager): string|array => is_string($manager) ? class_basename($manager) : array_map(class_basename(...), $manager->getManagers()),
+        ProjectResource::getRelations(),
+    ))->toBe([
+        'MilestonesRelationManager',
+        ['ReportedDisbursementsRelationManager', 'GefDisbursementsRelationManager'],
+        ['IndicatorsRelationManager', 'IndicatorFiguresRelationManager', 'GefResultsRelationManager'],
+        'PirRatingsRelationManager',
+        'CountiesRelationManager',
+    ]);
 });
 
 it('shows the tables only to those who may see the project’s internal page', function () {

@@ -37,6 +37,7 @@ final readonly class ProjectReconciler
         private SyncedFieldWriter $writer,
         private ManualProjectMerge $merge,
         private GefDisbursementWriter $disbursements,
+        private GefResultWriter $results,
     ) {}
 
     /**
@@ -108,6 +109,7 @@ final readonly class ProjectReconciler
         $this->writer->write($project, SyncedFields::IMPLEMENTING_AGENCIES, $fields[SyncedFields::IMPLEMENTING_AGENCIES]);
         $this->writer->write($project, SyncedFields::LOCATIONS, $fields[SyncedFields::LOCATIONS]);
         $this->disbursements->write($project, $activity->disbursements);
+        $this->results->write($project, $activity->results);
 
         $run->projects_created++;
         $this->record($run, $project, SyncChangeKind::NewProject, SyncChangeStatus::Pending,
@@ -170,6 +172,13 @@ final readonly class ProjectReconciler
         if ($payments !== null) {
             $this->record($run, $project, SyncChangeKind::FieldChanged, SyncChangeStatus::Applied, GefDisbursementWriter::FIELD, $payments[0], $payments[1],
                 'GEF’s list of payments changed. Applied: these are GEF’s own figures, shown beside what the agency reports.');
+        }
+
+        $results = $this->results->write($project, $activity->results);
+
+        if ($results !== null) {
+            $this->record($run, $project, SyncChangeKind::FieldChanged, SyncChangeStatus::Applied, GefResultWriter::FIELD, $results[0], $results[1],
+                'GEF’s results changed. Applied: these are GEF’s own figures, shown beside the indicators staff track.');
         }
 
         $this->recordUnknownAgencies($run, $project, $unknown);

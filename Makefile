@@ -41,6 +41,11 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_24_130200_create_milestones_table.php \
 	database/migrations/2026_12_24_130300_create_reported_disbursements_table.php \
 	database/migrations/2026_12_24_130400_create_pir_ratings_table.php \
+	database/migrations/2026_12_25_100000_create_gef_results_table.php \
+	database/migrations/2026_12_25_100100_create_indicators_table.php \
+	database/migrations/2026_12_25_100200_create_indicator_figures_table.php \
+	database/migrations/2026_12_25_100300_create_counties_table.php \
+	database/migrations/2026_12_25_100400_create_county_project_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \

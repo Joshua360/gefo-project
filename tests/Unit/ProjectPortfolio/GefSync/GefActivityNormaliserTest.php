@@ -6,6 +6,7 @@ use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\AgencyReference;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedDisbursement;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedLocation;
+use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedResult;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivity;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivityNormaliser;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\IatiFeedReader;
@@ -112,6 +113,41 @@ it('counts a payment GEF lists once per agency once, and keeps reversals', funct
     ]);
 });
 
+it('reads the results GEF lists, in its order, with the unit from the indicator', function () {
+    expect(($this->normalise)('10589')->results)->toEqual([
+        new FeedResult('Area of land and ecosystems under restoration', 'Hectares', '2023-07-01', '2027-12-31', '1600.0000', '0.0000'),
+        new FeedResult('Area of landscapes under improved practices (excluding protected areas)', 'Hectares', '2023-07-01', '2027-12-31', '37086.0000', '0.0000'),
+        new FeedResult('Greenhouse gas emission mitigated in the AFOLU sector', 'Metric Tons of CO₂e', '2023-07-01', '2027-12-31', '1413610.0000', '0.0000'),
+        new FeedResult('People benefiting from GEF-financed investments', 'Number', '2023-07-01', '2027-12-31', '3200.0000', '0.0000'),
+    ])
+        // GEF lists results only for its newer projects.
+        ->and(($this->normalise)('18')->results)->toBe([])
+        ->and(($this->normalise)('9708')->results)->toBe([]);
+});
+
+it('keeps a value GEF leaves out unknown, not zero', function () {
+    $results = ($this->normalise)('10589', ['<target value="1600"/>' => '<target/>', '<actual value="0"/>' => ''])->results;
+
+    expect($results[0])->toEqual(new FeedResult('Area of land and ecosystems under restoration', 'Hectares', '2023-07-01', '2027-12-31', null, null))
+        ->and($results[1]->target)->toBe('37086.0000')
+        ->and($results[1]->actual)->toBeNull();
+});
+
+it('counts a repeated result once, and keeps one with no period', function () {
+    $repeat = '<target value="3200"/><actual value="0"/></period><period><period-start iso-date="2023-07-01"/><period-end iso-date="2027-12-31"/><target value="3200"/>';
+    $noPeriod = ['<period>' => '', '</period>' => '', '<period-start iso-date="2023-07-01"/>' => '', '<period-end iso-date="2027-12-31"/>' => '', '<target value="1600"/>' => '', '<target value="37086"/>' => '', '<target value="1413610"/>' => '', '<target value="3200"/>' => '', '<actual value="0"/>' => ''];
+
+    expect(($this->normalise)('10589', ['<target value="3200"/>' => $repeat])->results)->toHaveCount(4)
+        ->and(($this->normalise)('10589', $noPeriod)->results[3])->toEqual(new FeedResult('People benefiting from GEF-financed investments', 'Number', null, null, null, null));
+});
+
+it('names an indicator by its own title when the result has none, with no unit', function () {
+    $results = ($this->normalise)('10589', ['<narrative>People benefiting from GEF-financed investments</narrative>' => ''])->results;
+
+    expect($results[3]->indicator)->toBe('Number')
+        ->and($results[3]->unit)->toBeNull();
+});
+
 it('leaves out activities that are not for Kenya', function () {
     expect(($this->normalise)('11892'))->toBeNull()
         ->and(($this->normalise)('11901'))->toBeNull();
@@ -134,4 +170,6 @@ it('skips an activity it cannot read with confidence, naming the project', funct
     'a malformed payment' => ['9708', ['>705391  </value>' => '>705,391</value>'], 'its disbursement "705,391" is not an amount', '9708'],
     'an end before the start' => ['18', ['"2003-10-01"' => '"1999-01-01"'], 'end date 1999-01-01 is before its start date', '18'],
     'no title' => ['18', ['<narrative>Lewa Wildlife Conservancy</narrative>' => '<narrative>NA</narrative>'], 'has no title', '18'],
+    'a malformed result value' => ['10589', ['<target value="1600"/>' => '<target value="1,600"/>'], 'its result target "1,600" is not a number', '10589'],
+    'a result period that ends before it starts' => ['10589', ['<period-end iso-date="2027-12-31"/>' => '<period-end iso-date="2020-01-01"/>'], "a result's period ends on 2020-01-01, before it starts on 2023-07-01", '10589'],
 ]);
