@@ -67,6 +67,7 @@ enum Role: string
                 Permission::AuditView,
                 Permission::DashboardView,
                 Permission::UpdatesRequest,
+                Permission::StarManage,
             ],
             // News, pages and the community; no project data (UJ1, UJ2).
             self::ContentEditor => [

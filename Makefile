@@ -58,6 +58,7 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_26_110100_add_risk_digest_to_notice_deliveries_table.php \
 	database/migrations/2026_12_26_120000_create_update_requests_table.php \
 	database/migrations/2026_12_26_120100_add_update_request_notices_to_notice_deliveries_table.php \
+	database/migrations/2026_12_26_130000_create_star_tables.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \

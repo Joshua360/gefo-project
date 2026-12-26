@@ -4,7 +4,9 @@ namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
 use App\Models\User;
 use App\Modules\AnalyticsIntelligence\Filament\RiskFlagsRelationManager;
+use App\Modules\AnalyticsIntelligence\Filament\StarText;
 use App\Modules\AnalyticsIntelligence\Filament\UpdateRequestsRelationManager;
+use App\Modules\IdentityAdministration\Access\StaffAccess;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\CountiesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefDisbursementsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefResultsRelationManager;
@@ -300,6 +302,11 @@ final class ProjectResource extends Resource
                         ->state(fn (Project $record): ?string => ProjectText::focalAreas($record))
                         ->placeholder('None set yet: GEF’s files don’t carry them')
                         ->helperText('Set by staff from GEF’s page for the project.'),
+                    TextEntry::make('starUse')
+                        ->label('STAR use')
+                        ->state(fn (Project $record): string => StarText::use($record))
+                        ->helperText(fn (Project $record): ?string => $record->starUse?->note === null ? null : "Source: {$record->starUse->note}")
+                        ->visible(fn (): bool => self::seesStar()),
                     TextEntry::make('gef_approval_date')
                         ->label('Approval date')
                         ->date('j M Y')
@@ -434,6 +441,14 @@ final class ProjectResource extends Resource
     }
 
     /** "Corrected" beside a field staff corrected, so nobody takes it for GEF's value. */
+    /** STAR figures (step 10e) are for those who see the dashboard. */
+    private static function seesStar(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User && app(StaffAccess::class)->canViewDashboard($user);
+    }
+
     private static function correctedHint(Project $project, string $field): ?string
     {
         return ProjectText::isCorrected($project, $field) ? 'Corrected' : null;

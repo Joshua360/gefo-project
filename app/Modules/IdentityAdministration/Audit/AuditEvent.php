@@ -75,6 +75,8 @@ enum AuditEvent: string
     case ApprovalWithdrawn = 'approval_withdrawn';
     case UpdateRequested = 'update_requested';
     case UpdateRequestDone = 'update_request_done';
+    case StarAllocationSet = 'star_allocation_set';
+    case StarUseSet = 'star_use_set';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -151,6 +153,8 @@ enum AuditEvent: string
             self::ApprovalWithdrawn => 'Withdrew an item from Approvals',
             self::UpdateRequested => 'Asked the agency staff who reach a project for an update',
             self::UpdateRequestDone => 'Marked a request for an update done',
+            self::StarAllocationSet => 'Set Kenya’s STAR allocation for a GEF cycle',
+            self::StarUseSet => 'Entered or changed a project’s STAR use',
         };
     }
 }

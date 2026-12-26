@@ -99,6 +99,12 @@ final class ProjectPolicy
         return $this->allows($user, Permission::UpdatesRequest, $project);
     }
 
+    /** Enter or change the project's STAR use (step 10e). */
+    public function setStarUse(User $user, Project $project): bool
+    {
+        return $this->allows($user, Permission::StarManage, $project);
+    }
+
     /** Mark a request for an update on the project done (step 10d). */
     public function answerUpdateRequest(User $user, Project $project): bool
     {
