@@ -50,6 +50,7 @@ enum Role: string
                 Permission::ProjectsProposeCorrection,
                 Permission::DocumentsViewRestricted,
                 Permission::DocumentsUpload,
+                Permission::UpdatesAnswer,
             ],
             self::OfpApprover => [
                 Permission::ProjectsAccessAll,
@@ -65,6 +66,7 @@ enum Role: string
                 Permission::CmsPublish,
                 Permission::AuditView,
                 Permission::DashboardView,
+                Permission::UpdatesRequest,
             ],
             // News, pages and the community; no project data (UJ1, UJ2).
             self::ContentEditor => [

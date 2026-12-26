@@ -93,6 +93,18 @@ final class ProjectPolicy
         return $this->publish($user, $project);
     }
 
+    /** Ask the agency staff who reach the project for an update (step 10d). */
+    public function requestUpdate(User $user, Project $project): bool
+    {
+        return $this->allows($user, Permission::UpdatesRequest, $project);
+    }
+
+    /** Mark a request for an update on the project done (step 10d). */
+    public function answerUpdateRequest(User $user, Project $project): bool
+    {
+        return $this->allows($user, Permission::UpdatesAnswer, $project);
+    }
+
     public function create(User $user): bool
     {
         return false;

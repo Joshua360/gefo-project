@@ -21,6 +21,12 @@ enum NoticeType: string
     /** The approvers' weekly email about risk flags (F05, step 10c). */
     case RiskDigest = 'risk_digest';
 
+    /** To the agency staff who reach a project: an approver asks for an update (F05, step 10d). */
+    case UpdateRequested = 'update_requested';
+
+    /** To the approver who asked: the request was marked done (F05, step 10d). */
+    case UpdateRequestDone = 'update_request_done';
+
     public function label(): string
     {
         return match ($this) {
@@ -32,6 +38,8 @@ enum NoticeType: string
             self::ApprovalsDigest => 'Daily digest',
             self::Test => 'Test notice',
             self::RiskDigest => 'Weekly risk summary',
+            self::UpdateRequested => 'Update requested',
+            self::UpdateRequestDone => 'Update done',
         };
     }
 
@@ -51,7 +59,7 @@ enum NoticeType: string
     /** Whether it goes to the approvers, rather than to the people who sent the item. */
     public function isForApprovers(): bool
     {
-        return in_array($this, [self::ApprovalSubmitted, self::ApprovalResubmitted, self::ApprovalsDigest, self::RiskDigest], true);
+        return in_array($this, [self::ApprovalSubmitted, self::ApprovalResubmitted, self::ApprovalsDigest, self::RiskDigest, self::UpdateRequestDone], true);
     }
 
     /** The button in the bell and the email. */
@@ -61,6 +69,7 @@ enum NoticeType: string
             self::ApprovalsDigest => 'Open Approvals',
             self::Test => 'Open the portal',
             self::RiskDigest => 'Open the dashboard',
+            self::UpdateRequested, self::UpdateRequestDone => 'Open the project',
             default => 'Open the item',
         };
     }
@@ -73,6 +82,8 @@ enum NoticeType: string
             self::ApprovalReturned => 'warning',
             self::ApprovalRejected => 'danger',
             self::RiskDigest => 'warning',
+            self::UpdateRequested => 'warning',
+            self::UpdateRequestDone => 'success',
             default => 'info',
         };
     }
@@ -84,6 +95,8 @@ enum NoticeType: string
             self::ApprovalReturned => 'heroicon-o-arrow-uturn-left',
             self::ApprovalRejected => 'heroicon-o-x-circle',
             self::RiskDigest => 'heroicon-o-flag',
+            self::UpdateRequested => 'heroicon-o-clipboard-document-list',
+            self::UpdateRequestDone => 'heroicon-o-clipboard-document-check',
             default => 'heroicon-o-inbox-arrow-down',
         };
     }

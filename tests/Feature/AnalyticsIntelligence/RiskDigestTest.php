@@ -159,6 +159,7 @@ it('emails each OFP approver the week’s flags, what waits in Approvals and the
             'GEF 5100 Tana river · PIR ratings of MU or worse · cleared on 22 Dec 2026: PIR 2026 (July 2025 to June 2026): development objective Satisfactory (S), implementation progress Moderately satisfactory (MS).',
             'Open now: 2 flags on 2 projects.',
             'Can’t check fully: 3 projects under implementation lack what a check needs, such as milestones or PIR ratings. The dashboard lists them.',
+            'Update requests: none open.',
             'Approvals: 2 items wait for an approver, 1 of them overdue.',
             'GEF sync: 2 runs this week, 1 failed. The last finished on 25 Dec 2026: Failed.',
         ])

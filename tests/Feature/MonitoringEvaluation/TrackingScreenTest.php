@@ -86,6 +86,7 @@ it("shows the tracking tables under a project's details, GEF's figures in the sa
         'PirRatingsRelationManager',
         'CountiesRelationManager',
         'RiskFlagsRelationManager',
+        'UpdateRequestsRelationManager',
     ]);
 });
 
