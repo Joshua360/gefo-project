@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByAgency;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByCycle;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByFocalArea;
+use App\Modules\AnalyticsIntelligence\Filament\Resources\UpdateRequests\UpdateRequestResource;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioOverview;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\RiskFlagsTable;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\UncheckedProjectsTable;
@@ -113,7 +114,7 @@ final class AdminPanelProvider extends PanelProvider
                     \App\Modules\PublicPortal\Filament\Resources\CmsMediaAssets\CmsMediaAssetResource::class,
                 ] : []),
 
-                // Ours (F01 step 6, F07 step 5b, F04 step 9): everywhere, for the roles their policies allow.
+                // Ours (F01 step 6, F07 step 5b, F04 step 9, F05 step 10d): everywhere, for the roles their policies allow.
                 ApprovalResource::class,
                 ProjectResource::class,
                 SyncRunResource::class,
@@ -121,6 +122,7 @@ final class AdminPanelProvider extends PanelProvider
                 UserResource::class,
                 AuditLogResource::class,
                 NoticeDeliveryResource::class,
+                UpdateRequestResource::class,
             ])
 
             ->widgets([

@@ -4,6 +4,7 @@ namespace App\Modules\AnalyticsIntelligence\RiskFlags;
 
 use App\Models\User;
 use App\Modules\AnalyticsIntelligence\Models\RiskFlag;
+use App\Modules\AnalyticsIntelligence\Models\UpdateRequest;
 use App\Modules\BusinessProcesses\Approvals\ApprovalInbox;
 use App\Modules\BusinessProcesses\Approvals\OverdueRule;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
@@ -26,7 +27,8 @@ use Illuminate\Database\Eloquent\Collection;
 /**
  * The approvers' weekly email (step 10c), on Mondays at 07:00 Nairobi time:
  * the risk flags raised and cleared in the past seven days, what is open,
- * the projects the flags can't check, what waits in Approvals, and the
+ * the projects the flags can't check, the open requests for an update
+ * (step 10d), what waits in Approvals, and the
  * week's GEF syncs. Every OFP approver who may open the dashboard gets it,
  * once a week however often it runs; it tells nobody about a project they
  * can't reach.
@@ -95,6 +97,7 @@ final readonly class RiskDigest
         $lines[] = $unchecked === 0
             ? 'Every project under implementation has what the checks need.'
             : 'Can’t check fully: '.self::count($unchecked, 'project').' under implementation '.($unchecked === 1 ? 'lacks' : 'lack').' what a check needs, such as milestones or PIR ratings. The dashboard lists them.';
+        $lines[] = $this->requests($approver, $now);
         $lines[] = $this->approvals($approver, $now);
         $lines[] = $this->syncs($since);
 
@@ -149,6 +152,27 @@ final readonly class RiskDigest
             $this->rules->label($flag->rule),
             $detail,
         ]));
+    }
+
+    /** The requests for an update still open on projects the approver may reach (step 10d). */
+    private function requests(User $approver, CarbonImmutable $now): string
+    {
+        $today = $now->setTimezone($this->timezone())->toDateString();
+        $open = UpdateRequest::query()
+            ->open()
+            ->whereHas('project', static function (Builder $projects) use ($approver): void {
+                /** @var Builder<Project> $projects */
+                $projects->visibleTo($approver);
+            })
+            ->get(['id', 'due_on']);
+
+        if ($open->isEmpty()) {
+            return 'Update requests: none open.';
+        }
+
+        $overdue = $open->filter(static fn (UpdateRequest $request): bool => $request->isOverdue($today))->count();
+
+        return "Update requests: {$open->count()} open".($overdue === 0 ? '.' : ", {$overdue} of them overdue.");
     }
 
     private function approvals(User $approver, CarbonImmutable $now): string

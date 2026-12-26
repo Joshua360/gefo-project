@@ -52,6 +52,12 @@ enum Permission: string
     /** See the dashboard: the portfolio's totals (step 10b), and later its risk flags and STAR. */
     case DashboardView = 'dashboard.view';
 
+    /** Ask the agency staff who reach a flagged project for an update (step 10d). */
+    case UpdatesRequest = 'updates.request';
+
+    /** Mark a request for an update done, on a project the user reaches (step 10d). */
+    case UpdatesAnswer = 'updates.answer';
+
     /** Invite users, give them roles, and change settings. */
     case UsersManage = 'users.manage';
 }

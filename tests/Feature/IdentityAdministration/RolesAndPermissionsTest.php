@@ -20,18 +20,18 @@ dataset('access table', [
     ]],
     'agency staff' => ['agency_staff', [
         'projects.view_internal', 'projects.edit_tracking', 'projects.propose_correction',
-        'documents.view_restricted', 'documents.upload',
+        'documents.view_restricted', 'documents.upload', 'updates.answer',
     ]],
     'OFP approver' => ['ofp_approver', [
         'projects.access_all', 'projects.view_internal', 'projects.edit_tracking', 'projects.propose_correction',
         'projects.publish', 'documents.view_restricted', 'documents.upload', 'sync.fetch', 'sync.resolve',
-        'sync.upload_file', 'cms.publish', 'audit.view', 'dashboard.view',
+        'sync.upload_file', 'cms.publish', 'audit.view', 'dashboard.view', 'updates.request',
     ]],
     'content editor' => ['content_editor', ['cms.publish', 'community.moderate']],
     'super admin' => ['super_admin', [
         'projects.access_all', 'projects.view_internal', 'projects.edit_tracking', 'projects.propose_correction',
         'projects.publish', 'documents.view_restricted', 'documents.upload', 'sync.fetch', 'sync.resolve',
-        'sync.upload_file', 'cms.publish', 'community.moderate', 'audit.view', 'dashboard.view', 'users.manage',
+        'sync.upload_file', 'cms.publish', 'community.moderate', 'audit.view', 'dashboard.view', 'updates.request', 'updates.answer', 'users.manage',
     ]],
 ]);
 

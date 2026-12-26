@@ -4,6 +4,7 @@ namespace App\Modules\ProjectPortfolio\Models;
 
 use App\Models\User;
 use App\Modules\AnalyticsIntelligence\Models\RiskFlag;
+use App\Modules\AnalyticsIntelligence\Models\UpdateRequest;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
@@ -301,6 +302,16 @@ final class Project extends Model implements NamedInAuditLog
     public function riskFlags(): HasMany
     {
         return $this->hasMany(RiskFlag::class);
+    }
+
+    /**
+     * The requests for an update sent about the project (step 10d).
+     *
+     * @return HasMany<UpdateRequest, $this>
+     */
+    public function updateRequests(): HasMany
+    {
+        return $this->hasMany(UpdateRequest::class);
     }
 
     /**

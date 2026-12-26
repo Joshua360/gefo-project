@@ -73,6 +73,8 @@ enum AuditEvent: string
     case ApprovalRejected = 'approval_rejected';
     case ApprovalResubmitted = 'approval_resubmitted';
     case ApprovalWithdrawn = 'approval_withdrawn';
+    case UpdateRequested = 'update_requested';
+    case UpdateRequestDone = 'update_request_done';
 
     /**
      * Every event shares one log, so the Audit log screen can filter on it.
@@ -147,6 +149,8 @@ enum AuditEvent: string
             self::ApprovalRejected => 'Rejected an item in Approvals',
             self::ApprovalResubmitted => 'Sent a returned item in Approvals again',
             self::ApprovalWithdrawn => 'Withdrew an item from Approvals',
+            self::UpdateRequested => 'Asked the agency staff who reach a project for an update',
+            self::UpdateRequestDone => 'Marked a request for an update done',
         };
     }
 }
