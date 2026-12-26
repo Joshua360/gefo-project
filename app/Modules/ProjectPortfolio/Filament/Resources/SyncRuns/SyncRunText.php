@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns;
 
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedLabel;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRunFile;
 use Illuminate\Support\Str;
@@ -78,7 +79,7 @@ final class SyncRunText
         }
 
         if ($file->activities_total !== null) {
-            $parts[] = "{$file->activities_kept} of {$file->activities_total} activities are in Kenya";
+            $parts[] = sprintf('%d of %d %s are in Kenya', $file->activities_kept, $file->activities_total, FeedLabel::items($file->feed));
         }
 
         return implode(', ', $parts).'.';

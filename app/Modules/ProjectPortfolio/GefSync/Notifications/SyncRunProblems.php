@@ -5,10 +5,12 @@ namespace App\Modules\ProjectPortfolio\GefSync\Notifications;
 use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedLabel;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRunFile;
 use App\Modules\ProjectPortfolio\GefSync\Sync\LatestFeedFiles;
+use Illuminate\Support\Arr;
 
 /**
  * What about a finished run needs someone's attention: it failed, GEF's host
@@ -31,9 +33,16 @@ final readonly class SyncRunProblems
         }
 
         if ($run->trigger === SyncTrigger::Upload) {
+            // An approver may upload only the files that couldn't be downloaded.
+            $uploaded = $run->uploads()->orderBy('id')->pluck('feed')
+                ->map(static fn (string $feed): string => 'the '.lcfirst(FeedLabel::of($feed)))
+                ->all();
+
             $problems[] = sprintf(
-                "%s uploaded GEF's files by hand instead of downloading them. Reason given: %s",
+                '%s uploaded %s by hand instead of downloading %s. Reason given: %s',
                 $run->startedBy === null ? 'A server operator' : $run->startedBy->name,
+                Arr::join($uploaded, ', ', ' and '),
+                count($uploaded) === 1 ? 'it' : 'them',
                 $run->reason ?? '(none)',
             );
         }

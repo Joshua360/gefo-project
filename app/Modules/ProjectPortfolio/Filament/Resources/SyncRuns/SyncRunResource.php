@@ -5,6 +5,7 @@ namespace App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\Pages\ListSyncRuns;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedLabel;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRunFile;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncUpload;
@@ -179,7 +180,7 @@ final class SyncRunResource extends Resource
                         ->schema([
                             TextEntry::make('feed')
                                 ->label('File')
-                                ->state(fn (SyncRunFile $record): string => ucfirst($record->feed).' file'),
+                                ->state(fn (SyncRunFile $record): string => FeedLabel::of($record->feed)),
                             TextEntry::make('summary')
                                 ->hiddenLabel()
                                 ->state(fn (SyncRunFile $record): string => SyncRunText::file($record, $timezone)),
@@ -199,7 +200,7 @@ final class SyncRunResource extends Resource
                         ->state(fn (SyncRun $record) => $record->uploads()->orderBy('feed')->get(['id', 'sync_run_id', 'feed', 'file_name', 'sha256', 'bytes']))
                         ->schema([
                             TextEntry::make('file_name')
-                                ->label(fn (SyncUpload $record): string => ucfirst($record->feed).' file')
+                                ->label(fn (SyncUpload $record): string => FeedLabel::of($record->feed))
                                 ->placeholder('No name')
                                 ->state(fn (SyncUpload $record): ?string => $record->file_name === null ? null : $record->file_name.' ('.Number::fileSize($record->bytes).')'),
                             TextEntry::make('sha256')

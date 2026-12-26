@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync;
 
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportSource;
 use App\Modules\ProjectPortfolio\GefSync\Feed\FeedSource;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -15,6 +16,7 @@ final readonly class GefSyncSettings
      */
     public function __construct(
         public array $feeds,
+        public DatabaseExportSource $databaseExport,
         public string $country,
         public string $identifierPrefix,
         public int $maxFileBytes,
@@ -25,7 +27,7 @@ final readonly class GefSyncSettings
         public string $timezone = 'Africa/Nairobi',
         public int $manualCooldownMinutes = 15,
         public int $lockWaitSeconds = 300,
-        public int $jobTimeoutSeconds = 900,
+        public int $jobTimeoutSeconds = 1800,
         public int $staleDataDays = 30,
         public array $alertEmails = [],
     ) {
@@ -57,8 +59,12 @@ final readonly class GefSyncSettings
             throw new InvalidArgumentException('gef_sync cooldown, wait and stale-data limits must be positive numbers.');
         }
 
-        if ($jobTimeoutSeconds <= $lockWaitSeconds + 4 * count($feeds) * $timeoutSeconds) {
-            throw new InvalidArgumentException('gef_sync.job_timeout_seconds must be longer than lock_wait_seconds plus four downloads of each file at timeout_seconds.');
+        if (in_array(DatabaseExportSource::KEY, array_map(static fn (FeedSource $feed): string => $feed->key, $feeds), true)) {
+            throw new InvalidArgumentException('gef_sync.feeds must not use the name "'.DatabaseExportSource::KEY.'": it is the project database export\'s.');
+        }
+
+        if ($jobTimeoutSeconds <= $lockWaitSeconds + 4 * count($feeds) * $timeoutSeconds + $databaseExport->timeLimitSeconds + $timeoutSeconds) {
+            throw new InvalidArgumentException('gef_sync.job_timeout_seconds must be longer than lock_wait_seconds, plus four downloads of each IATI file at timeout_seconds, plus the database export\'s time limit and one more download.');
         }
 
         foreach ($alertEmails as $email) {
@@ -83,6 +89,7 @@ final readonly class GefSyncSettings
 
         return new self(
             feeds: $feeds,
+            databaseExport: DatabaseExportSource::fromConfig((array) ($config['database_export'] ?? [])),
             country: (string) ($config['country'] ?? ''),
             identifierPrefix: (string) ($config['identifier_prefix'] ?? ''),
             maxFileBytes: (int) ($config['max_file_bytes'] ?? 0),
@@ -99,9 +106,15 @@ final readonly class GefSyncSettings
         );
     }
 
-    /** @return list<string> */
+    /** @return list<string> the IATI files' names */
     public function feedKeys(): array
     {
         return array_map(static fn (FeedSource $feed): string => $feed->key, $this->feeds);
+    }
+
+    /** @return list<string> every source a run reads: the IATI files, then the project database export */
+    public function sourceKeys(): array
+    {
+        return [...$this->feedKeys(), DatabaseExportSource::KEY];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Uploads;
 
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExports;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportSource;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidFeed;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidUpload;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
@@ -9,9 +11,11 @@ use App\Modules\ProjectPortfolio\GefSync\Parsing\IatiFeedReader;
 use Illuminate\Support\Number;
 
 /**
- * GEF's files as an approver uploaded them, checked: one for each of GEF's
- * files, each a readable IATI file within the size limit. The run reads them
- * again with the same parser and applies the same review rules as a download.
+ * GEF's files as an approver uploaded them, checked: any of the IATI files
+ * and the project database export, each readable and within the size limit.
+ * The run downloads the ones not uploaded, so it still compares the whole
+ * of GEF's data with the portal, reads the uploaded ones again with the
+ * same parser, and applies the same review rules as to a download.
  */
 final readonly class UploadedFeeds
 {
@@ -19,30 +23,35 @@ final readonly class UploadedFeeds
     private function __construct(public array $files) {}
 
     /**
-     * Every file is needed, because the run compares the whole feed with the
-     * portal: a project missing from an absent file would look gone.
-     *
      * @param  array<string, UploadedFeedFile>  $files  by feed
      *
      * @throws InvalidUpload
      */
-    public static function check(array $files, GefSyncSettings $settings, IatiFeedReader $reader): self
+    public static function check(array $files, GefSyncSettings $settings, IatiFeedReader $reader, DatabaseExports $exports): self
     {
-        $expected = $settings->feedKeys();
+        $expected = $settings->sourceKeys();
 
         foreach (array_keys($files) as $feed) {
             if (! in_array($feed, $expected, true)) {
-                throw new InvalidUpload(sprintf('There is no GEF file called "%s". Upload one file for each of: %s.', $feed, implode(', ', $expected)));
+                throw new InvalidUpload(sprintf('There is no GEF file called "%s". Upload any of: %s.', $feed, implode(', ', $expected)));
             }
+        }
+
+        if ($files === []) {
+            throw new InvalidUpload(sprintf('Upload at least one file: %s.', implode(', ', $expected)));
         }
 
         $checked = [];
         $hashes = [];
 
         foreach ($expected as $feed) {
-            $file = $files[$feed] ?? throw new InvalidUpload(sprintf('The %s file is missing. Upload one file for each of: %s.', $feed, implode(', ', $expected)));
+            $file = $files[$feed] ?? null;
 
-            self::checkContents($feed, $file->contents, $settings, $reader);
+            if ($file === null) {
+                continue;
+            }
+
+            self::checkContents($feed, $file->contents, $settings, $reader, $exports);
 
             $hash = hash('sha256', $file->contents);
 
@@ -57,15 +66,27 @@ final readonly class UploadedFeeds
         return new self($checked);
     }
 
-    private static function checkContents(string $feed, string $contents, GefSyncSettings $settings, IatiFeedReader $reader): void
+    private static function checkContents(string $feed, string $contents, GefSyncSettings $settings, IatiFeedReader $reader, DatabaseExports $exports): void
     {
         if (strlen($contents) > $settings->maxFileBytes) {
             throw new InvalidUpload(sprintf('The %s file is larger than the %s limit.', $feed, Number::fileSize($settings->maxFileBytes)));
         }
 
-        // The database keeps the file as UTF-8 text, as IATI requires.
+        // The database keeps the file as UTF-8 text, as IATI requires and gef.org writes the export.
         if (! mb_check_encoding($contents, 'UTF-8') || str_contains($contents, "\0")) {
-            throw new InvalidUpload("The {$feed} file is not UTF-8 text, so it is not one of GEF's IATI files.");
+            throw new InvalidUpload($feed === DatabaseExportSource::KEY
+                ? 'The database file is not UTF-8 text, so it is not GEF’s project database export.'
+                : "The {$feed} file is not UTF-8 text, so it is not one of GEF's IATI files.");
+        }
+
+        if ($feed === DatabaseExportSource::KEY) {
+            try {
+                $exports->read($contents);
+            } catch (InvalidFeed $invalid) {
+                throw new InvalidUpload("The database file was refused. {$invalid->getMessage()}");
+            }
+
+            return;
         }
 
         try {

@@ -76,7 +76,7 @@ it('records a fetch request as queued and leaves the work to a queue worker', fu
         ->and($run->started_at)->toBeNull();
     Http::assertNothingSent();
     Queue::assertPushed(RunGefSync::class, fn (RunGefSync $job): bool => $job->syncRunId === $run->id
-        && $job->timeout === 900
+        && $job->timeout === 1800
         && $job->tries === 1);
 
     // What the worker does with it.

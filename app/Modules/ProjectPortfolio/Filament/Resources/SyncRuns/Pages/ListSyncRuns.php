@@ -4,10 +4,13 @@ namespace App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\Pages;
 
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunActions;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportSource;
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedLabel;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRunFile;
 use App\Modules\ProjectPortfolio\GefSync\Sync\LatestFeedFiles;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Arr;
 
 final class ListSyncRuns extends ListRecords
 {
@@ -22,17 +25,23 @@ final class ListSyncRuns extends ListRecords
     public function getSubheading(): string
     {
         $settings = app(GefSyncSettings::class);
-        $files = app(LatestFeedFiles::class)->all();
+        $latest = app(LatestFeedFiles::class);
+        $files = $latest->all();
+        $export = $latest->for(DatabaseExportSource::KEY);
+
+        if ($export !== null) {
+            $files[DatabaseExportSource::KEY] = $export;
+        }
 
         $source = $files === []
             ? 'No run has read GEF’s files yet.'
-            : 'The portal has GEF’s data from '.implode(' and ', array_map(
-                fn (string $feed, SyncRunFile $file): string => "the {$feed} file ".($file->generated_at === null
+            : 'The portal has GEF’s data from '.Arr::join(array_map(
+                fn (string $feed, SyncRunFile $file): string => 'the '.lcfirst(FeedLabel::of($feed)).' '.($file->generated_at === null
                     ? '(no date in the file)'
                     : 'generated '.$file->generated_at->setTimezone(SyncRunResource::displayTimezone())->format('j M Y')),
                 array_keys($files),
                 $files,
-            )).'.';
+            ), ', ', ' and ').'.';
 
         $zone = $settings->timezone === 'Africa/Nairobi' ? 'Nairobi time' : $settings->timezone;
 

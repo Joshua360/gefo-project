@@ -14,12 +14,16 @@ enum FeedOrigin: string
     /** A file an approver uploaded. */
     case Upload = 'upload';
 
+    /** GEF's project database at www.thegef.org, which serves the export (D21). */
+    case GefWebsite = 'gef_website';
+
     public function label(): string
     {
         return match ($this) {
             self::Gef => "GEF's host",
             self::IatiCopy => "IATI's cached copy",
             self::Upload => 'the uploaded file',
+            self::GefWebsite => 'gef.org',
         };
     }
 }
