@@ -10,6 +10,7 @@ use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFields;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldText;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldWriter;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\PublicData\PublicDataChanges;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Access\Gate;
 
@@ -31,6 +32,7 @@ final readonly class ProjectCorrections
         private Gate $gate,
         private SyncedFieldWriter $writer,
         private AuditTrail $audit,
+        private PublicDataChanges $publicData,
     ) {}
 
     /**
@@ -75,7 +77,9 @@ final readonly class ProjectCorrections
     private function keepGefValue(Project $project, string $field, mixed $value, mixed $gefValue, string $reason, User $sender): void
     {
         if (SyncedFields::same($value, $gefValue)) {
-            $project->overrides()->where('field', $field)->delete();
+            if ($project->overrides()->where('field', $field)->delete() > 0) {
+                $this->publicData->project($project);
+            }
 
             return;
         }

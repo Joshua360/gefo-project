@@ -7,11 +7,17 @@ use App\Modules\BusinessProcesses\Approvals\ApprovalInbox;
 use App\Modules\BusinessProcesses\Approvals\ApprovalKind;
 use App\Modules\BusinessProcesses\Approvals\ApprovalKinds;
 use App\Modules\BusinessProcesses\Approvals\Approvals;
+use App\Modules\BusinessProcesses\Approvals\OverdueRule;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
+use App\Modules\BusinessProcesses\Enums\DeliveryStatus;
+use App\Modules\BusinessProcesses\Enums\NoticeType;
 use App\Modules\BusinessProcesses\Filament\Resources\Approvals\Pages\ListApprovals;
 use App\Modules\BusinessProcesses\Filament\Resources\Approvals\Pages\ViewApproval;
+use App\Modules\BusinessProcesses\Filament\Resources\NoticeDeliveries\NoticeDeliveryResource;
 use App\Modules\BusinessProcesses\Models\ApprovalEvent;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
+use App\Modules\BusinessProcesses\Models\NoticeDelivery;
+use App\Modules\BusinessProcesses\Policies\ApprovalItemPolicy;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectResource;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use Closure;
@@ -33,7 +39,8 @@ use Illuminate\Support\Facades\Gate;
  * Approvals (step 9, AP1): what waits for an OFP approver before the public
  * sees it, oldest first. Approvers take an item, then approve it, return it
  * with what should change, or reject it. The people who sent it follow it
- * here, send it again once fixed, or withdraw it. Who sees which items is
+ * here, send it again once fixed, or withdraw it. An item waiting too long
+ * for an approver is marked overdue (OverdueRule). Who sees which items is
  * ApprovalInbox's rule; ApprovalActions has the buttons.
  */
 final class ApprovalResource extends Resource
@@ -76,9 +83,31 @@ final class ApprovalResource extends Resource
         return $waiting === 0 ? null : (string) $waiting;
     }
 
+    /** Red for an approver while anything they can reach is overdue. */
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return self::anyOverdue() ? 'danger' : null;
+    }
+
     public static function getNavigationBadgeTooltip(): string
     {
-        return 'Items waiting for you';
+        return self::anyOverdue() ? 'Items waiting for you. Some are overdue.' : 'Items waiting for you';
+    }
+
+    private static function anyOverdue(): bool
+    {
+        return once(static function (): bool {
+            $user = Filament::auth()->user();
+
+            if (! $user instanceof User || ! app(ApprovalItemPolicy::class)->mayApprove($user)) {
+                return false;
+            }
+
+            $items = app(ApprovalInbox::class)->itemsFor($user);
+            app(OverdueRule::class)->scope($items);
+
+            return $items->exists();
+        });
     }
 
     /** @return Builder<ApprovalItem> */
@@ -98,6 +127,7 @@ final class ApprovalResource extends Resource
     public static function table(Table $table): Table
     {
         $timezone = SyncRunResource::displayTimezone();
+        $overdue = app(OverdueRule::class);
 
         return $table
             ->columns([
@@ -128,19 +158,27 @@ final class ApprovalResource extends Resource
                     ->description(fn (ApprovalItem $record): ?string => $record->status === ApprovalStatus::InReview
                         ? 'With '.($record->reviewer->name ?? 'an approver')
                         : null),
+                TextColumn::make('waited')
+                    ->label('Waiting')
+                    ->badge()
+                    ->state(fn (ApprovalItem $record): ?string => self::withApprovers($record) ? ApprovalText::waited($record, $overdue) : null)
+                    ->color(fn (ApprovalItem $record): string => $overdue->isOverdue($record) ? 'danger' : 'gray')
+                    ->placeholder('-'),
             ])
             ->filters([
                 SelectFilter::make('state')
                     ->label('Show')
                     ->options([
                         'waiting' => 'Waiting for an approver',
+                        'overdue' => "Overdue: waiting {$overdue->workingDays} working days or more",
                         'returned' => 'Returned for changes',
                         'decided' => 'Approved, rejected or withdrawn',
                     ])
                     ->default('waiting')
-                    ->query(function (Builder $query, array $data): void {
+                    ->query(function (Builder $query, array $data) use ($overdue): void {
                         match ($data['value'] ?? null) {
                             'waiting' => $query->whereIn('status', ApprovalStatus::WITH_APPROVERS),
+                            'overdue' => $overdue->scope($query),
                             'returned' => $query->where('status', ApprovalStatus::Returned->value),
                             'decided' => $query->whereIn('status', ApprovalStatus::FINAL),
                             default => null,
@@ -164,6 +202,7 @@ final class ApprovalResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         $timezone = SyncRunResource::displayTimezone();
+        $overdue = app(OverdueRule::class);
 
         return $schema->components([
             Section::make('Item')
@@ -187,6 +226,13 @@ final class ApprovalResource extends Resource
                     TextEntry::make('submitted_at')
                         ->label('Sent by')
                         ->state(fn (ApprovalItem $record): string => ApprovalText::sent($record).' Nairobi time'),
+                    TextEntry::make('waited')
+                        ->label('Waiting for an approver')
+                        ->badge()
+                        ->visible(fn (ApprovalItem $record): bool => self::withApprovers($record))
+                        ->state(fn (ApprovalItem $record): string => ApprovalText::waited($record, $overdue))
+                        ->color(fn (ApprovalItem $record): string => $overdue->isOverdue($record) ? 'danger' : 'gray')
+                        ->helperText("Overdue after {$overdue->workingDays} working days."),
                     TextEntry::make('note')
                         ->label(fn (ApprovalItem $record): string => app(ApprovalKinds::class)->has($record->kind) && app(ApprovalKinds::class)->get($record->kind)->needsReason()
                             ? 'Their reason'
@@ -249,7 +295,46 @@ final class ApprovalResource extends Resource
                                 ->placeholder('-'),
                         ]),
                 ]),
+            Section::make('Notices')
+                ->description('Who was told about this item, in the bell and by email. “Notices sent” lists every notice.')
+                ->visible(fn (): bool => Gate::allows('viewAny', NoticeDelivery::class))
+                ->collapsible()
+                ->schema([
+                    RepeatableEntry::make('noticeDeliveries')
+                        ->hiddenLabel()
+                        ->placeholder('Nobody was sent a notice about it.')
+                        ->columns(5)
+                        ->schema([
+                            TextEntry::make('created_at')
+                                ->label('When (Nairobi time)')
+                                ->dateTime('j M Y, H:i', $timezone),
+                            TextEntry::make('notice')
+                                ->label('Notice')
+                                ->formatStateUsing(fn (NoticeType $state): string => $state->label()),
+                            TextEntry::make('user.name')
+                                ->label('To'),
+                            TextEntry::make('in_app_status')
+                                ->label('In the bell')
+                                ->badge()
+                                ->formatStateUsing(fn (DeliveryStatus $state): string => $state->label())
+                                ->color(fn (DeliveryStatus $state): string => $state->color())
+                                ->placeholder('-'),
+                            TextEntry::make('email_status')
+                                ->label('Email')
+                                ->badge()
+                                ->formatStateUsing(fn (DeliveryStatus $state): string => $state->label())
+                                ->color(fn (DeliveryStatus $state): string => $state->color())
+                                ->helperText(fn (NoticeDelivery $record): ?string => NoticeDeliveryResource::emailDetail($record))
+                                ->placeholder('In the bell only; approvers get the daily digest'),
+                        ]),
+                ]),
         ]);
+    }
+
+    /** Waiting for an approver: sent and not taken, or in review. */
+    private static function withApprovers(ApprovalItem $item): bool
+    {
+        return in_array($item->status->value, ApprovalStatus::WITH_APPROVERS, true);
     }
 
     public static function getPages(): array

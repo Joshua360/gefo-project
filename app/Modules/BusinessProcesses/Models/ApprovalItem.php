@@ -89,6 +89,16 @@ final class ApprovalItem extends Model implements NamedInAuditLog
     }
 
     /**
+     * The notices sent about it (step 9d), newest first.
+     *
+     * @return HasMany<NoticeDelivery, $this>
+     */
+    public function noticeDeliveries(): HasMany
+    {
+        return $this->hasMany(NoticeDelivery::class)->orderByDesc('id');
+    }
+
+    /**
      * Items not decided yet.
      *
      * @param  Builder<self>  $query

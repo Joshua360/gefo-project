@@ -24,6 +24,7 @@ parameters:
         - app/Shared/DTOs/PublicProjectQuery.php
         - app/Shared/DTOs/PublicProjectFilterOptions.php
         - app/Shared/DTOs/PublicFilterOption.php
+        - app/Shared/Events/PublicDataChanged.php
         - database/factories/CycleFactory.php
         - database/factories/AgencyFactory.php
         - database/factories/ProjectFactory.php

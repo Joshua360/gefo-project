@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Modules\BusinessProcesses\Filament\Resources\Approvals\ApprovalResource;
+use App\Modules\BusinessProcesses\Filament\Resources\NoticeDeliveries\NoticeDeliveryResource;
 use App\Modules\IdentityAdministration\Access\TwoFactorRequirement;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\AcceptInvitation;
 use App\Modules\IdentityAdministration\Filament\Pages\Auth\EditStaffProfile;
@@ -72,6 +73,10 @@ final class AdminPanelProvider extends PanelProvider
             ->unsavedChangesAlerts()
             ->broadcasting(false)
 
+            // Each person's own notices (step 9d, J2), from Laravel's notifications table.
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
+
             // Staff sign-in (F07, step 5): one login, two-factor required,
             // invitations instead of sign-up.
             ->login(StaffLogin::class)
@@ -109,6 +114,7 @@ final class AdminPanelProvider extends PanelProvider
                 ReviewItemResource::class,
                 UserResource::class,
                 AuditLogResource::class,
+                NoticeDeliveryResource::class,
             ])
 
             ->widgets($cmsIsOpen ? [

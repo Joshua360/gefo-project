@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -40,4 +41,19 @@ function mailServerRefuses(): void
     config(['mail.default' => 'refusing', 'mail.mailers.refusing' => ['transport' => 'refusing']]);
     // Notification::fake() also replaced the container's manager, so build a new one.
     Notification::swap(new ChannelManager(app()));
+}
+
+/**
+ * A mail server that accepts every message and keeps it, so a test can read
+ * what was sent. The portal counts it as set up, unlike the array mailer.
+ */
+function mailServerCaptures(): ArrayTransport
+{
+    $transport = new ArrayTransport;
+    Mail::extend('capturing', static fn () => $transport);
+
+    config(['mail.default' => 'capturing', 'mail.mailers.capturing' => ['transport' => 'capturing']]);
+    Notification::swap(new ChannelManager(app()));
+
+    return $transport;
 }

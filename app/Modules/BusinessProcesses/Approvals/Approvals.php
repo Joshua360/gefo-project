@@ -5,6 +5,7 @@ namespace App\Modules\BusinessProcesses\Approvals;
 use App\Models\User;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\BusinessProcesses\Enums\ApprovalStep;
+use App\Modules\BusinessProcesses\Events\ApprovalStepTaken;
 use App\Modules\BusinessProcesses\Models\ApprovalEvent;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\BusinessProcesses\Models\ApprovalRevision;
@@ -13,6 +14,7 @@ use App\Modules\ProjectPortfolio\Models\Project;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Access\Gate;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +27,8 @@ use Illuminate\Support\Facades\DB;
  * Every step runs in one transaction: it locks the project, then the item;
  * checks the user may take the step and the item is where the step starts;
  * makes the change; and writes the item's history and the audit log. A
- * refusal (ApprovalRefused, AuthorizationException) changes nothing.
+ * refusal (ApprovalRefused, AuthorizationException) changes nothing. Once
+ * the step is saved, ApprovalStepTaken tells the right people (step 9d).
  */
 final readonly class Approvals
 {
@@ -37,6 +40,7 @@ final readonly class Approvals
         private AuditTrail $audit,
         private ApprovalKinds $kinds,
         private FourEyesRule $fourEyes,
+        private Dispatcher $events,
     ) {}
 
     /**
@@ -378,6 +382,9 @@ final readonly class Approvals
             ...($text === null ? [] : [in_array($step->value, ApprovalStep::NEED_A_REASON, true) ? 'reason' : 'note' => $text]),
             ...$details,
         ], $user);
+
+        // Sent after the transaction commits, and dropped if it rolls back.
+        $this->events->dispatch(new ApprovalStepTaken($item->id, $step, (int) $user->getKey(), $text));
     }
 
     /**

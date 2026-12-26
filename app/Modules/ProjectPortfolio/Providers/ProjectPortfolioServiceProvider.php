@@ -15,6 +15,8 @@ use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
 use App\Modules\ProjectPortfolio\GefSync\Notifications\SendSyncRunNotifications;
 use App\Modules\ProjectPortfolio\GefSync\Running\NightlySync;
+use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\Models\ProjectOverride;
 use App\Modules\ProjectPortfolio\PublicData\CsvPublicProjectExport;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPortfolioSummary;
 use App\Modules\ProjectPortfolio\PublicData\EloquentPublicCycleCatalog;
@@ -24,6 +26,7 @@ use App\Modules\ProjectPortfolio\PublicData\EloquentPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\InMemoryPublicProjectSearch;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicDocuments;
 use App\Modules\ProjectPortfolio\PublicData\NoPublicInsights;
+use App\Modules\ProjectPortfolio\PublicData\PublicDataChanges;
 use App\Modules\ProjectPortfolio\PublicData\PublicDataSource;
 use App\Modules\ProjectPortfolio\Publishing\ProjectPublicationApproval;
 use App\Shared\Contracts\PortfolioSummary;
@@ -40,7 +43,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * F01 project portfolio: gives the public pages real data where they should
- * have it, and sets up the GEF sync.
+ * have it, says when that data changes (PublicDataChanged), and sets up the
+ * GEF sync.
  */
 final class ProjectPortfolioServiceProvider extends ServiceProvider
 {
@@ -71,6 +75,7 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(Dispatcher::class)->listen(SyncRunFinished::class, SendSyncRunNotifications::class);
+        $this->watchPublicData();
 
         if ($this->app->runningInConsole()) {
             $this->commands([SyncFromGefCommand::class, ReconciliationCommand::class]);
@@ -85,6 +90,23 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
                 ->dailyAt($settings->nightlyAt)
                 ->timezone($settings->timezone);
         });
+    }
+
+    /** PublicDataChanged (J3) for changes Eloquent sees; PublicDataChanges says which call it themselves. */
+    private function watchPublicData(): void
+    {
+        // Eloquent sends `updated` only when a column changed.
+        $projectChanged = function (Project $project): void {
+            $this->app->make(PublicDataChanges::class)->projectSaved($project);
+        };
+        Project::created($projectChanged);
+        Project::updated($projectChanged);
+
+        $correctionChanged = function (ProjectOverride $override): void {
+            $this->app->make(PublicDataChanges::class)->project($override->project_id);
+        };
+        ProjectOverride::saved($correctionChanged);
+        ProjectOverride::deleted($correctionChanged);
     }
 
     private function registerPublicData(): void

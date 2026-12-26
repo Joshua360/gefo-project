@@ -11,6 +11,7 @@ use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFields;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldText;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldWriter;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\PublicData\PublicDataChanges;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
@@ -24,6 +25,7 @@ final readonly class FieldDecisions
     public function __construct(
         private ReviewItems $items,
         private SyncedFieldWriter $writer,
+        private PublicDataChanges $publicData,
     ) {}
 
     /**
@@ -40,7 +42,10 @@ final readonly class FieldDecisions
 
                 $this->writer->write($project, $field, $item->new_value);
                 $project->save();
-                $project->overrides()->where('field', $field)->delete();
+                if ($project->overrides()->where('field', $field)->delete() > 0) {
+                    $this->publicData->project($project);
+                }
+
                 $project->unsetRelation('overrides');
 
                 return [
