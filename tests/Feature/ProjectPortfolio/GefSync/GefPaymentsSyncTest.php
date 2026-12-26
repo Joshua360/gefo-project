@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\ProjectPortfolio\GefSync\Database\GefDatabaseNormaliser;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
@@ -108,7 +109,7 @@ it('downloads and reads files an older normaliser read, once, so projects get th
         ->and(paymentsOf('9708'))->toHaveCount(5)
         ->and(paymentsOf('3808'))->toHaveCount(3)
         ->and(SyncChange::query()->where('sync_run_id', $upgrade->id)->where('field', 'gef_disbursements')->count())->toBe(4)
-        ->and(SyncRunFile::query()->where('sync_run_id', $upgrade->id)->pluck('reader_version')->all())
-        ->toBe([GefActivityNormaliser::READER_VERSION, GefActivityNormaliser::READER_VERSION])
+        ->and(SyncRunFile::query()->where('sync_run_id', $upgrade->id)->orderBy('id')->pluck('reader_version')->all())
+        ->toBe([GefActivityNormaliser::READER_VERSION, GefActivityNormaliser::READER_VERSION, GefDatabaseNormaliser::READER_VERSION])
         ->and($next->status)->toBe(SyncStatus::UpToDate);
 });

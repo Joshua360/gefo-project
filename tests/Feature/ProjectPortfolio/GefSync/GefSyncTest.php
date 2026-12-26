@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
+use App\Modules\ProjectPortfolio\GefSync\Database\GefDatabaseNormaliser;
 use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
 use App\Modules\ProjectPortfolio\GefSync\Enums\ReviewResolution;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
@@ -15,6 +16,7 @@ use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SourceSnapshot;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
+use App\Modules\ProjectPortfolio\GefSync\Models\SyncRunFile;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -24,35 +26,17 @@ use Database\Seeders\CycleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Tests\Feature\ProjectPortfolio\GefSync\FakeGefHosts;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->seed([CycleSeeder::class, AgencySeeder::class]);
 
-    // What GEF's host and IATI's copy serve. Tests edit these between runs.
-    $fixtures = dirname(__DIR__, 3).'/Fixtures/GefFeed';
-    $this->files = [
-        'kenya' => (string) file_get_contents("{$fixtures}/kenya.xml"),
-        'regional' => (string) file_get_contents("{$fixtures}/regional.xml"),
-    ];
-    $this->hostsDown = [];
-
-    Http::preventStrayRequests();
-    Http::fake(function (Request $request) {
-        $host = (string) parse_url($request->url(), PHP_URL_HOST);
-
-        if (in_array($host, $this->hostsDown, true)) {
-            return Http::response('Service unavailable', 503);
-        }
-
-        $body = $this->files[preg_match('/KE\.xml|gef-ke\.xml/', $request->url()) === 1 ? 'kenya' : 'regional'];
-        $etag = '"'.hash('sha256', $host.$body).'"';
-
-        return $request->hasHeader('If-None-Match', $etag)
-            ? Http::response('', 304)
-            : Http::response($body, 200, ['ETag' => $etag]);
-    });
+    // What GEF's host, IATI's copy and gef.org serve. Tests edit these between runs.
+    $this->hosts = FakeGefHosts::install();
+    $this->files = &$this->hosts->files;
+    $this->hostsDown = &$this->hosts->down;
 
     $this->sync = fn (): SyncRun => app(GefSync::class)->run(SyncTrigger::Console);
 
@@ -72,6 +56,7 @@ beforeEach(function () {
 });
 
 it('creates a draft for each Kenyan project on the first run', function () {
+    $this->freezeSecond();
     $run = ($this->sync)();
 
     expect($run->status)->toBe(SyncStatus::Succeeded)
@@ -121,6 +106,8 @@ it('creates a draft for each Kenyan project on the first run', function () {
         ])->all())->toBe([
             ['kenya', FeedOrigin::Gef, false, 4, 4, '2026-10-20 12:14:12'],
             ['regional', FeedOrigin::Gef, false, 6, 4, '2026-10-20 12:14:23'],
+            // gef.org prepares the export as the run asks: 15 of its 23 projects are Kenyan.
+            ['database', FeedOrigin::GefWebsite, false, 23, 15, now()->utc()->toDateTimeString()],
         ]);
 });
 
@@ -151,7 +138,8 @@ it("stops early when GEF's files haven't changed", function () {
     $second = ($this->sync)();
 
     expect($second->status)->toBe(SyncStatus::UpToDate)
-        ->and($second->files()->pluck('not_modified')->all())->toBe([true, true])
+        // gef.org can't say "not modified", so the run downloads the export and compares it.
+        ->and($second->files()->orderBy('id')->pluck('not_modified')->all())->toBe([true, true, true])
         ->and(SyncChange::query()->count())->toBe(8)
         ->and(SourceSnapshot::query()->count())->toBe(8);
 
@@ -322,7 +310,7 @@ it("uses IATI's copy when GEF's host is down", function () {
 
     expect($run->status)->toBe(SyncStatus::Succeeded)
         ->and($run->projects_created)->toBe(8)
-        ->and($run->files()->orderBy('id')->pluck('origin')->all())->toBe([FeedOrigin::IatiCopy, FeedOrigin::IatiCopy]);
+        ->and($run->files()->orderBy('id')->pluck('origin')->all())->toBe([FeedOrigin::IatiCopy, FeedOrigin::IatiCopy, FeedOrigin::GefWebsite]);
 });
 
 it('fails clearly when neither GEF nor IATI has the files', function () {
@@ -333,6 +321,60 @@ it('fails clearly when neither GEF nor IATI has the files', function () {
     expect($run->status)->toBe(SyncStatus::Failed)
         ->and($run->error)->toBe("The kenya file could not be downloaded. GEF's host answered with HTTP 503. IATI's cached copy answered with HTTP 503.")
         ->and($run->finished_at)->not->toBeNull();
+});
+
+it('fails, changing nothing, when gef.org can’t give its export', function () {
+    $this->hostsDown = [FakeGefHosts::GEF_WEBSITE_HOST];
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Failed)
+        ->and($run->error)->toBe('GEF’s project database export could not be fetched from gef.org. gef.org answered with HTTP 503. If this keeps happening, download it from gef.org’s project database in a browser (Download CSV) and upload it on the GEF sync screen.')
+        ->and($run->files()->count())->toBe(0)
+        ->and(Project::query()->count())->toBe(0);
+});
+
+it('refuses an export with no project in Kenya and changes nothing', function () {
+    $this->hosts->export = (string) preg_replace('/^.*\bKenya\b.*\R/m', '', $this->hosts->export);
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Failed)
+        ->and($run->error)->toBe('GEF’s project database export was refused. It lists no projects in the configured country, so it is probably broken.')
+        ->and(Project::query()->count())->toBe(0);
+});
+
+it('lists the export’s skipped rows with the IATI files’', function () {
+    $lewa = '"Lewa Wildlife Conservancy",18,Kenya,Biodiversity,"Medium-size Project"';
+    expect(substr_count($this->hosts->export, $lewa))->toBe(1);
+    $this->hosts->export = str_replace($lewa, str_replace('Medium-size Project', 'Small Grant', $lewa), $this->hosts->export);
+
+    $run = ($this->sync)();
+
+    expect($run->status)->toBe(SyncStatus::Succeeded)
+        ->and($run->activities_skipped)->toBe(1)
+        ->and($run->warnings)->toBe(['database: GEF project 18 (row 24) was skipped: its type "Small Grant" is not one the portal knows.'])
+        ->and($run->files()->where('feed', 'database')->value('activities_kept'))->toBe(14);
+});
+
+it('reads every file again when only the export changed', function () {
+    ($this->sync)();
+    $this->hosts->export = str_replace('"Lewa Wildlife Conservancy"', '"Lewa Wildlife Conservancy Trust"', $this->hosts->export);
+
+    $second = ($this->sync)();
+
+    expect($second->status)->toBe(SyncStatus::Succeeded)
+        ->and($second->files()->orderBy('id')->pluck('not_modified')->all())->toBe([false, false, false])
+        // Step 3c only reads the export: IATI's files are unchanged, so nothing changes.
+        ->and($second->changes_applied)->toBe(0)
+        ->and(SyncChange::query()->count())->toBe(8);
+});
+
+it('reads the export again when the portal reads exports differently', function () {
+    ($this->sync)();
+    SyncRunFile::query()->where('feed', 'database')->update(['reader_version' => GefDatabaseNormaliser::READER_VERSION - 1]);
+
+    expect(($this->sync)()->status)->toBe(SyncStatus::Succeeded);
 });
 
 it('queues an implementing agency the portal does not know, once', function () {
@@ -413,4 +455,15 @@ it('refuses an overlong reason before running', function () {
     $this->artisan('gef:sync', ['--reason' => str_repeat('x', 501)])->assertExitCode(2);
 
     expect(SyncRun::query()->count())->toBe(0);
+});
+
+it('refuses to roll back once a run has recorded an export from gef.org, and rolls back otherwise', function () {
+    $migration = require database_path('migrations/2026_12_26_140000_add_gef_website_origin_to_sync_run_files_table.php');
+
+    $migration->down();
+    $migration->up();
+    ($this->sync)();
+
+    expect(fn () => $migration->down())->toThrow(RuntimeException::class, 'Runs have recorded GEF’s project database export from gef.org, and rolling back would refuse those records. Nothing was changed.')
+        ->and(SyncRun::query()->where('status', SyncStatus::Succeeded)->count())->toBe(1);
 });

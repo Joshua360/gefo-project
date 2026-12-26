@@ -19,13 +19,31 @@ return [
         ],
     ],
 
-    // An activity is kept when this country is one of its recipient countries.
+    // GEF's project database export (D21): every GEF project with its
+    // countries, type, focal areas, agencies, grant, co-financing, status,
+    // funding source and GEF period. The run opens the "Download CSV" link as
+    // a browser without JavaScript would: it keeps the cookie gef.org sets
+    // and follows gef.org's progress pages until the file is ready: about 70
+    // pages, with a second's pause between them, over about 5 minutes. It
+    // talks only to the link's host.
+    'database_export' => [
+        'url' => 'https://www.thegef.org/projects-operations/database/export?page&_format=csv',
+        // A project is kept when this name is one of its countries.
+        'country_name' => 'Kenya',
+        'max_steps' => 300,
+        'time_limit_seconds' => 600,
+        'step_pause_milliseconds' => 1000,
+    ],
+
+    // An activity in GEF's IATI files is kept when this country is one of its
+    // recipient countries.
     'country' => 'KE',
 
     // GEF's IATI identifiers are this prefix followed by the GEF project ID.
     'identifier_prefix' => 'XI-BRIDGE-6385676864-',
 
-    // A larger file is refused. GEF's regional file is about 3.7 MB.
+    // A larger file is refused. GEF's regional file is about 3.7 MB, and the
+    // project database export about 1.8 MB.
     'max_file_bytes' => 20 * 1024 * 1024,
 
     'timeout_seconds' => 60,
@@ -53,9 +71,10 @@ return [
     'lock_wait_seconds' => 300,
 
     // The most a queued run may take, waiting included. It must cover the
-    // wait above and four downloads of each file at timeout_seconds each, and
-    // the queue connection's retry_after (config/queue.php) must be longer.
-    'job_timeout_seconds' => 900,
+    // wait above, four downloads of each IATI file at timeout_seconds each,
+    // and the database export's time limit and download, and the queue
+    // connection's retry_after (config/queue.php) must be longer.
+    'job_timeout_seconds' => 1800,
 
     // Alert when GEF's data is older than this. GEF regenerates its files
     // from time to time, not on a fixed schedule.

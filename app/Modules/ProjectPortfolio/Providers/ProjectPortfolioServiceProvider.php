@@ -10,6 +10,8 @@ use App\Modules\ProjectPortfolio\Filament\Resources\Projects\FocalAreasForm;
 use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasApproval;
 use App\Modules\ProjectPortfolio\GefSync\Console\ReconciliationCommand;
 use App\Modules\ProjectPortfolio\GefSync\Console\SyncFromGefCommand;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportFetcher;
+use App\Modules\ProjectPortfolio\GefSync\Database\HttpDatabaseExportFetcher;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
 use App\Modules\ProjectPortfolio\GefSync\Feed\FeedFetcher;
 use App\Modules\ProjectPortfolio\GefSync\Feed\HttpFeedFetcher;
@@ -67,6 +69,7 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
             (array) $this->app->make('config')->get('gef_sync', []),
         ));
         $this->app->bind(FeedFetcher::class, HttpFeedFetcher::class);
+        $this->app->bind(DatabaseExportFetcher::class, HttpDatabaseExportFetcher::class);
         // Publishing a project (step 9a), correcting its GEF fields (9b) and
         // changing a published project's focal areas (10a) go through Approvals (F04).
         $this->app->tag([ProjectPublicationApproval::class, ProjectCorrectionApproval::class, FocalAreasApproval::class], ApprovalKinds::TAG);

@@ -3,6 +3,12 @@
 namespace App\Modules\ProjectPortfolio\GefSync;
 
 use App\Models\User;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportFetcher;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExports;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportSource;
+use App\Modules\ProjectPortfolio\GefSync\Database\GefDatabaseNormaliser;
+use App\Modules\ProjectPortfolio\GefSync\Database\ReadDatabaseExport;
+use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
@@ -28,11 +34,13 @@ use LogicException;
 use Throwable;
 
 /**
- * One GEF sync run (F01): fetch GEF's files, downloading them only if they
- * changed, or take the files an approver uploaded; read the Kenyan
- * activities; apply the changes by the review rules. Only one run happens at
- * a time. Every run is recorded in sync_runs, including failed ones, a failed
- * run changes no project, and SyncRunFinished announces the end of each.
+ * One GEF sync run (F01): fetch GEF's IATI files, downloading them only if
+ * they changed, and GEF's project database export (D21), or take the files
+ * an approver uploaded in their place; read the Kenyan activities and
+ * projects; apply the changes by the review rules. Only one run happens at
+ * a time. Every run is recorded in sync_runs, including failed ones, a
+ * failed run changes no project, and SyncRunFinished announces the end of
+ * each.
  */
 final readonly class GefSync
 {
@@ -42,7 +50,9 @@ final readonly class GefSync
     public function __construct(
         private GefSyncSettings $settings,
         private FeedFetcher $fetcher,
+        private DatabaseExportFetcher $exportFetcher,
         private IatiFeedReader $reader,
+        private DatabaseExports $exports,
         private GefActivityNormaliser $normaliser,
         private ProjectReconciler $reconciler,
         private SyncLock $lock,
@@ -91,17 +101,30 @@ final readonly class GefSync
         $run->forceFill(['status' => SyncStatus::Running, 'started_at' => now()])->save();
 
         try {
-            $files = $this->fetchFiles($run->trigger === SyncTrigger::Upload ? UploadedFeedFetcher::forRun($run) : $this->fetcher);
+            $files = $this->fetchFiles($run->trigger === SyncTrigger::Upload ? UploadedFeedFetcher::forRun($run, $this->fetcher) : $this->fetcher);
+            $export = $this->fetchExport($run);
 
-            if ($this->noneChanged($files)) {
+            if ($this->noneChanged($files) && $this->exportUnchanged($export)) {
                 foreach ($files as $file) {
                     $this->recordFile($run, $file);
                 }
 
+                $this->recordFile($run, FetchedFeed::notModified(DatabaseExportSource::KEY, $export->origin, $export->url));
+
                 return $this->finish($run, SyncStatus::UpToDate);
             }
 
-            [$activities, $idsInFeed] = $this->readActivities($run, $this->downloadUnchanged($files));
+            [$activities, $idsInFeed, $warnings] = $this->readActivities($run, $this->downloadUnchanged($files));
+            // Step 3d applies what the export says; for now each run checks and records it.
+            $read = $this->readExport($run, $export);
+            $warnings = [...$warnings, ...array_map(static fn (string $warning): string => DatabaseExportSource::KEY.": {$warning}", $read->warnings)];
+
+            $run->forceFill([
+                'activities' => count($activities),
+                'activities_skipped' => count($warnings),
+                'warnings' => array_slice($warnings, 0, self::MAX_WARNINGS),
+            ]);
+
             $this->reconciler->reconcile($run, $activities, $idsInFeed);
 
             return $this->finish($run, SyncStatus::Succeeded);
@@ -124,6 +147,31 @@ final readonly class GefSync
         }
 
         return $files;
+    }
+
+    /**
+     * The export an approver uploaded for an upload run, or else a fresh one
+     * from gef.org: gef.org prepares it anew for every download.
+     */
+    private function fetchExport(SyncRun $run): FetchedFeed
+    {
+        $upload = $run->trigger === SyncTrigger::Upload
+            ? $run->uploads()->where('feed', DatabaseExportSource::KEY)->first()
+            : null;
+
+        return $upload === null
+            ? $this->exportFetcher->fetch($this->settings->databaseExport)
+            : FetchedFeed::downloaded(DatabaseExportSource::KEY, FeedOrigin::Upload, null, (string) $upload->content);
+    }
+
+    /** Whether the last successful run read this very export, the same way. */
+    private function exportUnchanged(FetchedFeed $export): bool
+    {
+        $last = $this->latestFiles->for(DatabaseExportSource::KEY);
+
+        return $last !== null
+            && $last->sha256 === hash('sha256', (string) $export->body)
+            && ($last->reader_version ?? 1) >= GefDatabaseNormaliser::READER_VERSION;
     }
 
     /** @param  list<FetchedFeed>  $files */
@@ -173,7 +221,7 @@ final readonly class GefSync
 
     /**
      * @param  list<FetchedFeed>  $files
-     * @return array{0: array<string, GefActivity>, 1: list<string>} the usable activities by GEF project ID, and every GEF project ID seen
+     * @return array{0: array<string, GefActivity>, 1: list<string>, 2: list<string>} the usable activities by GEF project ID, every GEF project ID seen, and the activities skipped and why
      */
     private function readActivities(SyncRun $run, array $files): array
     {
@@ -230,17 +278,34 @@ final readonly class GefSync
             $this->recordFile($run, $file, count($iati->activities), $kept, $iati->generatedAt, $idsInFile);
         }
 
-        $run->forceFill([
-            'activities' => count($activities),
-            'activities_skipped' => count($warnings),
-            'warnings' => array_slice($warnings, 0, self::MAX_WARNINGS),
-        ]);
+        return [$activities, array_values(array_unique($idsInFeed)), $warnings];
+    }
 
-        return [$activities, array_values(array_unique($idsInFeed))];
+    /** Reads GEF's project database export and records it with the run's files. */
+    private function readExport(SyncRun $run, FetchedFeed $export): ReadDatabaseExport
+    {
+        try {
+            $read = $this->exports->read((string) $export->body);
+        } catch (InvalidFeed $invalid) {
+            throw new InvalidFeed("GEF’s project database export was refused. {$invalid->getMessage()}");
+        }
+
+        $this->recordFile(
+            run: $run,
+            file: $export,
+            total: $read->rows,
+            kept: count($read->projects),
+            // gef.org prepares the export from its database as the run asks.
+            generatedAt: $export->origin === FeedOrigin::GefWebsite ? now()->utc()->format('Y-m-d\TH:i:s') : null,
+            gefProjectIds: $read->gefProjectIds,
+            readerVersion: GefDatabaseNormaliser::READER_VERSION,
+        );
+
+        return $read;
     }
 
     /** @param  list<string>|null  $gefProjectIds */
-    private function recordFile(SyncRun $run, FetchedFeed $file, ?int $total = null, ?int $kept = null, ?string $generatedAt = null, ?array $gefProjectIds = null): void
+    private function recordFile(SyncRun $run, FetchedFeed $file, ?int $total = null, ?int $kept = null, ?string $generatedAt = null, ?array $gefProjectIds = null, int $readerVersion = GefActivityNormaliser::READER_VERSION): void
     {
         $record = new SyncRunFile;
         $record->forceFill([
@@ -257,7 +322,7 @@ final readonly class GefSync
             'activities_total' => $total,
             'activities_kept' => $kept,
             'gef_project_ids' => $gefProjectIds,
-            'reader_version' => $gefProjectIds === null ? null : GefActivityNormaliser::READER_VERSION,
+            'reader_version' => $gefProjectIds === null ? null : $readerVersion,
         ])->save();
     }
 

@@ -22,7 +22,8 @@ final readonly class FetchedFeed
         return new self($key, $origin, $url, false, $body, $etag, $lastModified);
     }
 
-    public static function notModified(string $key, FeedOrigin $origin, string $url): self
+    /** Also an export the last run already read: gef.org can't answer "not modified", so the run compares the file. */
+    public static function notModified(string $key, FeedOrigin $origin, ?string $url): self
     {
         return new self($key, $origin, $url, true, null, null, null);
     }

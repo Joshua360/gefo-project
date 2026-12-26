@@ -3,9 +3,12 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns;
 
 use App\Models\User;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExports;
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportSource;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidUpload;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\SyncCoolingDown;
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedLabel;
 use App\Modules\ProjectPortfolio\GefSync\Feed\FeedSource;
 use App\Modules\ProjectPortfolio\GefSync\GefSyncSettings;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
@@ -87,18 +90,17 @@ final class SyncRunActions
             ->color('gray')
             ->authorize('upload', SyncRun::class)
             ->modalHeading('Upload GEF’s files')
-            ->modalDescription('Only when GEF’s host and IATI’s copy have both been down. Download each file from GEF in a browser, then upload it here. The files go through the same checks and review rules as a fetch, and the super admins are told.')
+            ->modalDescription('Only when a source has been down: GEF’s host and IATI’s copy for an IATI file, or gef.org for the project database export. Download the file in a browser, then upload it here; the run downloads the files you don’t upload, as usual. The files go through the same checks and review rules as a fetch, and the super admins are told.')
             ->schema([
-                Group::make(array_map(
-                    static fn (FeedSource $feed): FileUpload => FileUpload::make($feed->key)
-                        ->label(ucfirst($feed->key).' file')
-                        ->helperText("GEF publishes it at {$feed->url}")
-                        ->required()
-                        // Read here and kept with the run; never stored as a file or served.
-                        ->storeFiles(false)
-                        ->maxSize((int) ceil($settings->maxFileBytes / 1024)),
-                    $settings->feeds,
-                ))->statePath('files'),
+                Group::make([
+                    ...array_map(
+                        static fn (FeedSource $feed): FileUpload => self::uploadField($feed->key, $settings)
+                            ->helperText("GEF publishes it at {$feed->url}"),
+                        $settings->feeds,
+                    ),
+                    self::uploadField(DatabaseExportSource::KEY, $settings)
+                        ->helperText('On gef.org’s project database page, with no filters, choose Download CSV.'),
+                ])->statePath('files'),
                 Textarea::make('reason')
                     ->label('Reason')
                     ->helperText('Kept with the run, for example “GEF and IATI down since Monday”.')
@@ -113,7 +115,7 @@ final class SyncRunActions
                     $files = UploadedFeeds::check(array_map(
                         static fn (TemporaryUploadedFile $upload): UploadedFeedFile => new UploadedFeedFile($upload->getClientOriginalName(), (string) $upload->get()),
                         $uploads,
-                    ), $settings, app(IatiFeedReader::class));
+                    ), $settings, app(IatiFeedReader::class), app(DatabaseExports::class));
 
                     return app(SyncRequests::class)->upload(self::actor(), $files, is_string($data['reason'] ?? null) ? $data['reason'] : '');
                 });
@@ -127,6 +129,16 @@ final class SyncRunActions
                     self::queued($run, 'Upload queued');
                 }
             });
+    }
+
+    /** One file's field: optional, since the run downloads what isn't uploaded. */
+    private static function uploadField(string $feed, GefSyncSettings $settings): FileUpload
+    {
+        return FileUpload::make($feed)
+            ->label(FeedLabel::of($feed))
+            // Read here and kept with the run; never stored as a file or served.
+            ->storeFiles(false)
+            ->maxSize((int) ceil($settings->maxFileBytes / 1024));
     }
 
     /**

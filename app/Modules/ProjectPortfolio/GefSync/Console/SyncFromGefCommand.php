@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Console;
 
+use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExports;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\InvalidUpload;
@@ -17,18 +18,18 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Number;
 
 /**
- * Runs the GEF sync now, from the command line: from GEF's host, or from
- * files on this server when GEF's host and IATI's copy are both down.
+ * Runs the GEF sync now, from the command line: from GEF's hosts, or from
+ * files on this server in place of those that are down.
  */
 final class SyncFromGefCommand extends Command
 {
     protected $signature = 'gef:sync
         {--reason= : Why you are running it; kept with the run}
-        {--file=* : Only when GEF\'s host and IATI\'s copy are both down: feed=path for each of GEF\'s files, such as --file=kenya=KE.xml}';
+        {--file=* : Only when a source is down: feed=path for each file you have, such as --file=kenya=KE.xml or --file=database=projects.csv; the others are downloaded}';
 
-    protected $description = "Fetch GEF's IATI files and apply what changed to the projects (F01)";
+    protected $description = "Fetch GEF's IATI files and project database export and apply what changed to the projects (F01)";
 
-    public function handle(GefSync $sync, SyncRuns $runs, GefSyncSettings $settings, IatiFeedReader $reader, ReconciliationReport $report): int
+    public function handle(GefSync $sync, SyncRuns $runs, GefSyncSettings $settings, IatiFeedReader $reader, DatabaseExports $exports, ReconciliationReport $report): int
     {
         $reason = trim((string) $this->option('reason'));
 
@@ -51,7 +52,7 @@ final class SyncFromGefCommand extends Command
             }
 
             try {
-                $uploads = UploadedFeeds::check($this->readFiles($files, $settings), $settings, $reader);
+                $uploads = UploadedFeeds::check($this->readFiles($files, $settings), $settings, $reader, $exports);
             } catch (InvalidUpload $invalid) {
                 $this->components->error($invalid->getMessage());
 
