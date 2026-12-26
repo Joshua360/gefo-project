@@ -74,7 +74,7 @@ function confirmOnScreen(User $clerk, string $gefProjectId): Project
 {
     $project = projectOnScreen($gefProjectId);
     $item = $project->openReviewItems()->sole();
-    app(ProjectDecisions::class)->confirmNewProject($clerk, $item, $project->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($clerk, $item, $project->cycle, ['Biodiversity'], 'On the master list.');
 
     return projectOnScreen($gefProjectId);
 }

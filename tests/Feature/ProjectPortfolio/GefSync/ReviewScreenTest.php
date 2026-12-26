@@ -140,7 +140,7 @@ it('shows a user only the items on projects they reach', function () {
 
 it('moves a decided item behind the "Decided" filter, with who decided and why', function () {
     reviewQueue()
-        ->callAction(TestAction::make('confirmProject')->table($this->lewaNew), data: ['reason' => 'On the master list.'])
+        ->callAction(TestAction::make('confirmProject')->table($this->lewaNew), data: ['focal_areas' => ['Biodiversity'], 'reason' => 'On the master list.'])
         ->assertHasNoFormErrors()
         ->assertNotified('Project confirmed. It waits for an approver to publish it.')
         ->assertCanNotSeeTableRecords([$this->lewaNew])
@@ -242,14 +242,41 @@ it('confirms a new project with the cycle the clerk chose', function () {
         ->mountAction(TestAction::make('confirmProject')->table($this->lewaNew))
         ->assertSchemaStateSet(['cycle' => Project::query()->where('gef_project_id', '18')->value('cycle_id')])
         ->assertMountedActionModalSee('The sync derived GEF-2 from the approval date.')
-        ->setActionData(['cycle' => $gef3->id, 'reason' => 'GEF website says GEF-3.'])
+        ->setActionData(['cycle' => $gef3->id, 'focal_areas' => ['Land Degradation', 'Biodiversity'], 'reason' => 'GEF website says GEF-3.'])
         ->callMountedAction()
         ->assertHasNoFormErrors();
 
     $lewa = Project::query()->with('cycle')->where('gef_project_id', '18')->sole();
 
     expect($lewa->cycle?->code)->toBe('GEF-3')
-        ->and($lewa->cycle_is_derived)->toBeFalse();
+        ->and($lewa->cycle_is_derived)->toBeFalse()
+        // In the order the portal lists them.
+        ->and($lewa->gef_focal_areas)->toBe(['Biodiversity', 'Land Degradation']);
+});
+
+it('asks for focal areas when confirming, with GEF’s sectors as a guide, as GEF’s files don’t carry them', function () {
+    $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    expect($lewa->gef_sectors)->not->toBe([]);
+
+    reviewQueue()
+        ->mountAction(TestAction::make('confirmProject')->table($this->lewaNew))
+        ->assertSchemaStateSet(['focal_areas' => []])
+        ->assertMountedActionModalSee('GEF’s sectors, as a guide only: '.implode('; ', $lewa->gef_sectors).'.')
+        ->setActionData(['focal_areas' => [], 'reason' => 'On the master list.'])
+        ->callMountedAction()
+        ->assertHasFormErrors(['focal_areas' => 'required']);
+
+    expect($this->lewaNew->fresh()?->isOpen())->toBeTrue()
+        ->and($lewa->fresh()?->gef_focal_areas)->toBe([]);
+});
+
+it('offers only GEF’s focal areas when confirming', function () {
+    reviewQueue()
+        ->callAction(TestAction::make('confirmProject')->table($this->lewaNew), data: ['focal_areas' => ['Biodiversity', 'Oceans'], 'reason' => 'On the master list.'])
+        ->assertHasFormErrors(['focal_areas.1' => 'in']);
+
+    expect($this->lewaNew->fresh()?->isOpen())->toBeTrue()
+        ->and(Project::query()->where('gef_project_id', '18')->sole()->gef_focal_areas)->toBe([]);
 });
 
 it('links or adds the agency GEF names', function () {

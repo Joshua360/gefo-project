@@ -65,6 +65,7 @@ function byHandLewa(array $changes = []): array
     return array_replace([
         'gef_project_id' => '18',
         'cycle' => 'GEF-2',
+        'focal_areas' => ['Biodiversity'],
         'gef_title' => 'Lewa Wildlife Conservancy',
         'implementing_agencies' => ['WB'],
         'gef_stage' => ProjectStage::Completed->value,
@@ -111,7 +112,7 @@ it('saves a draft and sends it for approval, and the public sees it once approve
         ->and(byHandPublic())->toBeNull();
 
     $audit = Activity::query()->where('event', AuditEvent::ProjectAddedByHand->value)->sole();
-    expect(AuditEntry::details($audit))->toBe('Cycle: GEF-2; Title: Lewa Wildlife Conservancy; GEF ID: 18');
+    expect(AuditEntry::details($audit))->toBe('Cycle: GEF-2; Title: Lewa Wildlife Conservancy; GEF ID: 18; Focal areas: Biodiversity');
 
     byHandApprove($this->approver, $item);
 
@@ -156,6 +157,9 @@ it('refuses a GEF ID the portal has, or that isn’t one, and adds nothing', fun
     'a leading zero' => [['gef_project_id' => '018'], 'Give the GEF ID as a number'],
     'no cycle' => [['cycle' => ''], 'Choose the GEF cycle from the list.'],
     'a cycle the portal doesn’t know' => [['cycle' => 'GEF-99'], 'Choose the GEF cycle from the list.'],
+    'no focal areas' => [['focal_areas' => []], 'Choose at least one focal area'],
+    'a focal area that isn’t GEF’s' => [['focal_areas' => ['Biodiversity', 'Oceans']], 'Choose the focal areas from the list'],
+    'focal areas that aren’t a list' => [['focal_areas' => 'Biodiversity'], 'Choose the focal areas from the list.'],
     'no title' => [['gef_title' => ''], 'Give the title.'],
     'no status' => [['gef_stage' => null], 'Choose one of the statuses listed.'],
     'no agency' => [['implementing_agencies' => []], 'Choose at least one implementing agency.'],

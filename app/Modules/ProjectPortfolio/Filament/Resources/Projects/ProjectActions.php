@@ -11,6 +11,9 @@ use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\ProjectPortfolio\Corrections\ProjectCorrectionApproval;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasApproval;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasRefused;
+use App\Modules\ProjectPortfolio\FocalAreas\ProjectFocalAreas;
 use App\Modules\ProjectPortfolio\ManualProjects\ManualProjects;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -29,9 +32,10 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Putting a project on the public site and taking it off, correcting its
- * GEF fields, and adding one GEF's feed doesn't list. A draft, a correction
- * and a project added by hand go to Approvals (step 9), and an approver
- * decides them there. Unpublishing stays immediate, for OFP approvers and
+ * GEF fields, setting its focal areas, and adding one GEF's feed doesn't
+ * list. A draft, a correction, a published project's focal areas and a
+ * project added by hand go to Approvals (step 9), and an approver decides
+ * them there. Unpublishing stays immediate, for OFP approvers and
  * the super admin (ProjectPolicy::unpublish), with a reason: it only removes
  * public data, and may be urgent. The services check everything again; a
  * refusal is shown and changes nothing.
@@ -152,6 +156,80 @@ final class ProjectActions
     }
 
     /**
+     * Step 10a: the project's focal areas, which GEF's files don't carry. On
+     * a draft they are saved at once, as the approver sees them when it is
+     * sent for publishing; on a published project they go to Approvals.
+     * Shown to those who may correct the project (ProjectPolicy::setFocalAreas)
+     * while no change to them waits in Approvals; held, with the reason,
+     * while a draft waits there to be published.
+     */
+    public static function setFocalAreas(): Action
+    {
+        return Action::make('setFocalAreas')
+            ->label('Focal areas')
+            ->icon('heroicon-o-tag')
+            ->color('gray')
+            ->visible(fn (Project $record): bool => $record->focalAreasApproval === null
+                && Gate::forUser(self::actor())->allows('setFocalAreas', $record))
+            ->disabled(fn (Project $record): bool => self::isDraft($record) && ProjectFocalAreas::whyNotOnDraft($record) !== null)
+            ->tooltip(fn (Project $record): ?string => self::isDraft($record) ? ProjectFocalAreas::whyNotOnDraft($record) : null)
+            ->modalHeading(fn (Project $record): string => "Focal areas of GEF {$record->gef_project_id}")
+            ->modalDescription(fn (Project $record): string => self::isDraft($record)
+                ? 'The project is a draft, so they are saved at once. The approver sees them when it is sent for publishing.'
+                : 'The project is on the public site, so an OFP approver checks the change in Approvals. Until then the public site shows the focal areas it has now.')
+            ->fillForm(fn (Project $record): array => [FocalAreasForm::FIELD => $record->gef_focal_areas ?? []])
+            ->schema(fn (Project $record): array => [
+                FocalAreasForm::field($record),
+                Textarea::make('note')
+                    ->label(self::isDraft($record) ? 'Note' : 'Note for the approver')
+                    ->helperText('Optional, such as where they come from. It goes to the audit log.')
+                    ->rows(2)
+                    ->maxLength(ProjectFocalAreas::MAX_NOTE_LENGTH),
+            ])
+            ->modalSubmitActionLabel(fn (Project $record): string => self::isDraft($record) ? 'Save' : 'Send for approval')
+            ->action(function (Project $record, array $data, Action $action): void {
+                $note = is_string($data['note'] ?? null) ? $data['note'] : null;
+                $areas = $data[FocalAreasForm::FIELD] ?? [];
+
+                if (! self::isDraft($record)) {
+                    self::send($action, $record, 'Sent for approval. The public site shows the new focal areas once an approver approves them.',
+                        fn () => app(Approvals::class)->submit(self::actor(), FocalAreasApproval::KEY, $record, $note, [FocalAreasForm::FIELD => $areas]));
+
+                    return;
+                }
+
+                try {
+                    app(ProjectFocalAreas::class)->setOnDraft(self::actor(), $record, $areas, $note);
+                } catch (FocalAreasRefused $refusal) {
+                    $record->refresh();
+                    Notification::make()->danger()->title($refusal->getMessage())->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                $record->refresh();
+                Notification::make()->success()->title('Focal areas saved.')->send();
+            });
+    }
+
+    /** The change to the project's focal areas in Approvals, while it waits or was returned. */
+    public static function openFocalAreas(): Action
+    {
+        return Action::make('openFocalAreas')
+            ->label(fn (Project $record): string => $record->focalAreasApproval?->status === ApprovalStatus::Returned
+                ? 'Focal areas returned: open in Approvals'
+                : 'Focal areas waiting in Approvals')
+            ->icon('heroicon-o-tag')
+            ->color(fn (Project $record): string => $record->focalAreasApproval?->status === ApprovalStatus::Returned ? 'danger' : 'gray')
+            ->visible(fn (Project $record): bool => $record->focalAreasApproval !== null
+                && Gate::forUser(self::actor())->allows('view', $record->focalAreasApproval))
+            ->url(fn (Project $record): ?string => $record->focalAreasApproval === null
+                ? null
+                : ApprovalResource::getUrl('view', ['record' => $record->focalAreasApproval]));
+    }
+
+    /**
      * DC4: a project GEF's feed doesn't list yet, saved as a draft and sent
      * for approval at once. For those who may add one (ProjectPolicy::addByHand).
      */
@@ -175,6 +253,7 @@ final class ProjectActions
                     ->label('GEF cycle')
                     ->required()
                     ->options(fn (): array => Cycle::query()->orderBy('starts_on')->pluck('name', 'code')->all()),
+                FocalAreasForm::field(),
                 ...CorrectionForm::fields(),
                 Textarea::make('note')
                     ->label('Note for the approver')
@@ -268,6 +347,11 @@ final class ProjectActions
 
         $record->refresh();
         Notification::make()->success()->title($done)->send();
+    }
+
+    private static function isDraft(Project $project): bool
+    {
+        return $project->visibility !== ProjectVisibility::Published;
     }
 
     /** @param  array<string, mixed>  $data */

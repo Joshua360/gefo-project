@@ -40,7 +40,7 @@ dataset('project searches', [
         Project::factory()->published()->for($gef8)->implementedBy($undp)->implementedBy($unep)
             ->create(['gef_project_id' => '10003', 'gef_title' => 'Integrated water resource management', 'gef_focal_areas' => ['International Waters']]);
         Project::factory()->for($gef8)->implementedBy($undp)
-            ->create(['gef_project_id' => '10004', 'gef_title' => 'Draft dryland project', 'gef_focal_areas' => ['Chemicals']]);
+            ->create(['gef_project_id' => '10004', 'gef_title' => 'Draft dryland project', 'gef_focal_areas' => ['Chemicals & Waste']]);
 
         return app(EloquentPublicProjectSearch::class);
     },

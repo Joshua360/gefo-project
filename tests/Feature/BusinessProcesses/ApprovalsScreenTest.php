@@ -57,7 +57,7 @@ function inboxStaff(Role $role, string $name = 'Staff member'): User
 function inboxSent(User $clerk, string $gefProjectId, ?string $note = null): ApprovalItem
 {
     $project = Project::query()->where('gef_project_id', $gefProjectId)->sole();
-    app(ProjectDecisions::class)->confirmNewProject($clerk, $project->openReviewItems()->sole(), $project->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($clerk, $project->openReviewItems()->sole(), $project->cycle, ['Biodiversity'], 'On the master list.');
 
     return app(Approvals::class)->submit($clerk, ProjectPublicationApproval::KEY, $project->fresh() ?? $project, $note);
 }
@@ -177,7 +177,7 @@ it('shows what the public would see, and the history', function () {
 
 it('holds Take for the approver who sent it, and Approve when the project changed after it was sent', function () {
     $project = Project::query()->where('gef_project_id', '18')->sole();
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $project->openReviewItems()->sole(), $project->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $project->openReviewItems()->sole(), $project->cycle, ['Biodiversity'], 'On the master list.');
     $item = app(Approvals::class)->submit($this->approver, ProjectPublicationApproval::KEY, $project);
 
     inboxItem($item)

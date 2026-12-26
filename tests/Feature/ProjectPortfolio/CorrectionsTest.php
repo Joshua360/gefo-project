@@ -63,7 +63,7 @@ function fixProject(string $gefProjectId): Project
 function fixPublished(object $test, string $gefProjectId = '18'): Project
 {
     $project = fixProject($gefProjectId);
-    app(ProjectDecisions::class)->confirmNewProject($test->clerk, $project->openReviewItems()->sole(), $project->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($test->clerk, $project->openReviewItems()->sole(), $project->cycle, ['Biodiversity'], 'On the master list.');
     app(ProjectPublishing::class)->publish($test->approver, fixProject($gefProjectId), 'Checked.');
 
     return fixProject($gefProjectId);
@@ -243,7 +243,7 @@ it('sends a returned correction again with what the sender changed', function ()
 
 it('corrects a draft, which the public sees once it is published', function () {
     $lewa = fixProject('18');
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $lewa->openReviewItems()->sole(), $lewa->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $lewa->openReviewItems()->sole(), $lewa->cycle, ['Biodiversity'], 'On the master list.');
     $item = fixPropose($this->clerk, fixProject('18'), ['implementing_agencies' => ['UNDP', 'WB']]);
 
     expect(app(ProjectCorrectionApproval::class)->compare($item->latestRevision->snapshot, fixProject('18'), null)[0])

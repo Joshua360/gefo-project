@@ -19,6 +19,7 @@ use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasApproval;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\Policies\ProjectPolicy;
 use App\Modules\ProjectPortfolio\Publishing\ProjectPublicationApproval;
@@ -37,7 +38,9 @@ use Illuminate\Support\Str;
 
 /**
  * A GEF project in Kenya. Columns starting with gef_ hold what the GEF
- * publishes; the others are local.
+ * publishes; the others are local. The exception is gef_focal_areas: GEF's
+ * files don't carry focal areas, so staff set them (step 10a), and the sync
+ * leaves them alone.
  *
  * Visibility and published_at are deliberately not fillable: a project is
  * published only through ProjectPublishing (step 6c, and the approval
@@ -260,6 +263,19 @@ final class Project extends Model implements NamedInAuditLog
     {
         return $this->hasOne(ApprovalItem::class)
             ->where('kind', ProjectCorrectionApproval::KEY)
+            ->whereIn('status', ApprovalStatus::ACTIVE);
+    }
+
+    /**
+     * The change to the project's focal areas (step 10a) that waits in
+     * Approvals or was returned for changes; null otherwise.
+     *
+     * @return HasOne<ApprovalItem, $this>
+     */
+    public function focalAreasApproval(): HasOne
+    {
+        return $this->hasOne(ApprovalItem::class)
+            ->where('kind', FocalAreasApproval::KEY)
             ->whereIn('status', ApprovalStatus::ACTIVE);
     }
 

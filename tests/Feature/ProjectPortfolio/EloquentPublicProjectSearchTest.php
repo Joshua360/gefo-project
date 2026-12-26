@@ -122,7 +122,7 @@ it('builds the filter choices from published projects only, with counts', functi
         ->implementingAgencies()->attach([$this->undp->id, $this->unep->id]);
     $draftOnlyCycle = Cycle::factory()->create(['code' => 'GEF-9', 'starts_on' => '2026-07-01', 'ends_on' => '2030-06-30']);
     $draftOnlyAgency = Agency::factory()->create(['code' => 'FAO', 'name' => 'Food and Agriculture Organization']);
-    Project::factory()->for($draftOnlyCycle)->implementedBy($draftOnlyAgency)->create(['gef_focal_areas' => ['Chemicals']]);
+    Project::factory()->for($draftOnlyCycle)->implementedBy($draftOnlyAgency)->create(['gef_focal_areas' => ['Chemicals & Waste']]);
     $option = static fn (PublicFilterOption $o): array => [$o->value, $o->label, $o->projectCount];
 
     $options = $this->search->filterOptions();

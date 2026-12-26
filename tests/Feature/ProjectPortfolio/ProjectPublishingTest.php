@@ -69,7 +69,7 @@ function confirmForPublishing(User $clerk, string $gefProjectId): Project
 
     foreach ($project->openReviewItems()->get() as $item) {
         expect($item->kind)->toBe(SyncChangeKind::NewProject);
-        app(ProjectDecisions::class)->confirmNewProject($clerk, $item, $project->cycle, 'Checked against the master list.');
+        app(ProjectDecisions::class)->confirmNewProject($clerk, $item, $project->cycle, ['Biodiversity'], 'Checked against the master list.');
     }
 
     return publishingProject($gefProjectId);

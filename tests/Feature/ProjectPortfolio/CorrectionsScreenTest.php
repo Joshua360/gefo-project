@@ -45,7 +45,7 @@ beforeEach(function () {
 
     app(GefSync::class)->run(SyncTrigger::Console);
     $lewa = fixScreenProject('18');
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $lewa->openReviewItems()->sole(), $lewa->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $lewa->openReviewItems()->sole(), $lewa->cycle, ['Biodiversity'], 'On the master list.');
     app(ProjectPublishing::class)->publish($this->approver, fixScreenProject('18'), 'Checked.');
     $this->actingAs($this->clerk);
 });
@@ -172,6 +172,7 @@ it('adds a project by hand from the Projects list, for those who may', function 
         ->callAction('addByHand', data: [
             'gef_project_id' => '99001',
             'cycle' => 'GEF-8',
+            'focal_areas' => ['Land Degradation', 'Climate Change'],
             'gef_title' => 'Mau Forest Restoration',
             'implementing_agencies' => ['UNEP'],
             'gef_stage' => 'project_approved',
@@ -187,11 +188,12 @@ it('adds a project by hand from the Projects list, for those who may', function 
     $mau = fixScreenProject('99001');
 
     expect($mau->source)->toBe(ProjectSource::Manual)
+        ->and($mau->gef_focal_areas)->toBe(['Climate Change', 'Land Degradation'])
         ->and($mau->visibility)->toBe(ProjectVisibility::Draft)
         ->and($mau->publicationApproval?->submitted_by)->toBe($this->clerk->id);
 
     Livewire::test(ListProjects::class)
-        ->callAction('addByHand', data: ['gef_project_id' => '99001', 'cycle' => 'GEF-8', 'gef_title' => 'Again', 'implementing_agencies' => ['UNEP'], 'gef_stage' => 'project_approved'])
+        ->callAction('addByHand', data: ['gef_project_id' => '99001', 'cycle' => 'GEF-8', 'focal_areas' => ['Biodiversity'], 'gef_title' => 'Again', 'implementing_agencies' => ['UNEP'], 'gef_stage' => 'project_approved'])
         ->assertNotified('GEF 99001 is in the portal already. Nothing was changed.');
 
     $agency = fixScreenStaff(Role::AgencyStaff);

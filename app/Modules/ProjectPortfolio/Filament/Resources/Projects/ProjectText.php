@@ -27,6 +27,14 @@ final class ProjectText
             : $project->cycle->code;
     }
 
+    /** Such as "Biodiversity, Land Degradation"; null while none are set. */
+    public static function focalAreas(Project $project): ?string
+    {
+        $areas = array_filter($project->gef_focal_areas ?? [], is_string(...));
+
+        return $areas === [] ? null : implode(', ', $areas);
+    }
+
     public static function agencies(Project $project): string
     {
         return $project->implementingAgencies

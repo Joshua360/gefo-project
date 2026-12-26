@@ -25,6 +25,8 @@ final class ViewProject extends ViewRecord
             ProjectActions::openApproval(),
             ProjectActions::proposeCorrection(),
             ProjectActions::openCorrection(),
+            ProjectActions::setFocalAreas(),
+            ProjectActions::openFocalAreas(),
             ProjectActions::unpublish(),
         ];
     }
