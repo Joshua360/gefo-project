@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\Models;
 
 use App\Models\User;
+use App\Modules\AnalyticsIntelligence\Models\RiskFlag;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\IdentityAdministration\Audit\NamedInAuditLog;
@@ -290,6 +291,16 @@ final class Project extends Model implements NamedInAuditLog
         return $this->hasOne(ApprovalItem::class)
             ->where('kind', ProgressUpdateApproval::KEY)
             ->whereIn('status', ApprovalStatus::ACTIVE);
+    }
+
+    /**
+     * The project's risk flags (step 10c), open and cleared.
+     *
+     * @return HasMany<RiskFlag, $this>
+     */
+    public function riskFlags(): HasMany
+    {
+        return $this->hasMany(RiskFlag::class);
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Modules\AnalyticsIntelligence\Totals\PortfolioRow;
 /** The portfolio by implementing agency: a joint project counts under each of its agencies. */
 final class PortfolioByAgency extends PortfolioTable
 {
-    protected static ?int $sort = 13;
+    protected static ?int $sort = 15;
 
     protected function heading(): string
     {

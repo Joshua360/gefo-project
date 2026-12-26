@@ -9,7 +9,7 @@ use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectResource;
 /** The portfolio by GEF focal area (step 10a): a project with several counts under each. */
 final class PortfolioByFocalArea extends PortfolioTable
 {
-    protected static ?int $sort = 12;
+    protected static ?int $sort = 14;
 
     protected function heading(): string
     {

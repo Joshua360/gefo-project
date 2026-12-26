@@ -3,10 +3,8 @@
 namespace App\Modules\AnalyticsIntelligence\Figures;
 
 use App\Models\User;
-use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
-use App\Modules\ProjectPortfolio\Models\GefDisbursement;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Support\Usd;
 use JsonException;
@@ -30,36 +28,20 @@ final class PortfolioFigures
         }
 
         $query = $projects->toBase();
-
-        // The agency's latest total, and the sum of GEF's payments. Amounts
-        // stay in PostgreSQL's exact numeric type and arrive as strings.
-        $latestReport = ReportedDisbursement::query()->toBase()
-            ->select(['cumulative_usd', 'as_of'])
-            ->whereColumn('reported_disbursements.project_id', 'projects.id')
-            ->orderByDesc('as_of')
-            ->limit(1);
-        $gefPayments = GefDisbursement::query()->toBase()
-            ->selectRaw('count(*) as payments, sum(amount_usd) as paid_usd')
-            ->whereColumn('gef_disbursements.project_id', 'projects.id');
         $agencies = $query->newQuery()
             ->from('agency_project')
             ->selectRaw("coalesce(json_agg(agency_project.agency_id order by agency_project.agency_id), '[]'::json)")
             ->whereColumn('agency_project.project_id', 'projects.id')
             ->where('agency_project.role', AgencyRole::Implementing->value);
 
-        $rows = $query
-            ->select([
-                'projects.id', 'projects.cycle_id', 'projects.visibility', 'projects.gef_focal_areas',
-                'projects.gef_grant_usd', 'projects.gef_co_financing_usd', 'projects.gef_source_as_of',
-                'latest_report.cumulative_usd as reported_usd', 'latest_report.as_of as reported_as_of',
-                'gef_payments.payments as gef_payments', 'gef_payments.paid_usd as gef_paid_usd',
-            ])
+        $query->select([
+            'projects.id', 'projects.cycle_id', 'projects.visibility', 'projects.gef_focal_areas',
+            'projects.gef_grant_usd', 'projects.gef_co_financing_usd',
+        ])
             ->selectRaw('round(projects.gef_grant_usd * projects.gef_kenya_share_percent / 100, 2) as kenya_share_usd')
-            ->selectSub($agencies, 'agency_ids')
-            ->leftJoinLateral($latestReport, 'latest_report')
-            ->leftJoinLateral($gefPayments, 'gef_payments')
-            ->orderBy('projects.id')
-            ->get();
+            ->selectSub($agencies, 'agency_ids');
+
+        $rows = DisbursementInputs::join($query)->orderBy('projects.id')->get();
 
         $figures = [];
 
@@ -73,13 +55,7 @@ final class PortfolioFigures
                 grantCents: self::cents($row->gef_grant_usd),
                 kenyaShareCents: self::cents($row->kenya_share_usd),
                 coFinancingCents: self::cents($row->gef_co_financing_usd),
-                disbursed: DisbursedFigure::choose(
-                    self::text($row->reported_usd),
-                    self::text($row->reported_as_of),
-                    (int) $row->gef_payments,
-                    self::text($row->gef_paid_usd),
-                    self::text($row->gef_source_as_of),
-                ),
+                disbursed: DisbursementInputs::figure($row),
             );
         }
 
@@ -88,14 +64,7 @@ final class PortfolioFigures
 
     private static function cents(mixed $amount): ?int
     {
-        $text = self::text($amount);
-
-        return $text === null ? null : Usd::cents($text);
-    }
-
-    private static function text(mixed $value): ?string
-    {
-        return $value === null ? null : (string) $value;
+        return $amount === null ? null : Usd::cents((string) $amount);
     }
 
     /**

@@ -34,7 +34,7 @@ final readonly class NoticeSender
 
     /**
      * @param  iterable<User>  $recipients
-     * @param  CarbonImmutable|null  $digestOn  for a digest: the day it is for; one per person per day
+     * @param  CarbonImmutable|null  $digestOn  for a digest: the day it is for; one of each kind per person per day
      * @return list<NoticeDelivery> the copies sent; a digest someone had already is left out
      */
     public function send(Notice $notice, iterable $recipients, ?ApprovalItem $item = null, ?CarbonImmutable $digestOn = null): array

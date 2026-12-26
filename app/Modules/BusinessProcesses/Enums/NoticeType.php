@@ -18,6 +18,9 @@ enum NoticeType: string
     case ApprovalsDigest = 'approvals_digest';
     case Test = 'test';
 
+    /** The approvers' weekly email about risk flags (F05, step 10c). */
+    case RiskDigest = 'risk_digest';
+
     public function label(): string
     {
         return match ($this) {
@@ -28,6 +31,7 @@ enum NoticeType: string
             self::ApprovalRejected => 'Rejected',
             self::ApprovalsDigest => 'Daily digest',
             self::Test => 'Test notice',
+            self::RiskDigest => 'Weekly risk summary',
         };
     }
 
@@ -47,7 +51,7 @@ enum NoticeType: string
     /** Whether it goes to the approvers, rather than to the people who sent the item. */
     public function isForApprovers(): bool
     {
-        return in_array($this, [self::ApprovalSubmitted, self::ApprovalResubmitted, self::ApprovalsDigest], true);
+        return in_array($this, [self::ApprovalSubmitted, self::ApprovalResubmitted, self::ApprovalsDigest, self::RiskDigest], true);
     }
 
     /** The button in the bell and the email. */
@@ -56,6 +60,7 @@ enum NoticeType: string
         return match ($this) {
             self::ApprovalsDigest => 'Open Approvals',
             self::Test => 'Open the portal',
+            self::RiskDigest => 'Open the dashboard',
             default => 'Open the item',
         };
     }
@@ -67,6 +72,7 @@ enum NoticeType: string
             self::ApprovalApproved => 'success',
             self::ApprovalReturned => 'warning',
             self::ApprovalRejected => 'danger',
+            self::RiskDigest => 'warning',
             default => 'info',
         };
     }
@@ -77,6 +83,7 @@ enum NoticeType: string
             self::ApprovalApproved => 'heroicon-o-check-circle',
             self::ApprovalReturned => 'heroicon-o-arrow-uturn-left',
             self::ApprovalRejected => 'heroicon-o-x-circle',
+            self::RiskDigest => 'heroicon-o-flag',
             default => 'heroicon-o-inbox-arrow-down',
         };
     }
