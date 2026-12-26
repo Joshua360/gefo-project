@@ -64,6 +64,7 @@ enum Role: string
                 Permission::SyncUploadFile,
                 Permission::CmsPublish,
                 Permission::AuditView,
+                Permission::DashboardView,
             ],
             // News, pages and the community; no project data (UJ1, UJ2).
             self::ContentEditor => [

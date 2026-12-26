@@ -2,6 +2,10 @@
 
 namespace App\Providers\Filament;
 
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByAgency;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByCycle;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByFocalArea;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioOverview;
 use App\Modules\BusinessProcesses\Filament\Resources\Approvals\ApprovalResource;
 use App\Modules\BusinessProcesses\Filament\Resources\NoticeDeliveries\NoticeDeliveryResource;
 use App\Modules\IdentityAdministration\Access\TwoFactorRequirement;
@@ -117,9 +121,16 @@ final class AdminPanelProvider extends PanelProvider
                 NoticeDeliveryResource::class,
             ])
 
-            ->widgets($cmsIsOpen ? [
-                EditorialOverview::class,
-            ] : [])
+            ->widgets([
+                ...($cmsIsOpen ? [EditorialOverview::class] : []),
+
+                // Ours (F05 step 10b, agreed with Joshua as J1): everywhere, each
+                // shown only to those who may see the dashboard (dashboard.view).
+                PortfolioOverview::class,
+                PortfolioByCycle::class,
+                PortfolioByFocalArea::class,
+                PortfolioByAgency::class,
+            ])
 
             ->middleware([
                 // Staff pages, the login included, are never indexed or cached.

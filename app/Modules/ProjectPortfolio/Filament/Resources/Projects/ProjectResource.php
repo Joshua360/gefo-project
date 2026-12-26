@@ -69,7 +69,7 @@ final class ProjectResource extends Resource
     protected static ?int $navigationSort = 5;
 
     /** The focal-area filter's choice for projects that have none yet. */
-    private const string NO_FOCAL_AREAS = 'none';
+    public const string NO_FOCAL_AREAS = 'none';
 
     public static function getRecordTitle(?Model $record): string
     {
