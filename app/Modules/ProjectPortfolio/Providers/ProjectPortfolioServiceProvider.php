@@ -6,6 +6,8 @@ use App\Modules\BusinessProcesses\Approvals\ApprovalKinds;
 use App\Modules\BusinessProcesses\Filament\Proposals\ProposalForms;
 use App\Modules\ProjectPortfolio\Corrections\ProjectCorrectionApproval;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\CorrectionForm;
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\FocalAreasForm;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasApproval;
 use App\Modules\ProjectPortfolio\GefSync\Console\ReconciliationCommand;
 use App\Modules\ProjectPortfolio\GefSync\Console\SyncFromGefCommand;
 use App\Modules\ProjectPortfolio\GefSync\Events\SyncRunFinished;
@@ -65,9 +67,10 @@ final class ProjectPortfolioServiceProvider extends ServiceProvider
             (array) $this->app->make('config')->get('gef_sync', []),
         ));
         $this->app->bind(FeedFetcher::class, HttpFeedFetcher::class);
-        // Publishing a project (step 9a) and correcting its GEF fields (9b) go through Approvals (F04).
-        $this->app->tag([ProjectPublicationApproval::class, ProjectCorrectionApproval::class], ApprovalKinds::TAG);
-        $this->app->tag([CorrectionForm::class], ProposalForms::TAG);
+        // Publishing a project (step 9a), correcting its GEF fields (9b) and
+        // changing a published project's focal areas (10a) go through Approvals (F04).
+        $this->app->tag([ProjectPublicationApproval::class, ProjectCorrectionApproval::class, FocalAreasApproval::class], ApprovalKinds::TAG);
+        $this->app->tag([CorrectionForm::class, FocalAreasForm::class], ProposalForms::TAG);
 
         $this->registerPublicData();
     }

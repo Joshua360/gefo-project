@@ -17,7 +17,8 @@ use App\Modules\ProjectPortfolio\Models\Project;
  * Projects come from the GEF sync, so nobody creates, edits or deletes one
  * through the usual screens. Those who work the review queue add a project
  * missing from GEF's feed (addByHand, DC4); GEF fields change through an
- * approved correction (proposeCorrection, DC3); tracking data (F02) through
+ * approved correction (proposeCorrection, DC3); focal areas, which GEF's
+ * files don't carry, through setFocalAreas; tracking data (F02) through
  * updateTracking.
  */
 final class ProjectPolicy
@@ -48,6 +49,15 @@ final class ProjectPolicy
     public function proposeCorrection(User $user, Project $project): bool
     {
         return $this->allows($user, Permission::ProjectsProposeCorrection, $project);
+    }
+
+    /**
+     * Step 10a: change the project's focal areas. Whoever may correct its
+     * GEF fields may; on a published project the change goes to Approvals.
+     */
+    public function setFocalAreas(User $user, Project $project): bool
+    {
+        return $this->proposeCorrection($user, $project);
     }
 
     /**

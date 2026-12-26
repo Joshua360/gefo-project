@@ -6,6 +6,7 @@ use App\Modules\IdentityAdministration\Audit\AuditEvent;
 use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
+use App\Modules\ProjectPortfolio\FocalAreas\ProjectFocalAreas;
 use App\Modules\ProjectPortfolio\GefSync\Enums\ReviewResolution;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeStatus;
@@ -271,7 +272,7 @@ it('lets only active staff with sync.resolve decide', function (Closure $who) {
     runReviewSync();
     $item = openReviewItem('18', SyncChangeKind::NewProject);
 
-    expect(fn () => app(ProjectDecisions::class)->confirmNewProject($who(), $item, null, 'Checked.'))->toThrow(AuthorizationException::class)
+    expect(fn () => app(ProjectDecisions::class)->confirmNewProject($who(), $item, null, ['Biodiversity'], 'Checked.'))->toThrow(AuthorizationException::class)
         ->and($item->fresh()?->isOpen())->toBeTrue();
 })->with([
     'agency staff' => [fn (): User => reviewStaff(Role::AgencyStaff)],
@@ -297,10 +298,10 @@ it('keeps items on projects a user can’t reach out of their hands', function (
     $officer->givePermissionTo('sync.resolve');
     Project::query()->where('gef_project_id', '9708')->sole()->assignedUsers()->attach($officer);
 
-    expect(fn () => app(ProjectDecisions::class)->confirmNewProject($officer, openReviewItem('18', SyncChangeKind::NewProject), null, 'Checked.'))
+    expect(fn () => app(ProjectDecisions::class)->confirmNewProject($officer, openReviewItem('18', SyncChangeKind::NewProject), null, ['Biodiversity'], 'Checked.'))
         ->toThrow(AuthorizationException::class);
 
-    app(ProjectDecisions::class)->confirmNewProject($officer, openReviewItem('9708', SyncChangeKind::NewProject), null, 'Checked.');
+    app(ProjectDecisions::class)->confirmNewProject($officer, openReviewItem('9708', SyncChangeKind::NewProject), null, ['Biodiversity'], 'Checked.');
 
     expect(SyncChange::query()->where('resolution', ReviewResolution::Confirmed->value)->pluck('project_id')->all())
         ->toBe([Project::query()->where('gef_project_id', '9708')->value('id')]);
@@ -309,7 +310,7 @@ it('keeps items on projects a user can’t reach out of their hands', function (
 it('lets OFP approvers and the super admin decide too', function (Role $role) {
     runReviewSync();
 
-    app(ProjectDecisions::class)->confirmNewProject(reviewStaff($role), openReviewItem('18', SyncChangeKind::NewProject), null, 'Checked.');
+    app(ProjectDecisions::class)->confirmNewProject(reviewStaff($role), openReviewItem('18', SyncChangeKind::NewProject), null, ['Biodiversity'], 'Checked.');
 
     expect(SyncChange::query()->where('resolution', ReviewResolution::Confirmed->value)->count())->toBe(1);
 })->with([Role::OfpApprover, Role::SuperAdmin]);
@@ -319,14 +320,14 @@ it('confirms a new project with the cycle the clerk checked, which later syncs k
     $item = openReviewItem('18', SyncChangeKind::NewProject);
     $gef3 = Cycle::query()->where('code', 'GEF-3')->sole();
 
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $item, $gef3, 'GEF website lists it under GEF-3.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $item, $gef3, ['Biodiversity'], 'GEF website lists it under GEF-3.');
 
     expect(lewa()->cycle?->code)->toBe('GEF-3')
         ->and(lewa()->cycle_is_derived)->toBeFalse()
         ->and(lewa()->visibility->value)->toBe('draft')
         ->and($item->fresh()?->resolution)->toBe(ReviewResolution::Confirmed)
         ->and(AuditEntry::details(lastReviewAudit(AuditEvent::GefProjectConfirmed)))
-        ->toBe("Item: #{$item->id}; Cycle: GEF-3; Reason: GEF website lists it under GEF-3.; Derived cycle: GEF-2");
+        ->toBe("Item: #{$item->id}; Cycle: GEF-3; Reason: GEF website lists it under GEF-3.; Focal areas: Biodiversity; Derived cycle: GEF-2");
 
     editGefFile($this->hosts, 'kenya', 'iso-date= "1999-07-19"', 'iso-date= "2019-07-19"');
     runReviewSync();
@@ -334,10 +335,32 @@ it('confirms a new project with the cycle the clerk checked, which later syncs k
     expect(lewa()->cycle?->code)->toBe('GEF-3');
 });
 
+it('confirms a new project with its focal areas, which the sync never changes, and refuses it without', function () {
+    runReviewSync();
+    $item = openReviewItem('18', SyncChangeKind::NewProject);
+    // Set on the draft's page before anyone confirmed it.
+    app(ProjectFocalAreas::class)->setOnDraft($this->clerk, lewa(), ['Climate Change']);
+
+    expect(fn () => app(ProjectDecisions::class)->confirmNewProject($this->clerk, $item, null, [], 'Checked.'))
+        ->toThrow(DecisionRefused::class, 'Choose at least one focal area: GEF’s page for the project lists them. Nothing was changed.')
+        ->and($item->fresh()?->isOpen())->toBeTrue();
+
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, $item, null, ['Land Degradation', 'Biodiversity'], 'Checked.');
+
+    expect(lewa()->gef_focal_areas)->toBe(['Biodiversity', 'Land Degradation'])
+        ->and(AuditEntry::details(lastReviewAudit(AuditEvent::GefProjectConfirmed)))
+        ->toContain('Focal areas: Biodiversity, Land Degradation;', 'Focal areas were: Climate Change');
+
+    touchGefFiles($this->hosts);
+    runReviewSync();
+
+    expect(lewa()->gef_focal_areas)->toBe(['Biodiversity', 'Land Degradation']);
+});
+
 it('confirms a new project without a cycle, which the sync goes on deriving', function () {
     runReviewSync();
 
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, openReviewItem('18', SyncChangeKind::NewProject), null, 'No cycle on the GEF website.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, openReviewItem('18', SyncChangeKind::NewProject), null, ['Biodiversity'], 'No cycle on the GEF website.');
 
     expect(lewa()->cycle)->toBeNull()
         ->and(lewa()->cycle_is_derived)->toBeFalse();
@@ -358,7 +381,7 @@ it('answers a derived cycle waiting for review when the clerk confirms the proje
         'field' => 'cycle', 'old_value' => 'GEF-2', 'new_value' => 'GEF-3', 'status' => SyncChangeStatus::Pending,
     ])->save();
 
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, openReviewItem('18', SyncChangeKind::NewProject), Cycle::query()->where('code', 'GEF-2')->sole(), 'Checked.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, openReviewItem('18', SyncChangeKind::NewProject), Cycle::query()->where('code', 'GEF-2')->sole(), ['Biodiversity'], 'Checked.');
 
     expect($waiting->fresh()?->resolution)->toBe(ReviewResolution::Superseded)
         ->and($waiting->fresh()?->resolved_by)->toBeNull();
@@ -531,7 +554,7 @@ it('lets the database hold one open item per field, and decisions only with a de
 
 it('refuses to roll back once decisions exist', function () {
     runReviewSync();
-    app(ProjectDecisions::class)->confirmNewProject($this->clerk, openReviewItem('18', SyncChangeKind::NewProject), null, 'Checked.');
+    app(ProjectDecisions::class)->confirmNewProject($this->clerk, openReviewItem('18', SyncChangeKind::NewProject), null, ['Biodiversity'], 'Checked.');
     $migration = require database_path('migrations/2026_12_24_120000_add_review_columns_to_sync_changes_table.php');
 
     expect(fn () => $migration->down())->toThrow(RuntimeException::class, 'The review queue holds decisions');

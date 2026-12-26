@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems;
 
 use App\Models\User;
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\FocalAreasForm;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
 use App\Modules\ProjectPortfolio\GefSync\Exceptions\DecisionRefused;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
@@ -71,7 +72,10 @@ final class ReviewItemActions
             ->color('success')
             ->modalHeading('Confirm the new project')
             ->modalDescription('Check it against the master list and GEF’s website. It stays a draft until an approver publishes it.')
-            ->fillForm(fn (SyncChange $record): array => ['cycle' => $record->project->cycle_id])
+            ->fillForm(fn (SyncChange $record): array => [
+                'cycle' => $record->project->cycle_id,
+                FocalAreasForm::FIELD => $record->project->gef_focal_areas ?? [],
+            ])
             ->schema(fn (SyncChange $record): array => [
                 Select::make('cycle')
                     ->label('Cycle')
@@ -79,6 +83,8 @@ final class ReviewItemActions
                     ->helperText(($record->project->cycle_is_derived && $record->project->cycle !== null
                         ? "The sync derived {$record->project->cycle->code} from the approval date. "
                         : '').'Check it on GEF’s website. Leave it empty if the website doesn’t say, and the sync keeps deriving it.'),
+                // GEF's files don't carry focal areas, so nothing fills them later (step 10a).
+                FocalAreasForm::field($record->project),
                 self::reason(),
             ])
             ->modalSubmitActionLabel('Confirm')
@@ -86,7 +92,7 @@ final class ReviewItemActions
                 $cycle = is_numeric($data['cycle'] ?? null) ? Cycle::query()->find((int) $data['cycle']) : null;
 
                 self::attempt($action, 'Project confirmed. It waits for an approver to publish it.',
-                    fn () => app(ProjectDecisions::class)->confirmNewProject(self::actor(), $record, $cycle, self::text($data, 'reason')),
+                    fn () => app(ProjectDecisions::class)->confirmNewProject(self::actor(), $record, $cycle, $data[FocalAreasForm::FIELD] ?? [], self::text($data, 'reason')),
                 );
             });
     }

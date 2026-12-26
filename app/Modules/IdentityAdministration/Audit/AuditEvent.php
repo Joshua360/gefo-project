@@ -45,6 +45,7 @@ enum AuditEvent: string
     case ProjectUnpublished = 'project_unpublished';
     case ProjectCorrected = 'project_corrected';
     case ProjectAddedByHand = 'project_added_by_hand';
+    case ProjectFocalAreasSet = 'project_focal_areas_set';
     case MilestoneAdded = 'milestone_added';
     case MilestoneChanged = 'milestone_changed';
     case MilestoneStatusChanged = 'milestone_status_changed';
@@ -118,6 +119,7 @@ enum AuditEvent: string
             self::ProjectUnpublished => 'Took a project off the public site',
             self::ProjectCorrected => 'Corrected a field GEF publishes, as approved in Approvals',
             self::ProjectAddedByHand => "Added a project missing from GEF's feed",
+            self::ProjectFocalAreasSet => 'Changed the focal areas of a project',
             self::MilestoneAdded => 'Added a milestone',
             self::MilestoneChanged => 'Corrected a milestone',
             self::MilestoneStatusChanged => 'Marked a milestone done, delayed, cancelled or planned',

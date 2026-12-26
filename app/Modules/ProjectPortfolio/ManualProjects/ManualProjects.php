@@ -12,6 +12,9 @@ use App\Modules\ProjectPortfolio\Corrections\CorrectableFields;
 use App\Modules\ProjectPortfolio\Corrections\InvalidValue;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreaList;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasApproval;
+use App\Modules\ProjectPortfolio\FocalAreas\InvalidFocalAreas;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFields;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldWriter;
 use App\Modules\ProjectPortfolio\Models\Cycle;
@@ -42,7 +45,7 @@ final readonly class ManualProjects
     ) {}
 
     /**
-     * @param  array<string, mixed>  $input  the GEF ID ("gef_project_id"), the cycle's code ("cycle") and CorrectableFields' fields
+     * @param  array<string, mixed>  $input  the GEF ID ("gef_project_id"), the cycle's code ("cycle"), the focal areas ("focal_areas") and CorrectableFields' fields
      *
      * @throws AuthorizationException when the user may not add projects
      * @throws ApprovalRefused when a value isn't valid, the GEF ID is taken, or the note is too long
@@ -54,9 +57,10 @@ final readonly class ManualProjects
         $gefId = is_string($input['gef_project_id'] ?? null) ? trim($input['gef_project_id']) : '';
         $values = $this->values($gefId, $input);
         $cycle = $this->cycle($input['cycle'] ?? null);
+        $areas = $this->focalAreas($input[FocalAreasApproval::FIELD] ?? null);
 
         try {
-            return DB::transaction(function () use ($user, $gefId, $values, $cycle, $note): ApprovalItem {
+            return DB::transaction(function () use ($user, $gefId, $values, $cycle, $areas, $note): ApprovalItem {
                 if (Project::query()->where('gef_project_id', $gefId)->exists()) {
                     throw new ApprovalRefused("GEF {$gefId} is in the portal already. Nothing was changed.");
                 }
@@ -68,6 +72,7 @@ final readonly class ManualProjects
                     'visibility' => ProjectVisibility::Draft,
                     'cycle_id' => $cycle->id,
                     'cycle_is_derived' => false,
+                    'gef_focal_areas' => $areas->values(),
                 ]);
 
                 foreach ($values as $field => $value) {
@@ -79,7 +84,7 @@ final readonly class ManualProjects
                 $project->save();
                 $this->writer->write($project, SyncedFields::IMPLEMENTING_AGENCIES, $values[SyncedFields::IMPLEMENTING_AGENCIES]);
 
-                $this->audit->record(AuditEvent::ProjectAddedByHand, $project, ['GEF_ID' => $gefId, 'title' => $project->gef_title, 'cycle' => $cycle->code], $user);
+                $this->audit->record(AuditEvent::ProjectAddedByHand, $project, ['GEF_ID' => $gefId, 'title' => $project->gef_title, 'cycle' => $cycle->code, 'focal_areas' => $areas->text()], $user);
 
                 return $this->approvals->submit($user, ProjectPublicationApproval::KEY, $project, $note);
             });
@@ -113,6 +118,16 @@ final readonly class ManualProjects
         }
 
         return $values;
+    }
+
+    /** @throws ApprovalRefused */
+    private function focalAreas(mixed $names): FocalAreaList
+    {
+        try {
+            return FocalAreaList::from($names);
+        } catch (InvalidFocalAreas $invalid) {
+            throw new ApprovalRefused($invalid->getMessage().' Nothing was changed.', previous: $invalid);
+        }
     }
 
     /** @throws ApprovalRefused */

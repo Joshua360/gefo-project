@@ -12,6 +12,7 @@ use App\Modules\MonitoringEvaluation\Filament\RelationManagers\MilestonesRelatio
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\PirRatingsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ProgressUpdatesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ReportedDisbursementsRelationManager;
+use App\Modules\ProjectPortfolio\Enums\FocalArea;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
@@ -67,6 +68,9 @@ final class ProjectResource extends Resource
 
     protected static ?int $navigationSort = 5;
 
+    /** The focal-area filter's choice for projects that have none yet. */
+    private const string NO_FOCAL_AREAS = 'none';
+
     public static function getRecordTitle(?Model $record): string
     {
         return $record instanceof Project ? $record->auditName() : 'Project';
@@ -104,7 +108,7 @@ final class ProjectResource extends Resource
 
         return $projects
             ->visibleTo($user)
-            ->with(['cycle', 'implementingAgencies', 'locations', 'overrides.user:id,name', 'publicationApproval', 'correctionApproval'])
+            ->with(['cycle', 'implementingAgencies', 'locations', 'overrides.user:id,name', 'publicationApproval', 'correctionApproval', 'focalAreasApproval'])
             ->withCount('openReviewItems');
     }
 
@@ -134,6 +138,11 @@ final class ProjectResource extends Resource
                 TextColumn::make('gef_stage')
                     ->label('Status')
                     ->formatStateUsing(fn (ProjectStage $state): string => $state->label()),
+                TextColumn::make('focalAreas')
+                    ->label('Focal areas')
+                    ->state(fn (Project $record): ?string => ProjectText::focalAreas($record))
+                    ->placeholder('None set')
+                    ->wrap(),
                 TextColumn::make('agencies')
                     ->label('Agencies')
                     ->state(fn (Project $record): string => ProjectText::agencies($record))
@@ -161,6 +170,18 @@ final class ProjectResource extends Resource
                 SelectFilter::make('cycle_id')
                     ->label('Cycle')
                     ->options(fn (): array => Cycle::query()->orderBy('starts_on')->pluck('code', 'id')->all()),
+                SelectFilter::make('focal_area')
+                    ->label('Focal area')
+                    ->options([...FocalArea::options(), self::NO_FOCAL_AREAS => 'None set'])
+                    ->query(function (Builder $query, array $data): void {
+                        $value = $data['value'] ?? null;
+
+                        if ($value === self::NO_FOCAL_AREAS) {
+                            $query->whereRaw("projects.gef_focal_areas = '[]'::jsonb");
+                        } elseif (is_string($value) && FocalArea::tryFrom($value) !== null) {
+                            $query->whereJsonContains('projects.gef_focal_areas', $value);
+                        }
+                    }),
                 SelectFilter::make('agency')
                     ->label('Agency')
                     ->options(fn (): array => Agency::query()->orderBy('code')->pluck('code', 'id')->all())
@@ -272,6 +293,11 @@ final class ProjectResource extends Resource
                         ->formatStateUsing(fn (ProjectStage $state): string => $state->label())
                         ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_stage'))
                         ->hintColor('warning'),
+                    TextEntry::make('focalAreas')
+                        ->label('Focal areas')
+                        ->state(fn (Project $record): ?string => ProjectText::focalAreas($record))
+                        ->placeholder('None set yet: GEF’s files don’t carry them')
+                        ->helperText('Set by staff from GEF’s page for the project.'),
                     TextEntry::make('gef_approval_date')
                         ->label('Approval date')
                         ->date('j M Y')

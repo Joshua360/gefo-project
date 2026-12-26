@@ -76,7 +76,7 @@ function approvalsProject(string $gefProjectId): Project
 function approvalsConfirmed(User $clerk, string $gefProjectId): Project
 {
     $project = approvalsProject($gefProjectId);
-    app(ProjectDecisions::class)->confirmNewProject($clerk, $project->openReviewItems()->sole(), $project->cycle, 'On the master list.');
+    app(ProjectDecisions::class)->confirmNewProject($clerk, $project->openReviewItems()->sole(), $project->cycle, ['Biodiversity'], 'On the master list.');
 
     return approvalsProject($gefProjectId);
 }
