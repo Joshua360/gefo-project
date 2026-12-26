@@ -8,7 +8,7 @@ use App\Modules\AnalyticsIntelligence\Totals\PortfolioRow;
 /** The portfolio by GEF cycle, oldest first: each project counts once. */
 final class PortfolioByCycle extends PortfolioTable
 {
-    protected static ?int $sort = 11;
+    protected static ?int $sort = 13;
 
     protected function heading(): string
     {

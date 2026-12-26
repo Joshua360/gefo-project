@@ -6,6 +6,8 @@ use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByAgency;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByCycle;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByFocalArea;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioOverview;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\RiskFlagsTable;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\UncheckedProjectsTable;
 use App\Modules\BusinessProcesses\Filament\Resources\Approvals\ApprovalResource;
 use App\Modules\BusinessProcesses\Filament\Resources\NoticeDeliveries\NoticeDeliveryResource;
 use App\Modules\IdentityAdministration\Access\TwoFactorRequirement;
@@ -124,9 +126,11 @@ final class AdminPanelProvider extends PanelProvider
             ->widgets([
                 ...($cmsIsOpen ? [EditorialOverview::class] : []),
 
-                // Ours (F05 step 10b, agreed with Joshua as J1): everywhere, each
-                // shown only to those who may see the dashboard (dashboard.view).
+                // Ours (F05 steps 10b and 10c, agreed with Joshua as J1): everywhere,
+                // each shown only to those who may see the dashboard (dashboard.view).
                 PortfolioOverview::class,
+                RiskFlagsTable::class,
+                UncheckedProjectsTable::class,
                 PortfolioByCycle::class,
                 PortfolioByFocalArea::class,
                 PortfolioByAgency::class,

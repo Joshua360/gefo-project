@@ -92,6 +92,7 @@ final readonly class ApprovalsDigest
     {
         return NoticeDelivery::query()
             ->where('user_id', $approver->getKey())
+            ->where('notice', NoticeType::ApprovalsDigest->value)
             ->whereDate('digest_on', $today->toDateString())
             ->exists();
     }

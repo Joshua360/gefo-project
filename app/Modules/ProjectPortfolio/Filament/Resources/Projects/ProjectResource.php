@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
 use App\Models\User;
+use App\Modules\AnalyticsIntelligence\Filament\RiskFlagsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\CountiesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefDisbursementsRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\GefResultsRelationManager;
@@ -418,6 +419,7 @@ final class ProjectResource extends Resource
             ]),
             PirRatingsRelationManager::class,
             CountiesRelationManager::class,
+            RiskFlagsRelationManager::class,
         ];
     }
 

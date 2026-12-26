@@ -21,5 +21,6 @@ return [
     App\Modules\MonitoringEvaluation\Providers\MonitoringEvaluationServiceProvider::class,
     App\Modules\IdentityAdministration\Providers\IdentityAdministrationServiceProvider::class,
     App\Modules\BusinessProcesses\Providers\BusinessProcessesServiceProvider::class,
+    App\Modules\AnalyticsIntelligence\Providers\AnalyticsIntelligenceServiceProvider::class,
 ];
 
