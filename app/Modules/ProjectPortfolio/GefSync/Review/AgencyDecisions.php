@@ -11,6 +11,7 @@ use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFields;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\PublicData\PublicDataChanges;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -26,7 +27,10 @@ final readonly class AgencyDecisions
     /** Agency codes look like the ones the portal has: UNDP, WWF-US, CI. */
     public const string CODE_PATTERN = '/^[A-Z0-9][A-Z0-9-]{0,31}$/';
 
-    public function __construct(private ReviewItems $items) {}
+    public function __construct(
+        private ReviewItems $items,
+        private PublicDataChanges $publicData,
+    ) {}
 
     /**
      * @throws AuthorizationException|DecisionRefused
@@ -182,7 +186,10 @@ final readonly class AgencyDecisions
             return;
         }
 
-        $project->implementingAgencies()->syncWithoutDetaching([$agency->getKey()]);
+        if ($project->implementingAgencies()->syncWithoutDetaching([$agency->getKey()])['attached'] !== []) {
+            $this->publicData->project($project);
+        }
+
         $project->unsetRelation('implementingAgencies');
     }
 }

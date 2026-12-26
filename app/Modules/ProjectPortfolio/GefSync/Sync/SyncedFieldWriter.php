@@ -6,6 +6,7 @@ use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\PublicData\PublicDataChanges;
 use InvalidArgumentException;
 
 /**
@@ -14,8 +15,10 @@ use InvalidArgumentException;
  * applies, and the review queue for GEF's values staff accept. Columns are
  * filled for the caller to save; agencies and locations are written at once.
  */
-final class SyncedFieldWriter
+final readonly class SyncedFieldWriter
 {
+    public function __construct(private PublicDataChanges $publicData) {}
+
     public function write(Project $project, string $field, mixed $value): void
     {
         match ($field) {
@@ -42,7 +45,12 @@ final class SyncedFieldWriter
     {
         $codes = array_values(array_filter(is_array($codes) ? $codes : [], is_string(...)));
 
-        $project->implementingAgencies()->sync(Agency::query()->whereIn('code', $codes)->pluck('id')->all());
+        $changes = $project->implementingAgencies()->sync(Agency::query()->whereIn('code', $codes)->pluck('id')->all());
+
+        if ($changes['attached'] !== [] || $changes['detached'] !== []) {
+            $this->publicData->project($project);
+        }
+
         $project->unsetRelation('implementingAgencies');
     }
 

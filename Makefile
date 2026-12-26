@@ -14,6 +14,7 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration app/Modules/MonitoringEvaluation app/Modules/BusinessProcesses config/gef_portfolio.php config/gef_approvals.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php \
 	app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php \
 	app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php \
+	app/Shared/Events/PublicDataChanged.php \
 	database/migrations/2026_12_22_190000_create_cycles_table.php \
 	database/migrations/2026_12_22_190100_create_agencies_table.php \
 	database/migrations/2026_12_22_190200_create_projects_table.php \
@@ -50,10 +51,12 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/migrations/2026_12_25_110100_create_approval_revisions_table.php \
 	database/migrations/2026_12_25_110200_create_approval_events_table.php \
 	database/migrations/2026_12_25_120000_create_progress_updates_table.php \
+	database/migrations/2026_12_25_130000_create_notifications_table.php \
+	database/migrations/2026_12_25_130100_create_notice_deliveries_table.php \
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \
-	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Unit/MonitoringEvaluation \
+	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Unit/MonitoringEvaluation tests/Unit/BusinessProcesses \
 	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration tests/Feature/MonitoringEvaluation tests/Feature/BusinessProcesses
 
 # Tests that already failed on main when CI was added: the CMS and preview tests below.

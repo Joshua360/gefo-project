@@ -4,6 +4,7 @@ namespace App\Modules\BusinessProcesses\Filament\Resources\Approvals;
 
 use App\Modules\BusinessProcesses\Approvals\ApprovalField;
 use App\Modules\BusinessProcesses\Approvals\ApprovalKinds;
+use App\Modules\BusinessProcesses\Approvals\OverdueRule;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
@@ -53,6 +54,19 @@ final class ApprovalText
             ApprovalStatus::Rejected => 'Rejected by '.($item->reviewer->name ?? 'an approver'),
             default => $item->status->label(),
         };
+    }
+
+    /** How long it has waited for an approver, in working days, and whether that is too long. */
+    public static function waited(ApprovalItem $item, OverdueRule $rule): string
+    {
+        $days = $rule->waited($item);
+        $waited = match ($days) {
+            0 => 'Less than a working day',
+            1 => '1 working day',
+            default => "{$days} working days",
+        };
+
+        return $rule->isOverdue($item) ? "Overdue: {$waited}" : $waited;
     }
 
     public static function sent(ApprovalItem $item): string
