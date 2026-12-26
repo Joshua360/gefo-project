@@ -53,6 +53,15 @@ final class StaffAccess
         return $this->allows($user, Permission::AuditView);
     }
 
+    /**
+     * The portfolio's figures on the admin panel's dashboard (step 10b):
+     * dashboard.view, for OFP approvers and the super admin.
+     */
+    public function canViewDashboard(User $user): bool
+    {
+        return $this->allows($user, Permission::DashboardView);
+    }
+
     /** The queue dashboard (/horizon): the super admin, after two-factor. */
     public function canViewHorizon(User $user): bool
     {

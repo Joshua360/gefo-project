@@ -11,7 +11,7 @@ export GID := $(shell id -g)
 # The backend team's code, which `make lint` checks. Add each backend module here
 # and in phpstan.neon when it is created. The rest of the app is not checked yet.
 BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServiceProvider.php app/Models/User.php \
-	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration app/Modules/MonitoringEvaluation app/Modules/BusinessProcesses config/gef_portfolio.php config/gef_approvals.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php \
+	app/Http/Middleware/UseProxyClientIpHeader.php app/Modules/ProjectPortfolio app/Modules/IdentityAdministration app/Modules/MonitoringEvaluation app/Modules/BusinessProcesses app/Modules/AnalyticsIntelligence config/gef_portfolio.php config/gef_approvals.php config/gef_sync.php config/gef_staff.php config/trustedproxy.php \
 	app/Shared/Contracts/PublicProjectSearch.php app/Shared/Contracts/PublicProjectExport.php \
 	app/Shared/DTOs/PublicProjectQuery.php app/Shared/DTOs/PublicProjectFilterOptions.php app/Shared/DTOs/PublicFilterOption.php \
 	app/Shared/Events/PublicDataChanged.php \
@@ -57,8 +57,8 @@ BACKEND_CODE := app/Providers/AppServiceProvider.php app/Providers/HorizonServic
 	database/factories/CycleFactory.php database/factories/AgencyFactory.php database/factories/ProjectFactory.php database/factories/UserFactory.php \
 	database/seeders/CycleSeeder.php database/seeders/AgencySeeder.php \
 	database/seeders/RolesAndPermissionsSeeder.php database/seeders/ReferenceDataSeeder.php \
-	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Unit/MonitoringEvaluation tests/Unit/BusinessProcesses \
-	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration tests/Feature/MonitoringEvaluation tests/Feature/BusinessProcesses
+	tests/Pest.php tests/TestCase.php tests/Feature/Foundation tests/Unit/ArchTest.php tests/Unit/ProjectPortfolio tests/Unit/MonitoringEvaluation tests/Unit/BusinessProcesses tests/Unit/AnalyticsIntelligence \
+	tests/Feature/ProjectPortfolio tests/Feature/IdentityAdministration tests/Feature/MonitoringEvaluation tests/Feature/BusinessProcesses tests/Feature/AnalyticsIntelligence
 
 # Tests that already failed on main when CI was added: the CMS and preview tests below.
 # `make ci` leaves them out so a red result always means something new broke; `make test`

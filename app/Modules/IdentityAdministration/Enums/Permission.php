@@ -49,6 +49,9 @@ enum Permission: string
 
     case AuditView = 'audit.view';
 
+    /** See the dashboard: the portfolio's totals (step 10b), and later its risk flags and STAR. */
+    case DashboardView = 'dashboard.view';
+
     /** Invite users, give them roles, and change settings. */
     case UsersManage = 'users.manage';
 }
