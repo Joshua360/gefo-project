@@ -58,6 +58,9 @@ enum Permission: string
     /** Mark a request for an update done, on a project the user reaches (step 10d). */
     case UpdatesAnswer = 'updates.answer';
 
+    /** Enter Kenya's STAR allocations and each project's STAR use, on projects the user reaches (step 10e). */
+    case StarManage = 'star.manage';
+
     /** Invite users, give them roles, and change settings. */
     case UsersManage = 'users.manage';
 }

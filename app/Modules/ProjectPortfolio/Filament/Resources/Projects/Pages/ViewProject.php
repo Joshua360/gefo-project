@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects\Pages;
 
+use App\Modules\AnalyticsIntelligence\Filament\StarUseAction;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectActions;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectResource;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -27,6 +28,7 @@ final class ViewProject extends ViewRecord
             ProjectActions::openCorrection(),
             ProjectActions::setFocalAreas(),
             ProjectActions::openFocalAreas(),
+            StarUseAction::make(),
             ProjectActions::unpublish(),
         ];
     }

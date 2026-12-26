@@ -4,6 +4,7 @@ namespace App\Modules\ProjectPortfolio\Models;
 
 use App\Models\User;
 use App\Modules\AnalyticsIntelligence\Models\RiskFlag;
+use App\Modules\AnalyticsIntelligence\Models\StarUse;
 use App\Modules\AnalyticsIntelligence\Models\UpdateRequest;
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
@@ -312,6 +313,17 @@ final class Project extends Model implements NamedInAuditLog
     public function updateRequests(): HasMany
     {
         return $this->hasMany(UpdateRequest::class);
+    }
+
+    /**
+     * How much of Kenya's STAR allocation the project uses (step 10e); none
+     * until staff enter it.
+     *
+     * @return HasOne<StarUse, $this>
+     */
+    public function starUse(): HasOne
+    {
+        return $this->hasOne(StarUse::class);
     }
 
     /**

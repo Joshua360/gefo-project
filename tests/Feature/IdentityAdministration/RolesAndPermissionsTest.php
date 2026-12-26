@@ -25,13 +25,13 @@ dataset('access table', [
     'OFP approver' => ['ofp_approver', [
         'projects.access_all', 'projects.view_internal', 'projects.edit_tracking', 'projects.propose_correction',
         'projects.publish', 'documents.view_restricted', 'documents.upload', 'sync.fetch', 'sync.resolve',
-        'sync.upload_file', 'cms.publish', 'audit.view', 'dashboard.view', 'updates.request',
+        'sync.upload_file', 'cms.publish', 'audit.view', 'dashboard.view', 'updates.request', 'star.manage',
     ]],
     'content editor' => ['content_editor', ['cms.publish', 'community.moderate']],
     'super admin' => ['super_admin', [
         'projects.access_all', 'projects.view_internal', 'projects.edit_tracking', 'projects.propose_correction',
         'projects.publish', 'documents.view_restricted', 'documents.upload', 'sync.fetch', 'sync.resolve',
-        'sync.upload_file', 'cms.publish', 'community.moderate', 'audit.view', 'dashboard.view', 'updates.request', 'updates.answer', 'users.manage',
+        'sync.upload_file', 'cms.publish', 'community.moderate', 'audit.view', 'dashboard.view', 'updates.request', 'updates.answer', 'star.manage', 'users.manage',
     ]],
 ]);
 

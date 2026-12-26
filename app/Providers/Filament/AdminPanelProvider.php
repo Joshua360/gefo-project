@@ -8,6 +8,8 @@ use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioByFocalArea;
 use App\Modules\AnalyticsIntelligence\Filament\Resources\UpdateRequests\UpdateRequestResource;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\PortfolioOverview;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\RiskFlagsTable;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\StarTable;
+use App\Modules\AnalyticsIntelligence\Filament\Widgets\StarUseNotEnteredTable;
 use App\Modules\AnalyticsIntelligence\Filament\Widgets\UncheckedProjectsTable;
 use App\Modules\BusinessProcesses\Filament\Resources\Approvals\ApprovalResource;
 use App\Modules\BusinessProcesses\Filament\Resources\NoticeDeliveries\NoticeDeliveryResource;
@@ -128,7 +130,7 @@ final class AdminPanelProvider extends PanelProvider
             ->widgets([
                 ...($cmsIsOpen ? [EditorialOverview::class] : []),
 
-                // Ours (F05 steps 10b and 10c, agreed with Joshua as J1): everywhere,
+                // Ours (F05 steps 10b, 10c and 10e, agreed with Joshua as J1): everywhere,
                 // each shown only to those who may see the dashboard (dashboard.view).
                 PortfolioOverview::class,
                 RiskFlagsTable::class,
@@ -136,6 +138,8 @@ final class AdminPanelProvider extends PanelProvider
                 PortfolioByCycle::class,
                 PortfolioByFocalArea::class,
                 PortfolioByAgency::class,
+                StarTable::class,
+                StarUseNotEnteredTable::class,
             ])
 
             ->middleware([

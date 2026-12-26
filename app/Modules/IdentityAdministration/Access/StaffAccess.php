@@ -62,6 +62,16 @@ final class StaffAccess
         return $this->allows($user, Permission::DashboardView);
     }
 
+    /**
+     * Kenya's STAR allocations on the dashboard (step 10e): star.manage, for
+     * OFP approvers and the super admin. A project's STAR use also needs the
+     * project to be one the user reaches (ProjectPolicy::setStarUse).
+     */
+    public function canManageStar(User $user): bool
+    {
+        return $this->allows($user, Permission::StarManage);
+    }
+
     /** The queue dashboard (/horizon): the super admin, after two-factor. */
     public function canViewHorizon(User $user): bool
     {
