@@ -4,8 +4,11 @@ namespace App\Modules\AnalyticsIntelligence\Figures;
 
 use App\Models\User;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\Support\KenyasPart;
 use App\Modules\ProjectPortfolio\Support\Usd;
 use JsonException;
 use UnexpectedValueException;
@@ -37,8 +40,8 @@ final class PortfolioFigures
         $query->select([
             'projects.id', 'projects.cycle_id', 'projects.visibility', 'projects.gef_focal_areas',
             'projects.gef_grant_usd', 'projects.gef_co_financing_usd',
+            'projects.gef_scope', 'projects.gef_project_type', 'projects.gef_kenya_share_percent',
         ])
-            ->selectRaw('round(projects.gef_grant_usd * projects.gef_kenya_share_percent / 100, 2) as kenya_share_usd')
             ->selectSub($agencies, 'agency_ids');
 
         $rows = DisbursementInputs::join($query)->orderBy('projects.id')->get();
@@ -53,9 +56,13 @@ final class PortfolioFigures
                 focalAreas: array_map('strval', self::list($row->gef_focal_areas)),
                 agencyIds: array_map('intval', self::list($row->agency_ids)),
                 grantCents: self::cents($row->gef_grant_usd),
-                kenyaShareCents: self::cents($row->kenya_share_usd),
                 coFinancingCents: self::cents($row->gef_co_financing_usd),
                 disbursed: DisbursementInputs::figure($row),
+                kenyasPart: KenyasPart::of(
+                    $row->gef_scope === null ? null : ProjectScope::from((string) $row->gef_scope),
+                    $row->gef_project_type === null ? null : GefProjectType::from((string) $row->gef_project_type),
+                    $row->gef_kenya_share_percent === null ? null : (string) $row->gef_kenya_share_percent,
+                ),
             );
         }
 

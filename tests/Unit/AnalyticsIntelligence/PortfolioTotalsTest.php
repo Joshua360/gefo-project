@@ -8,6 +8,9 @@ use App\Modules\AnalyticsIntelligence\Filament\PortfolioText;
 use App\Modules\AnalyticsIntelligence\Totals\PortfolioBreakdown;
 use App\Modules\AnalyticsIntelligence\Totals\PortfolioRow;
 use App\Modules\AnalyticsIntelligence\Totals\PortfolioTotal;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
+use App\Modules\ProjectPortfolio\Support\KenyasPart;
 
 /*
 | The dashboard's arithmetic (step 10b): which disbursed figure counts (S4),
@@ -23,13 +26,13 @@ use App\Modules\AnalyticsIntelligence\Totals\PortfolioTotal;
 function totalsProject(
     int $id = 1,
     ?int $grant = 100_000_00,
-    ?int $kenyaShare = 100_000_00,
     ?int $coFinancing = 50_000_00,
     ?DisbursedFigure $disbursed = null,
     bool $published = false,
     ?int $cycle = 1,
     array $focalAreas = ['Biodiversity'],
     array $agencyIds = [1],
+    ?KenyasPart $part = null,
 ): ProjectFigures {
     return new ProjectFigures(
         projectId: $id,
@@ -38,9 +41,9 @@ function totalsProject(
         focalAreas: $focalAreas,
         agencyIds: $agencyIds,
         grantCents: $grant,
-        kenyaShareCents: $kenyaShare,
         coFinancingCents: $coFinancing,
         disbursed: $disbursed ?? DisbursedFigure::choose(null, null, 0, null, null),
+        kenyasPart: $part ?? KenyasPart::of(ProjectScope::National, null, null),
     );
 }
 
@@ -58,20 +61,20 @@ it('counts the agency’s latest total before GEF’s payments, and nothing as z
 
 it('adds up the projects that have each amount, and counts those that don’t', function () {
     $total = PortfolioTotal::of([
-        totalsProject(1, grant: 100_000_00, kenyaShare: 100_000_00, coFinancing: 40_000_00, published: true,
+        totalsProject(1, grant: 100_000_00, coFinancing: 40_000_00, published: true,
             disbursed: DisbursedFigure::choose('30000.00', '2026-06-30', 0, null, null)),
-        totalsProject(2, grant: 300_000_01, kenyaShare: 23_076_92, coFinancing: null,
+        totalsProject(2, grant: 300_000_01, coFinancing: null,
             disbursed: DisbursedFigure::choose(null, null, 2, '60000.00', '2026-10-20')),
         // No grant: its disbursement counts in the total, not against the grant.
-        totalsProject(3, grant: null, kenyaShare: null, coFinancing: 10_000_00,
+        totalsProject(3, grant: null, coFinancing: 10_000_00,
             disbursed: DisbursedFigure::choose('5000.00', '2025-12-31', 0, null, null)),
-        totalsProject(4, grant: 50_000_00, kenyaShare: null, coFinancing: null, published: true),
+        totalsProject(4, grant: 50_000_00, coFinancing: null, published: true),
     ]);
 
     expect($total->projects)->toBe(4)
         ->and($total->published)->toBe(2)
+        ->and([$total->counted, $total->byShare, $total->apart, $total->programmes])->toBe([4, 0, 0, 0])
         ->and([$total->grantCents, $total->withoutGrant])->toBe([450_000_01, 1])
-        ->and([$total->kenyaShareCents, $total->withoutKenyaShare])->toBe([123_076_92, 2])
         ->and([$total->coFinancingCents, $total->withoutCoFinancing])->toBe([50_000_00, 2])
         ->and($total->disbursedCents)->toBe(95_000_00)
         ->and($total->disbursedOfGrantCents)->toBe(90_000_00)
@@ -149,6 +152,8 @@ it('says when a line has no projects, no figures, or some without a figure', fun
         ->and(PortfolioText::without(3, 3))->toBeNull()
         ->and(PortfolioText::without(1, 3))->toBe('1 project without a figure')
         ->and(PortfolioText::without(2, 3))->toBe('2 projects without a figure')
+        ->and(PortfolioText::without(1, 3, 'programme'))->toBe('1 programme without a figure')
+        ->and(PortfolioText::without(2, 3, 'programme'))->toBe('2 programmes without a figure')
         ->and(PortfolioText::published(5_000_00, 1, 2))->toBe('Published: USD 5,000.00, 1 project without a figure')
         ->and(PortfolioText::published(0, 0, 0))->toBe('Published: –');
 });
@@ -169,7 +174,7 @@ it('says where the disbursed figures come from, and the oldest date', function (
 it('words a line for its table, noting published projects only when all count', function () {
     $row = new PortfolioRow('3', 'GEF-7', null, PortfolioTotal::of([
         totalsProject(1, grant: 100_000_00, published: true, disbursed: DisbursedFigure::choose('25000.00', '2026-06-30', 0, null, null)),
-        totalsProject(2, grant: null, kenyaShare: null),
+        totalsProject(2, grant: null),
     ]));
 
     expect(PortfolioText::row($row, PortfolioScope::All))->toBe([
@@ -179,16 +184,65 @@ it('words a line for its table, noting published projects only when all count', 
         'projects_note' => '1 published',
         'grant' => 'USD 100,000.00',
         'grant_note' => '1 project without a figure',
-        'kenya_share' => 'USD 100,000.00',
-        'kenya_share_note' => '1 project without a figure',
         'co_financing' => 'USD 100,000.00',
         'co_financing_note' => null,
         'disbursed' => 'USD 25,000.00',
         'disbursed_note' => 'Agency figures for 1 and neither for 1; the oldest from 30 Jun 2026.',
         'share' => '25.0%',
         'share_note' => 'Of the projects with a grant figure',
+        'apart' => '–',
+        'apart_note' => null,
     ])
         ->and(PortfolioText::row($row, PortfolioScope::Published)['projects_note'])->toBeNull();
+});
+
+it('counts Kenya’s share of a shared project, and lists apart what the totals leave out (G3, G4)', function () {
+    $row = new PortfolioRow('3', 'GEF-7', null, PortfolioTotal::of([
+        totalsProject(1, grant: 100_000_00, coFinancing: 10_000_00),
+        // A quarter of each amount, the disbursement too: 50,000.00, 25,000.00 and 5,000.00.
+        totalsProject(2, grant: 200_000_00, coFinancing: 100_000_00, part: KenyasPart::of(ProjectScope::Global, null, '25'),
+            disbursed: DisbursedFigure::choose('20000.00', '2026-06-30', 0, null, null)),
+        totalsProject(3, grant: 1_000_000_00, coFinancing: 1_000_000_00, part: KenyasPart::of(ProjectScope::Regional, null, null),
+            disbursed: DisbursedFigure::choose('900000.00', '2026-06-30', 0, null, null)),
+        totalsProject(4, grant: null, part: KenyasPart::of(ProjectScope::Global, null, null)),
+        totalsProject(5, grant: 5_000_000_00, part: KenyasPart::of(ProjectScope::Global, GefProjectType::Programme, '10')),
+    ]));
+
+    expect(PortfolioText::row($row, PortfolioScope::Published))->toMatchArray([
+        'projects' => '5',
+        'grant' => 'USD 150,000.00',
+        'grant_note' => 'Kenya’s share of 1 regional or global project',
+        'co_financing' => 'USD 35,000.00',
+        'disbursed' => 'USD 5,000.00',
+        'disbursed_note' => 'Agency figures for 1 and neither for 1; the oldest from 30 Jun 2026.',
+        // 5,000.00 of 150,000.00: the shared project's own 10%, weighed by Kenya's share.
+        'share' => '3.3%',
+        'apart' => 'USD 6,000,000.00',
+        'apart_note' => '2 regional or global, Kenya’s share unknown · 1 programme · 1 project without a figure',
+    ]);
+});
+
+it('words Kenya’s totals by the projects they count, and the gaps among those listed apart (G3, G4)', function () {
+    $row = new PortfolioRow('3', 'GEF-7', null, PortfolioTotal::of([
+        // The one project the totals count has no grant, co-financing or disbursement.
+        totalsProject(1, grant: null, coFinancing: null),
+        totalsProject(2, grant: 1_000_000_00, part: KenyasPart::of(ProjectScope::Regional, null, null),
+            disbursed: DisbursedFigure::choose('900000.00', '2026-06-30', 0, null, null)),
+        // A programme without a grant figure is a gap among those listed apart.
+        totalsProject(3, grant: null, part: KenyasPart::of(ProjectScope::Global, GefProjectType::Programme, null)),
+    ]));
+
+    expect(PortfolioText::row($row, PortfolioScope::Published))->toMatchArray([
+        'projects' => '3',
+        'grant' => PortfolioText::NO_FIGURES,
+        'grant_note' => null,
+        'co_financing' => PortfolioText::NO_FIGURES,
+        'disbursed' => PortfolioText::NO_FIGURES,
+        'disbursed_note' => null,
+        'share' => PortfolioText::NOTHING,
+        'apart' => 'USD 1,000,000.00',
+        'apart_note' => '1 regional or global, Kenya’s share unknown · 1 programme · 1 project without a figure',
+    ]);
 });
 
 it('counts every project for an unknown or missing scope, as the browser sends it', function (mixed $value, PortfolioScope $scope) {

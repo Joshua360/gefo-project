@@ -54,7 +54,7 @@ final class StarTable extends TableWidget
 
         return $table
             ->heading('STAR')
-            ->description('Kenya’s STAR allocation for each GEF cycle from GEF-5, by focal area, as the OFP enters it. Programmed is the STAR use entered for the cycle’s projects, drafts included, agency fees and project preparation grants too; what is left is the allocation less that. A project whose STAR use isn’t entered counts as nothing, so where some are missing, less may be left than shown.')
+            ->description('Kenya’s STAR allocation for each GEF cycle from GEF-5, by focal area, as the OFP enters it. Programmed is the STAR use entered for the cycle’s projects, drafts included, agency fees and project preparation grants too; what is left is the allocation less that. Projects GEF lists as funded from the LDCF, SCCF, CBIT, GBFF or NPIF, and programmes, whose projects carry their STAR use, aren’t counted. A project whose STAR use isn’t entered counts as nothing, so where some are missing, less may be left than shown.')
             ->query(fn (): Builder => StarCycles::query())
             ->columns([
                 TextColumn::make('name')

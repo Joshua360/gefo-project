@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Modules\BusinessProcesses\Approvals\Approvals;
 use App\Modules\BusinessProcesses\Models\ApprovalItem;
 use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\Pages\ListProjects;
 use App\Modules\ProjectPortfolio\Filament\Resources\Projects\Pages\ViewProject;
@@ -176,6 +177,37 @@ it('filters by public site, cycle, agency, review queue and source, and searches
         ->searchTable('10589')
         ->assertCanSeeTableRecords([$naivasha])
         ->assertCanNotSeeTableRecords([$lewa]);
+});
+
+it('filters by how a project counts in Kenya’s totals, and says so on its page (step 3e)', function () {
+    // GEF's fixtures have no regional project without Kenya's share, so one is added.
+    $apart = Project::factory()->create(['gef_project_id' => '99998', 'gef_scope' => ProjectScope::Regional, 'gef_kenya_share_percent' => null]);
+    $globalApart = Project::factory()->create(['gef_project_id' => '99997', 'gef_scope' => ProjectScope::Global, 'gef_kenya_share_percent' => null]);
+    $lewa = projectOnScreen('18');
+    $shared = projectOnScreen('2123');
+    $programme = projectOnScreen('10201');
+
+    projectsList()
+        ->set('tableRecordsPerPage', 25)
+        ->filterTable('counts', 'by_share')
+        ->assertCanSeeTableRecords([$shared, projectOnScreen('3514'), projectOnScreen('3808')])
+        ->assertCanNotSeeTableRecords([$lewa, $apart, $programme])
+        ->filterTable('counts', 'apart')
+        ->assertCanSeeTableRecords([$apart, $globalApart])
+        ->assertCanNotSeeTableRecords([$lewa, $shared, $programme])
+        ->filterTable('counts', 'programme')
+        ->assertCanSeeTableRecords([$programme, projectOnScreen('9071')])
+        ->assertCanNotSeeTableRecords([$lewa, $shared, $apart])
+        // Only GEF's database lists 11636 and 4549 ("Regional, Kenya"): national, in full.
+        ->filterTable('counts', 'in_full')
+        ->assertCanSeeTableRecords([$lewa, projectOnScreen('11636'), projectOnScreen('4549')])
+        ->assertCanNotSeeTableRecords([$shared, $apart, $programme]);
+
+    projectDetails($lewa)->assertSee('In Kenya’s totals')->assertSee('In full, as a national project.');
+    projectDetails($shared)->assertSee('By Kenya’s share, 5.737%, from GEF’s IATI files.');
+    projectDetails($apart)->assertSee('Listed apart with its whole grant, not in the totals: GEF’s files don’t give Kenya’s share of this regional project.');
+    projectDetails($globalApart)->assertSee('Kenya’s share of this global project.');
+    projectDetails($programme)->assertSee('Never: a programme’s projects carry its money.');
 });
 
 it('shows Send for approval to those who decide the review queue, and holds it while items wait', function () {
