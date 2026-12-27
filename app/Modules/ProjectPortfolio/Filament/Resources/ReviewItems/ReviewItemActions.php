@@ -21,6 +21,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The review queue's decisions (DC2). Each shows only on the kind of item it
@@ -56,7 +57,9 @@ final class ReviewItemActions
             ->icon('heroicon-o-hand-raised')
             ->color('gray')
             ->modalHeading(fn (SyncChange $record): string => 'Keep the portal’s '.mb_strtolower((string) ReviewItemText::field($record)).'?')
-            ->modalDescription(fn (SyncChange $record): string => 'The portal keeps showing '.ReviewItemText::portalShows($record).', as a correction with your reason. GEF’s value is kept with it, and the sync asks again only if GEF changes it.')
+            ->modalDescription(fn (SyncChange $record): string => 'The portal keeps showing '.ReviewItemText::portalShows($record)
+                .(SyncedFields::isKeptApart((string) $record->field) ? '' : ', as a correction with your reason')
+                .'. GEF’s value is kept with it, and the sync asks again only if GEF changes it.')
             ->schema([self::reason()])
             ->modalSubmitActionLabel('Keep ours')
             ->action(fn (SyncChange $record, array $data, Action $action) => self::attempt($action, 'The portal’s value kept.',
@@ -80,10 +83,8 @@ final class ReviewItemActions
                 Select::make('cycle')
                     ->label('Cycle')
                     ->options(fn (): array => Cycle::query()->orderBy('starts_on')->pluck('code', 'id')->all())
-                    ->helperText(($record->project->cycle_is_derived && $record->project->cycle !== null
-                        ? "The sync derived {$record->project->cycle->code} from the approval date. "
-                        : '').'Check it on GEF’s website. Leave it empty if the website doesn’t say, and the sync keeps deriving it.'),
-                // GEF's files don't carry focal areas, so nothing fills them later (step 10a).
+                    ->helperText(ReviewItemText::cycleSource($record->project).'Check it on GEF’s website. Leave it empty if the website doesn’t say, and the sync fills it from GEF.'),
+                // GEF's database lacks focal areas for a few projects, so a clerk sets those.
                 FocalAreasForm::field($record->project),
                 self::reason(),
             ])
@@ -94,6 +95,42 @@ final class ReviewItemActions
                 self::attempt($action, 'Project confirmed. It waits for an approver to publish it.',
                     fn () => app(ProjectDecisions::class)->confirmNewProject(self::actor(), $record, $cycle, $data[FocalAreasForm::FIELD] ?? [], self::text($data, 'reason')),
                 );
+            });
+    }
+
+    /**
+     * G7: on the queue's page, confirms together the new projects whose
+     * cycle and focal areas GEF's project database gave, with one reason.
+     */
+    public static function confirmFilledFromGef(): Action
+    {
+        return Action::make('confirmFilledFromGef')
+            ->label(fn (): string => 'Confirm '.self::filledFromGefCount().' filled in by GEF')
+            ->icon('heroicon-o-check-badge')
+            ->color('success')
+            ->visible(fn (): bool => Filament::auth()->user()?->can('viewAny', SyncChange::class) === true && self::filledFromGefCount() > 0)
+            ->modalHeading('Confirm the new projects GEF filled in')
+            ->modalDescription(fn (): string => sprintf(
+                '%d new %s the cycle and focal areas GEF’s project database gives. Check them against the master list and GEF’s website, then confirm them together. Each stays a draft until an approver publishes it, and each confirmation goes to the audit log with your reason. Projects you can’t reach, or that change meanwhile, are left to confirm one at a time.',
+                self::filledFromGefCount(),
+                self::filledFromGefCount() === 1 ? 'project has' : 'projects have',
+            ))
+            ->schema([self::reason()])
+            ->modalSubmitActionLabel('Confirm them')
+            ->action(function (array $data, Action $action): void {
+                try {
+                    $confirmed = app(ProjectDecisions::class)->confirmFilledFromGef(self::actor(), self::text($data, 'reason'));
+                } catch (DecisionRefused $refusal) {
+                    self::refuse($action, $refusal->getMessage());
+
+                    return;
+                }
+
+                $left = self::filledFromGefCount();
+                Notification::make()->success()
+                    ->title(sprintf('%d %s confirmed.', $confirmed, $confirmed === 1 ? 'project' : 'projects')
+                        .($left === 0 ? ' They wait for an approver to publish them.' : " {$left} are left to confirm one at a time."))
+                    ->send();
             });
     }
 
@@ -172,6 +209,16 @@ final class ReviewItemActions
             ->action(fn (SyncChange $record, array $data, Action $action) => self::attempt($action, 'Acknowledged.',
                 fn () => app(ProjectDecisions::class)->acknowledgeLeftFeed(self::actor(), $record, self::text($data, 'reason')),
             ));
+    }
+
+    /** The new projects waiting that GEF filled in, among those the signed-in person reaches. */
+    private static function filledFromGefCount(): int
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User
+            ? ProjectDecisions::filledFromGef()->whereHas('project', static fn (Builder $project) => $project->visibleTo($user))->count()
+            : 0;
     }
 
     /** A button shown on the open items of one kind, for whoever may decide them. */

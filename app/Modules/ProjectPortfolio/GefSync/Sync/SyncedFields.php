@@ -4,16 +4,21 @@ namespace App\Modules\ProjectPortfolio\GefSync\Sync;
 
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedLocation;
-use App\Modules\ProjectPortfolio\GefSync\Parsing\GefActivity;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Models\ProjectLocation;
+use InvalidArgumentException;
 
 /**
  * The project fields the sync compares and may change, as plain values that
- * compare with === and store as JSON in the change log. Columns not listed,
- * such as co-financing and focal areas, are not in GEF's feed and stay as
- * staff set them.
+ * compare with === and store as JSON in the change log. They come from GEF's
+ * IATI files and its project database export (D21), and only the fields a
+ * project's sources give are compared: a project only GEF's database lists
+ * keeps no description, dates or places.
+ *
+ * Focal areas and the cycle staff set too, so where GEF's database gives
+ * them, GEF's values are kept apart (gef_database_focal_areas and
+ * gef_database_cycle_id) and ProjectReconciler compares those instead.
  */
 final class SyncedFields
 {
@@ -22,10 +27,15 @@ final class SyncedFields
         'iati_identifier', 'gef_title', 'gef_description', 'gef_stage',
         'gef_approval_date', 'gef_start_date', 'gef_end_date', 'gef_grant_usd',
         'gef_kenya_share_percent', 'gef_sectors', 'gef_executing_partners',
+        'gef_scope', 'gef_countries', 'gef_project_type', 'gef_funding_source',
+        'gef_co_financing_usd',
     ];
 
-    /** The cycle's code, while the cycle is derived from the approval date. */
+    /** The cycle's code: GEF's database's, or else derived from IATI's approval date. */
     public const string CYCLE = 'cycle';
+
+    /** The focal areas' names, as FocalArea gives them. */
+    public const string FOCAL_AREAS = 'gef_focal_areas';
 
     /** The codes of the implementing agencies the portal knows. */
     public const string IMPLEMENTING_AGENCIES = 'implementing_agencies';
@@ -34,14 +44,20 @@ final class SyncedFields
     public const string LOCATIONS = 'locations';
 
     /**
-     * Fields staff can't keep their own value of (DC2): the identifier names
-     * GEF's record, and a clerk confirms the cycle on the new project instead.
+     * Fields both of GEF's sources give, where IATI's files win (G6). GEF's
+     * database gives them only for projects IATI has never listed.
      */
-    private const array GEF_ONLY = ['iati_identifier', self::CYCLE];
+    public const array IATI_FIRST = ['gef_title', 'gef_stage', 'gef_grant_usd', self::IMPLEMENTING_AGENCIES];
+
+    /** The identifier names GEF's record, so staff can't keep their own value of it (DC2). */
+    private const array GEF_ONLY = ['iati_identifier'];
+
+    /** Fields whose GEF value, from GEF's database, is kept in a column of its own. */
+    private const array KEPT_APART = [self::CYCLE, self::FOCAL_AREAS];
 
     public static function isField(string $field): bool
     {
-        return in_array($field, [...self::COLUMNS, self::CYCLE, self::IMPLEMENTING_AGENCIES, self::LOCATIONS], true);
+        return in_array($field, [...self::COLUMNS, self::CYCLE, self::FOCAL_AREAS, self::IMPLEMENTING_AGENCIES, self::LOCATIONS], true);
     }
 
     /** Whether staff may answer GEF's value of the field with "keep ours". */
@@ -51,32 +67,76 @@ final class SyncedFields
     }
 
     /**
-     * @param  list<string>  $agencyCodes
+     * Whether GEF's value of the field is kept apart from the portal's, so
+     * keeping ours needs no correction: the sync already knows GEF's value
+     * and asks again only when GEF changes it.
+     */
+    public static function isKeptApart(string $field): bool
+    {
+        return in_array($field, self::KEPT_APART, true);
+    }
+
+    /**
+     * The fields GEF's sources give, in the order the change log lists them:
+     * IATI's, if GEF publishes the project there, then what only GEF's
+     * database gives. The status is left out while GEF hasn't approved the
+     * concept (G2). The cycle is the one derived from IATI's approval date;
+     * where GEF's database gives a cycle the portal knows, ProjectReconciler
+     * compares that instead.
+     *
+     * @param  list<string>  $agencyCodes  the implementing agencies the portal knows, by code
      * @return array<string, mixed>
      */
-    public static function fromActivity(GefActivity $activity, ?string $cycleCode, array $agencyCodes): array
+    public static function fromSources(GefSources $sources, ?string $derivedCycleCode, array $agencyCodes): array
     {
+        $activity = $sources->activity;
+        $database = $sources->database;
+        $stage = $sources->stage();
         sort($agencyCodes);
 
         return [
-            'iati_identifier' => $activity->iatiIdentifier,
-            'gef_title' => $activity->title,
-            'gef_description' => $activity->description,
-            'gef_stage' => $activity->stage->value,
-            'gef_approval_date' => $activity->approvalDate,
-            'gef_start_date' => $activity->startDate,
-            'gef_end_date' => $activity->endDate,
-            'gef_grant_usd' => $activity->grantUsd,
-            'gef_kenya_share_percent' => $activity->kenyaSharePercent,
-            'gef_sectors' => $activity->sectors,
-            'gef_executing_partners' => $activity->executingPartners,
-            self::CYCLE => $cycleCode,
+            ...($activity === null ? [] : ['iati_identifier' => $activity->iatiIdentifier]),
+            'gef_title' => $sources->title(),
+            ...($activity === null ? [] : ['gef_description' => $activity->description]),
+            ...($stage === null ? [] : ['gef_stage' => $stage->value]),
+            ...($activity === null ? [] : [
+                'gef_approval_date' => $activity->approvalDate,
+                'gef_start_date' => $activity->startDate,
+                'gef_end_date' => $activity->endDate,
+            ]),
+            'gef_grant_usd' => $sources->grantUsd(),
+            ...($activity === null ? [] : [
+                'gef_kenya_share_percent' => $activity->kenyaSharePercent,
+                'gef_sectors' => $activity->sectors,
+                'gef_executing_partners' => $activity->executingPartners,
+            ]),
+            ...($activity === null ? [] : [self::CYCLE => $derivedCycleCode]),
             self::IMPLEMENTING_AGENCIES => array_values(array_unique($agencyCodes)),
-            self::LOCATIONS => array_map(
+            ...($activity === null ? [] : [self::LOCATIONS => array_map(
                 static fn (FeedLocation $location): array => [$location->name, $location->latitude, $location->longitude],
                 $activity->locations,
-            ),
+            )]),
+            ...($database === null ? [] : [
+                'gef_scope' => $database->scope->value,
+                'gef_countries' => $database->countries,
+                'gef_project_type' => $database->type->value,
+                'gef_funding_source' => $database->fundingSource?->value,
+                'gef_co_financing_usd' => $database->coFinancingUsd,
+            ]),
         ];
+    }
+
+    /**
+     * GEF's database's value of a field kept apart: its focal areas, or its
+     * cycle's code. Null when it gives none.
+     */
+    public static function gefDatabaseValue(Project $project, string $field): mixed
+    {
+        return match ($field) {
+            self::FOCAL_AREAS => $project->gef_database_focal_areas,
+            self::CYCLE => $project->gefDatabaseCycle?->code,
+            default => throw new InvalidArgumentException("{$field} isn't kept apart from GEF's value."),
+        };
     }
 
     /**
@@ -112,7 +172,13 @@ final class SyncedFields
             'gef_kenya_share_percent' => $project->gef_kenya_share_percent,
             'gef_sectors' => array_values($project->gef_sectors ?? []),
             'gef_executing_partners' => array_values($project->gef_executing_partners ?? []),
+            'gef_scope' => $project->gef_scope?->value,
+            'gef_countries' => array_values($project->gef_countries ?? []),
+            'gef_project_type' => $project->gef_project_type?->value,
+            'gef_funding_source' => $project->gef_funding_source?->value,
+            'gef_co_financing_usd' => $project->gef_co_financing_usd,
             self::CYCLE => $project->cycle?->code,
+            self::FOCAL_AREAS => array_values($project->gef_focal_areas ?? []),
             self::IMPLEMENTING_AGENCIES => $agencyCodes,
             self::LOCATIONS => $locations,
         ];

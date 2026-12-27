@@ -98,13 +98,14 @@ it('sends people who are signed out to the login', function () {
 it('lists every project in GEF ID order, drafts included, with what waits', function () {
     $projects = Project::query()->get()->sortBy(fn (Project $project): int => (int) $project->gef_project_id)->values();
 
-    expect($projects->pluck('gef_project_id')->all())->toBe(['18', '2123', '3514', '3808', '9071', '9708', '10589', '11153']);
+    expect($projects->pluck('gef_project_id')->all())->toBe(['18', '2123', '3371', '3514', '3808', '4549', '9071', '9674', '9708', '10201', '10589', '11153', '11636']);
 
     projectsList()
+        ->set('tableRecordsPerPage', 25)
         ->assertCanSeeTableRecords($projects, inOrder: true)
         ->assertSee('Lewa Wildlife Conservancy')
         ->assertSee('GEF-2')
-        ->assertSee('Derived')
+        ->assertSee('From GEF’s project database')
         ->assertSee('Completed')
         ->assertSee('WB')
         ->assertSee('Draft')
@@ -270,7 +271,9 @@ it('shows a project’s details, its corrections and what waits', function () {
     projectDetails($lewa)
         ->assertSee('GEF 18')
         ->assertSee('Lewa Wildlife Conservancy')
-        ->assertSee('GEF’s IATI files')
+        ->assertSee('GEF’s IATI files and project database')
+        // What GEF's database adds.
+        ->assertSee(['National', 'Medium-size project', 'GEF Trust Fund', 'Kenya', '3,193,000.00'])
         ->assertSee('https://www.thegef.org/projects-operations/projects/18')
         ->assertSee('GEF-2')
         ->assertSee('19 Jul 1999')

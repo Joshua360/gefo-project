@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Modules\ProjectPortfolio\Enums\FundingSource;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
@@ -51,6 +54,17 @@ beforeEach(function () {
         expect($count)->toBe(1);
     };
 
+    $this->removeRow = function (string $gefProjectId): void {
+        $this->hosts->export = (string) preg_replace('/^".*?",'.$gefProjectId.',.*\R/m', '', $this->hosts->export, -1, $count);
+        expect($count)->toBe(1);
+    };
+
+    // GEF's database lists two Kenyan projects whose concept GEF hasn't approved yet (G2).
+    $this->waiting = [
+        'database: GEF project 12384 waits: GEF’s database says “Concept Proposed”, and the portal adds a project once GEF approves its concept.',
+        'database: GEF project 5762 waits: GEF’s database says “Received by GEF Secretariat”, and the portal adds a project once GEF approves its concept.',
+    ];
+
     $this->lewaTitle = fn (string $title): string => "<title>\n       <narrative>{$title}</narrative>";
     $this->lewaStatus = '<activity-status code="3"></activity-status><activity-date type="1"  iso-date= "1999-07-19">';
 });
@@ -62,16 +76,19 @@ it('creates a draft for each Kenyan project on the first run', function () {
     expect($run->status)->toBe(SyncStatus::Succeeded)
         ->and($run->error)->toBeNull()
         ->and($run->activities)->toBe(8)
-        ->and($run->activities_skipped)->toBe(0)
-        ->and($run->projects_created)->toBe(8)
-        ->and($run->changes_pending)->toBe(8)
+        // Two of the export's Kenyan projects wait for GEF to approve their concept (G2).
+        ->and($run->activities_skipped)->toBe(2)
+        ->and($run->warnings)->toBe($this->waiting)
+        ->and($run->projects_created)->toBe(13)
+        ->and($run->changes_pending)->toBe(13)
         ->and($run->changes_applied)->toBe(0)
+        // IATI's projects in their files' order, then the ones only GEF's database lists (D21).
         // The regional file's projects in other countries are left out.
         ->and(Project::query()->orderBy('id')->pluck('gef_project_id')->all())
-        ->toBe(['18', '9708', '10589', '11153', '2123', '3808', '9071', '3514'])
+        ->toBe(['18', '9708', '10589', '11153', '2123', '3808', '9071', '3514', '11636', '10201', '9674', '4549', '3371'])
         ->and(Project::query()->published()->count())->toBe(0);
 
-    $lewa = Project::query()->with(['cycle', 'implementingAgencies'])->where('gef_project_id', '18')->sole();
+    $lewa = Project::query()->with(['cycle', 'gefDatabaseCycle', 'implementingAgencies'])->where('gef_project_id', '18')->sole();
 
     expect($lewa->source)->toBe(ProjectSource::Iati)
         ->and($lewa->visibility)->toBe(ProjectVisibility::Draft)
@@ -80,16 +97,24 @@ it('creates a draft for each Kenyan project on the first run', function () {
         ->and($lewa->gef_description)->toBeNull()
         ->and($lewa->gef_stage)->toBe(ProjectStage::Completed)
         ->and($lewa->gef_grant_usd)->toBe('725000.00')
-        ->and($lewa->gef_co_financing_usd)->toBeNull()
+        // GEF's database adds what IATI's files don't carry.
+        ->and($lewa->gef_co_financing_usd)->toBe('3193000.00')
+        ->and($lewa->gef_scope)->toBe(ProjectScope::National)
+        ->and($lewa->gef_countries)->toBe(['Kenya'])
+        ->and($lewa->gef_project_type)->toBe(GefProjectType::MediumSize)
+        ->and($lewa->gef_funding_source)->toBe(FundingSource::GefTrustFund)
         ->and($lewa->gef_approval_date?->toDateString())->toBe('1999-07-19')
         ->and($lewa->gef_start_date?->toDateString())->toBe('2000-03-22')
         ->and($lewa->gef_end_date?->toDateString())->toBe('2003-10-01')
         ->and($lewa->gef_kenya_share_percent)->toBe('100.0000')
         ->and($lewa->gef_sectors)->toBe(['Biodiversity'])
-        ->and($lewa->gef_focal_areas)->toBe([])
+        ->and($lewa->gef_focal_areas)->toBe(['Biodiversity'])
+        ->and($lewa->gef_database_focal_areas)->toBe(['Biodiversity'])
         ->and($lewa->gef_executing_partners)->toBe(['Lewa Wildlife Conservancy'])
         ->and($lewa->gef_source_as_of?->toDateString())->toBe('2026-10-20')
         ->and($lewa->cycle?->code)->toBe('GEF-2')
+        ->and($lewa->gefDatabaseCycle?->code)->toBe('GEF-2')
+        // GEF's, until a clerk confirms it.
         ->and($lewa->cycle_is_derived)->toBeTrue()
         ->and($lewa->implementingAgencies->pluck('code')->all())->toBe(['WB'])
         // Matched by name, so GEF's reference is kept for later runs.
@@ -100,7 +125,9 @@ it('creates a draft for each Kenyan project on the first run', function () {
     expect($change->kind)->toBe(SyncChangeKind::NewProject)
         ->and($change->status)->toBe(SyncChangeStatus::Pending)
         ->and($change->new_value)->toEqual(['title' => 'Lewa Wildlife Conservancy', 'feed' => 'kenya'])
-        ->and(SourceSnapshot::query()->count())->toBe(8)
+        // IATI's activity and the export's row of each project.
+        ->and(SourceSnapshot::query()->count())->toBe(21)
+        ->and(SourceSnapshot::query()->where('project_id', $lewa->id)->orderBy('id')->pluck('feed')->all())->toBe(['kenya', 'database'])
         ->and($run->files()->orderBy('id')->get()->map(fn ($file): array => [
             $file->feed, $file->origin, $file->not_modified, $file->activities_total, $file->activities_kept, $file->generated_at?->toDateTimeString(),
         ])->all())->toBe([
@@ -140,8 +167,8 @@ it("stops early when GEF's files haven't changed", function () {
     expect($second->status)->toBe(SyncStatus::UpToDate)
         // gef.org can't say "not modified", so the run downloads the export and compares it.
         ->and($second->files()->orderBy('id')->pluck('not_modified')->all())->toBe([true, true, true])
-        ->and(SyncChange::query()->count())->toBe(8)
-        ->and(SourceSnapshot::query()->count())->toBe(8);
+        ->and(SyncChange::query()->count())->toBe(13)
+        ->and(SourceSnapshot::query()->count())->toBe(21);
 
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('If-None-Match'));
 });
@@ -163,7 +190,8 @@ it('applies an ordinary change from GEF and logs it', function () {
         ->and($change->field)->toBe('gef_title')
         ->and($change->old_value)->toBe('Lewa Wildlife Conservancy')
         ->and($change->new_value)->toBe('Lewa Wildlife Conservancy Trust')
-        ->and(SourceSnapshot::query()->where('project_id', $lewa->id)->count())->toBe(2);
+        // IATI's activity again; the export's row hasn't changed.
+        ->and(SourceSnapshot::query()->where('project_id', $lewa->id)->orderBy('id')->pluck('feed')->all())->toBe(['kenya', 'database', 'kenya']);
 });
 
 it('holds grant and status changes for review, without queueing them again each night', function () {
@@ -235,7 +263,12 @@ it('compares a corrected field with the GEF value kept with the correction, and 
 it("flags a project that leaves GEF's feed, keeps it, and clears the flag when it returns", function () {
     ($this->sync)();
     $original = $this->files['kenya'];
+    $export = $this->hosts->export;
     ($this->remove)('kenya', '9708');
+    // Still Kenya's while either of GEF's sources lists it (G1).
+    expect(($this->sync)()->changes_pending)->toBe(0)
+        ->and(Project::query()->whereNotNull('gef_left_feed_at')->count())->toBe(0);
+    ($this->removeRow)('9708');
 
     $left = ($this->sync)();
     $mercury = Project::query()->where('gef_project_id', '9708')->sole();
@@ -250,6 +283,7 @@ it("flags a project that leaves GEF's feed, keeps it, and clears the flag when i
         ->and($flag->status)->toBe(SyncChangeStatus::Pending);
 
     $this->files['kenya'] = $original;
+    $this->hosts->export = $export;
     $returned = ($this->sync)();
 
     expect($mercury->fresh()?->gef_left_feed_at)->toBeNull()
@@ -267,6 +301,8 @@ it('changes nothing when many projects would leave at once', function () {
     app()->forgetInstance(GefSyncSettings::class);
     ($this->remove)('kenya', '9708');
     ($this->remove)('kenya', '10589');
+    ($this->removeRow)('9708');
+    ($this->removeRow)('10589');
     ($this->edit)('kenya', ($this->lewaTitle)('Lewa Wildlife Conservancy'), ($this->lewaTitle)('Lewa Wildlife Conservancy Trust'));
 
     $run = ($this->sync)();
@@ -287,9 +323,12 @@ it('skips an activity it cannot read, says why, and still counts it as in the fe
 
     expect($run->status)->toBe(SyncStatus::Succeeded)
         ->and($run->activities)->toBe(7)
-        ->and($run->activities_skipped)->toBe(1)
-        ->and($run->warnings)->toBe(['kenya: Activity XI-BRIDGE-6385676864-18 was skipped: its status code "6" has no matching GEF stage.'])
-        ->and(Project::query()->where('gef_project_id', '18')->value('gef_left_feed_at'))->toBeNull();
+        ->and($run->activities_skipped)->toBe(3)
+        ->and($run->warnings)->toBe(['kenya: Activity XI-BRIDGE-6385676864-18 was skipped: its status code "6" has no matching GEF stage.', ...$this->waiting])
+        ->and(Project::query()->where('gef_project_id', '18')->value('gef_left_feed_at'))->toBeNull()
+        // GEF's database lists it too, but IATI's values stand while its activity is skipped (G6).
+        ->and($run->changes_applied + $run->changes_pending)->toBe(0)
+        ->and(Project::query()->where('gef_project_id', '18')->sole()->gef_source_as_of?->toDateString())->toBe('2026-10-20');
 });
 
 it('refuses a file with a DOCTYPE and changes nothing', function () {
@@ -309,7 +348,7 @@ it("uses IATI's copy when GEF's host is down", function () {
     $run = ($this->sync)();
 
     expect($run->status)->toBe(SyncStatus::Succeeded)
-        ->and($run->projects_created)->toBe(8)
+        ->and($run->projects_created)->toBe(13)
         ->and($run->files()->orderBy('id')->pluck('origin')->all())->toBe([FeedOrigin::IatiCopy, FeedOrigin::IatiCopy, FeedOrigin::GefWebsite]);
 });
 
@@ -352,8 +391,10 @@ it('lists the export’s skipped rows with the IATI files’', function () {
     $run = ($this->sync)();
 
     expect($run->status)->toBe(SyncStatus::Succeeded)
-        ->and($run->activities_skipped)->toBe(1)
-        ->and($run->warnings)->toBe(['database: GEF project 18 (row 24) was skipped: its type "Small Grant" is not one the portal knows.'])
+        ->and($run->activities_skipped)->toBe(3)
+        ->and($run->warnings)->toBe(['database: GEF project 18 (row 24) was skipped: its type "Small Grant" is not one the portal knows.', ...$this->waiting])
+        // IATI's files still list it.
+        ->and(Project::query()->where('gef_project_id', '18')->value('gef_project_type'))->toBeNull()
         ->and($run->files()->where('feed', 'database')->value('activities_kept'))->toBe(14);
 });
 
@@ -365,9 +406,10 @@ it('reads every file again when only the export changed', function () {
 
     expect($second->status)->toBe(SyncStatus::Succeeded)
         ->and($second->files()->orderBy('id')->pluck('not_modified')->all())->toBe([false, false, false])
-        // Step 3c only reads the export: IATI's files are unchanged, so nothing changes.
+        // IATI's files win for the title (G6), so nothing changes, and the export's new row is kept.
         ->and($second->changes_applied)->toBe(0)
-        ->and(SyncChange::query()->count())->toBe(8);
+        ->and(SyncChange::query()->count())->toBe(13)
+        ->and(SourceSnapshot::query()->where('feed', 'database')->count())->toBe(14);
 });
 
 it('reads the export again when the portal reads exports differently', function () {
@@ -385,7 +427,7 @@ it('queues an implementing agency the portal does not know, once', function () {
     $lewa = Project::query()->with('implementingAgencies')->where('gef_project_id', '18')->sole();
     $change = SyncChange::query()->where('project_id', $lewa->id)->where('kind', SyncChangeKind::UnknownAgency->value)->sole();
 
-    expect($run->changes_pending)->toBe(9)
+    expect($run->changes_pending)->toBe(14)
         ->and($lewa->implementingAgencies)->toBeEmpty()
         ->and($change->status)->toBe(SyncChangeStatus::Pending)
         ->and($change->new_value)->toEqual(['ref' => 'XM-EXAMPLE-1', 'name' => 'Example Agency']);
@@ -395,7 +437,10 @@ it('queues an implementing agency the portal does not know, once', function () {
     expect(($this->sync)()->changes_pending)->toBe(0);
 });
 
-it('keeps a cycle staff confirmed, and updates one that is still derived', function () {
+it('keeps a cycle staff confirmed, and derives one from dates where GEF’s database gives none', function () {
+    $mercuryRow = '"GEF Trust Fund",No,No,"GEF - 6"';
+    expect(substr_count($this->hosts->export, "4,200,000\",\"17,819,711\",\"Project Approved\",2018,{$mercuryRow}"))->toBe(1);
+    $this->hosts->export = str_replace("2018,{$mercuryRow}", '2018,"GEF Trust Fund",No,No,""', $this->hosts->export);
     ($this->sync)();
     $lewa = Project::query()->where('gef_project_id', '18')->sole();
     $lewa->forceFill(['cycle_id' => Cycle::query()->where('code', 'GEF-3')->value('id'), 'cycle_is_derived' => false])->save();
@@ -423,7 +468,7 @@ it('leaves a project staff entered by hand for a clerk to merge', function () {
     $run = ($this->sync)();
     $changes = SyncChange::query()->where('project_id', $manual->id)->get();
 
-    expect($run->projects_created)->toBe(7)
+    expect($run->projects_created)->toBe(12)
         ->and($manual->fresh()?->gef_title)->toBe('Lewa Conservancy (OFP list)')
         ->and($manual->fresh()?->gef_source_as_of?->toDateString())->toBe('2026-01-01')
         ->and($changes)->not->toBeEmpty()

@@ -60,7 +60,9 @@ final readonly class FieldDecisions
     /**
      * The portal keeps showing its value, as a correction with the reason
      * (DC3). GEF's value is kept with it, so later syncs ask again only when
-     * GEF changes the field again.
+     * GEF changes the field again. Focal areas and the cycle need no
+     * correction: the project keeps GEF's database's value beside the
+     * portal's already (SyncedFields::isKeptApart).
      *
      * @throws AuthorizationException|DecisionRefused
      */
@@ -75,13 +77,16 @@ final readonly class FieldDecisions
                 }
 
                 $shown = SyncedFields::fromProject($project)[$field];
-                $project->overrides()->updateOrCreate(['field' => $field], [
-                    'value' => $shown,
-                    'gef_value' => $item->new_value,
-                    'reason' => $reason,
-                    'user_id' => $user->getKey(),
-                ]);
-                $project->unsetRelation('overrides');
+
+                if (! SyncedFields::isKeptApart($field)) {
+                    $project->overrides()->updateOrCreate(['field' => $field], [
+                        'value' => $shown,
+                        'gef_value' => $item->new_value,
+                        'reason' => $reason,
+                        'user_id' => $user->getKey(),
+                    ]);
+                    $project->unsetRelation('overrides');
+                }
 
                 return [
                     'field' => SyncedFieldText::label($field),

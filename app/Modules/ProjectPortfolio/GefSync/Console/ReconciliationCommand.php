@@ -2,6 +2,7 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Console;
 
+use App\Modules\ProjectPortfolio\GefSync\Feed\FeedLabel;
 use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciledProject;
 use App\Modules\ProjectPortfolio\GefSync\Reconciliation\ReconciliationReport;
 use App\Modules\ProjectPortfolio\Support\SpreadsheetCsv;
@@ -31,6 +32,7 @@ final class ReconciliationCommand extends Command
             'not_in_feed' => ["In the portal but not in GEF's feed", $reconciliation->notInFeed],
             'awaiting_clerk' => ["New in GEF's feed, waiting for a clerk", $reconciliation->awaitingClerk],
             'not_in_portal' => ["In GEF's feed but not in the portal", $reconciliation->notInPortal],
+            'sources_differ' => ["Where GEF's IATI files and its project database differ", $reconciliation->sourcesDiffer],
         ];
 
         if ($this->option('csv')) {
@@ -41,7 +43,7 @@ final class ReconciliationCommand extends Command
 
         foreach ($reconciliation->files as $feed => $file) {
             $this->components->twoColumnDetail(
-                "The {$feed} file",
+                'The '.lcfirst(FeedLabel::of($feed)),
                 sprintf('generated %s, read by run #%d', $file->generated_at?->toDateTimeString() ?? 'on an unknown date', $file->sync_run_id),
             );
         }

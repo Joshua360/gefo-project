@@ -84,7 +84,7 @@ it('records a fetch request as queued and leaves the work to a queue worker', fu
 
     expect($run->refresh()->status)->toBe(SyncStatus::Succeeded)
         ->and($run->started_at?->toDateTimeString())->toBe('2026-10-25 09:00:00')
-        ->and($run->projects_created)->toBe(8);
+        ->and($run->projects_created)->toBe(13);
 });
 
 it('refuses a fetch from someone without the permission', function () {

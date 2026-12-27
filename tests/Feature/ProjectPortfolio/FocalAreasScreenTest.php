@@ -59,7 +59,8 @@ function areaPage(Project $project): Testable
 
 it('saves a draft’s focal areas from its page, with GEF’s sectors as a guide', function () {
     areaPage($this->draft)
-        ->assertSee('None set yet: GEF’s files don’t carry them')
+        ->assertSee('None set yet')
+        ->assertSee('Set by staff from GEF’s page for the project.')
         ->mountAction('setFocalAreas')
         ->assertActionDataSet(['focal_areas' => []])
         ->assertMountedActionModalSee('The project is a draft, so they are saved at once.')
@@ -77,6 +78,21 @@ it('saves a draft’s focal areas from its page, with GEF’s sectors as a guide
 
     expect($this->draft->fresh()?->gef_focal_areas)->toBe(['Biodiversity', 'Land Degradation'])
         ->and(ApprovalItem::query()->exists())->toBeFalse();
+});
+
+it('shows the focal areas GEF’s database lists as the guide, and says where the portal’s came from', function () {
+    $this->draft->forceFill(['gef_focal_areas' => ['Biodiversity'], 'gef_database_focal_areas' => ['Biodiversity']])->save();
+
+    areaPage($this->draft)
+        ->assertSee('From GEF’s project database.')
+        ->mountAction('setFocalAreas')
+        ->assertActionDataSet(['focal_areas' => ['Biodiversity']])
+        ->assertMountedActionModalSee('GEF’s project database lists Biodiversity.')
+        ->assertMountedActionModalDontSee('GEF’s sectors')
+        ->setActionData(['focal_areas' => ['Biodiversity', 'Land Degradation'], 'note' => 'GEF’s page lists both.'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors()
+        ->assertSee('Set by staff. GEF’s project database lists Biodiversity.');
 });
 
 it('shows a refusal and keeps the window open', function () {

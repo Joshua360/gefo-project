@@ -4,6 +4,7 @@ namespace App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems;
 
 use App\Models\User;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
+use App\Modules\ProjectPortfolio\Filament\Resources\Projects\ProjectText;
 use App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems\Pages\ListReviewItems;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeKind;
@@ -226,7 +227,7 @@ final class ReviewItemResource extends Resource
                     TextEntry::make('project.gef_title')->label('Title')->columnSpanFull(),
                     TextEntry::make('project.cycle.code')
                         ->label('Cycle')
-                        ->formatStateUsing(fn (string $state, SyncChange $record): string => $record->project->cycle_is_derived ? "{$state} (derived from the approval date)" : $state)
+                        ->formatStateUsing(fn (string $state, SyncChange $record): string => ProjectText::cycle($record->project) ?? $state)
                         ->placeholder('None'),
                     TextEntry::make('project.gef_approval_date')->label('Approval date')->date('j M Y')->placeholder('-'),
                     TextEntry::make('project.gef_stage')
