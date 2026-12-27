@@ -4,6 +4,7 @@ namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
 use App\Modules\BusinessProcesses\Filament\Proposals\ProposalForm;
 use App\Modules\ProjectPortfolio\Enums\FocalArea;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreaList;
 use App\Modules\ProjectPortfolio\FocalAreas\FocalAreasApproval;
 use App\Modules\ProjectPortfolio\Models\Project;
 use Filament\Forms\Components\CheckboxList;
@@ -42,6 +43,10 @@ final class FocalAreasForm implements ProposalForm
 
     public static function guide(?Project $project): string
     {
+        if ($project?->gef_database_focal_areas !== null) {
+            return 'GEF’s project database lists '.FocalAreaList::describe($project->gef_database_focal_areas).'.';
+        }
+
         $sectors = array_filter($project->gef_sectors ?? [], is_string(...));
 
         return 'As GEF’s page for the project lists them.'

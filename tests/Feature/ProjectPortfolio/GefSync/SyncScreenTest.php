@@ -106,7 +106,7 @@ it('lists each run with who started it and why, the date of GEF’s files, and w
         ->assertSee('Fetch latest from GEF')
         ->assertSee('First load')
         ->assertSee('Generated 20 Oct 2026')
-        ->assertSee('8 new · 0 applied · 8 to review · 0 conflicts')
+        ->assertSee('13 new · 0 applied · 13 to review · 0 conflicts · 2 skipped')
         ->assertSee('Failed')
         ->assertSee('The kenya file could not be downloaded')
         ->assertSee('Already up to date')

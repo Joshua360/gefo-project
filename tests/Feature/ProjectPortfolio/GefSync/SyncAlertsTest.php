@@ -74,9 +74,9 @@ it('tells the person who started a run how it went, and alerts nobody when all i
         return $message->run->is($run)
             && $message->problems === []
             && $mail->subject === "Your GEF sync (run #{$run->id}) is done"
-            && in_array('New projects (drafts): 8. Changes applied: 0. Waiting for review: 8. Conflicts: 0.', $mail->introLines, true)
-            && in_array("Reconciliation: 8 projects in GEF's feed, 0 of them in the portal and checked.", $mail->introLines, true)
-            && in_array("New in GEF's feed, waiting for a clerk to check them against the master list: 8.", $mail->introLines, true)
+            && in_array('New projects (drafts): 13. Changes applied: 0. Waiting for review: 13. Conflicts: 0.', $mail->introLines, true)
+            && in_array("Reconciliation: 15 projects in GEF's feed, 0 of them in the portal and checked.", $mail->introLines, true)
+            && in_array("New in GEF's feed, waiting for a clerk to check them against the master list: 13.", $mail->introLines, true)
             // The run left items to decide, so the message leads to them (DC1).
             && $mail->actionText === 'Open the review queue'
             && $mail->actionUrl === url('/admin/gef-review');
@@ -104,10 +104,10 @@ it('tells every active clerk when the nightly run leaves items to review, and no
         $mail = $message->toMail($clerk);
 
         return $message->run->is($night)
-            && $mail->subject === 'The GEF sync left 8 items to review'
+            && $mail->subject === 'The GEF sync left 13 items to review'
             && $mail->introLines === [
-                "Last night's GEF sync (run #{$night->id}) found: new projects (drafts): 8. Waiting for review: 8. Conflicts: 0.",
-                '8 items wait in the review queue, oldest first.',
+                "Last night's GEF sync (run #{$night->id}) found: new projects (drafts): 13. Waiting for review: 13. Conflicts: 0.",
+                '13 items wait in the review queue, oldest first.',
             ]
             && $mail->actionUrl === url('/admin/gef-review');
     });

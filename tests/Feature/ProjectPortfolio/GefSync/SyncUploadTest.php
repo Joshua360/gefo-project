@@ -78,8 +78,11 @@ it('applies the same rules to files an approver uploads, and alerts the super ad
     expect($run->status)->toBe(SyncStatus::Succeeded)
         ->and($run->trigger)->toBe(SyncTrigger::Upload)
         ->and($run->started_by)->toBe($approver->id)
-        ->and($run->projects_created)->toBe(8)
+        ->and($run->projects_created)->toBe(13)
         ->and(Project::query()->published()->count())->toBe(0)
+        // IATI's files give their date; an uploaded export gives none for the projects only it lists.
+        ->and(Project::query()->where('gef_project_id', '18')->sole()->gef_source_as_of?->toDateString())->toBe('2026-10-20')
+        ->and(Project::query()->where('gef_project_id', '11636')->value('gef_source_as_of'))->toBeNull()
         ->and($run->files()->orderBy('id')->get()->map(fn ($file): array => [$file->feed, $file->origin, $file->url, $file->generated_at?->toDateTimeString(), $file->activities_kept])->all())
         ->toBe([
             ['kenya', FeedOrigin::Upload, null, '2026-10-20 12:14:12', 4],
@@ -110,7 +113,7 @@ it('downloads the files an approver did not upload', function () {
     $run = app(SyncRequests::class)->upload($approver, ($this->check)(['database' => $this->uploaded['database']]), 'gef.org down');
 
     expect($run->status)->toBe(SyncStatus::Succeeded)
-        ->and($run->projects_created)->toBe(8)
+        ->and($run->projects_created)->toBe(13)
         ->and($run->files()->orderBy('id')->get()->map(fn ($file): array => [$file->feed, $file->origin])->all())
         ->toBe([['kenya', FeedOrigin::Gef], ['regional', FeedOrigin::Gef], ['database', FeedOrigin::Upload]])
         ->and($run->uploads()->pluck('feed')->all())->toBe(['database']);

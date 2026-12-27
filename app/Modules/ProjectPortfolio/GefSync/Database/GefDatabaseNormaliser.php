@@ -27,8 +27,14 @@ use App\Modules\ProjectPortfolio\GefSync\Parsing\FeedValues;
  */
 final readonly class GefDatabaseNormaliser
 {
-    /** Raise when the export is read differently, so the next run reads it again in full. */
-    public const int READER_VERSION = 1;
+    /**
+     * Raise this when the portal reads or uses the export differently. An
+     * export an older version read is read again in full at the next run,
+     * with GEF's IATI files, even if gef.org's file hasn't changed, so every
+     * project gets the new data.
+     * 2: the sync applies the export to the projects (step 3d).
+     */
+    public const int READER_VERSION = 2;
 
     private const array REGIONS = ['Global', 'Regional', 'Africa', 'Asia/Pacific', 'Europe and Central Asia', 'Latin America and Caribbean'];
 

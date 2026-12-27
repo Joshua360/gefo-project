@@ -95,10 +95,12 @@ it('lists what waits, oldest first, and counts it beside the menu entry', functi
     $grant = queueGrantChange($this->hosts);
     $waiting = SyncChange::query()->open()->orderBy('id')->get();
 
-    expect($waiting)->toHaveCount(9)
-        ->and(ReviewItemResource::getNavigationBadge())->toBe('9');
+    // A draft for each of Kenya's 13 projects, and the grant change.
+    expect($waiting)->toHaveCount(14)
+        ->and(ReviewItemResource::getNavigationBadge())->toBe('14');
 
     reviewQueue()
+        ->set('tableRecordsPerPage', 25)
         ->assertCanSeeTableRecords($waiting, inOrder: true)
         ->assertSee('Review queue')
         ->assertSee('GEF 18 · Lewa Wildlife Conservancy')
@@ -149,7 +151,7 @@ it('moves a decided item behind the "Decided" filter, with who decided and why',
         ->assertSee('Confirmed')
         ->assertSee('Wanjiru Clerk');
 
-    expect(ReviewItemResource::getNavigationBadge())->toBe('7');
+    expect(ReviewItemResource::getNavigationBadge())->toBe('12');
 });
 
 it('shows what GEF said, says now, and what the portal shows, with the correction’s reason', function () {
@@ -171,12 +173,12 @@ it('shows what GEF said, says now, and what the portal shows, with the correctio
         ]);
 });
 
-it('shows a new project as GEF sent it, with its derived cycle', function () {
+it('shows a new project as GEF sent it, with where its cycle came from', function () {
     reviewQueue()
         ->mountAction(TestAction::make('view')->table($this->lewaNew))
         ->assertMountedActionModalSee([
             'The project as GEF sent it',
-            'GEF-2 (derived from the approval date)',
+            'GEF-2 (from GEF’s project database)',
             '19 Jul 1999',
             'WB',
         ]);
@@ -231,6 +233,7 @@ it('offers each item only the decisions that fit it', function () {
         ->assertActionVisible(TestAction::make('acceptGef')->table($identifier))
         // Only GEF sets the identifier.
         ->assertActionHidden(TestAction::make('keepOurs')->table($identifier))
+        ->filterTable('kind', SyncChangeKind::FieldChanged->value)
         ->assertSee('Merge with GEF')
         ->assertSee('Entered by hand');
 });
@@ -241,7 +244,7 @@ it('confirms a new project with the cycle the clerk chose', function () {
     reviewQueue()
         ->mountAction(TestAction::make('confirmProject')->table($this->lewaNew))
         ->assertSchemaStateSet(['cycle' => Project::query()->where('gef_project_id', '18')->value('cycle_id')])
-        ->assertMountedActionModalSee('The sync derived GEF-2 from the approval date.')
+        ->assertMountedActionModalSee('GEF’s project database gives GEF-2.')
         ->setActionData(['cycle' => $gef3->id, 'focal_areas' => ['Land Degradation', 'Biodiversity'], 'reason' => 'GEF website says GEF-3.'])
         ->callMountedAction()
         ->assertHasNoFormErrors();
@@ -254,8 +257,17 @@ it('confirms a new project with the cycle the clerk chose', function () {
         ->and($lewa->gef_focal_areas)->toBe(['Biodiversity', 'Land Degradation']);
 });
 
-it('asks for focal areas when confirming, with GEF’s sectors as a guide, as GEF’s files don’t carry them', function () {
+it('fills in the focal areas GEF’s database lists when confirming', function () {
+    reviewQueue()
+        ->mountAction(TestAction::make('confirmProject')->table($this->lewaNew))
+        ->assertSchemaStateSet(['focal_areas' => ['Biodiversity']])
+        ->assertMountedActionModalSee('GEF’s project database lists Biodiversity.');
+});
+
+it('asks for focal areas when confirming, with GEF’s sectors as a guide, where GEF’s database gives none', function () {
     $lewa = Project::query()->where('gef_project_id', '18')->sole();
+    // As the sync leaves a project GEF's database gives no focal areas for.
+    $lewa->forceFill(['gef_focal_areas' => [], 'gef_database_focal_areas' => null])->save();
     expect($lewa->gef_sectors)->not->toBe([]);
 
     reviewQueue()
@@ -276,7 +288,7 @@ it('offers only GEF’s focal areas when confirming', function () {
         ->assertHasFormErrors(['focal_areas.1' => 'in']);
 
     expect($this->lewaNew->fresh()?->isOpen())->toBeTrue()
-        ->and(Project::query()->where('gef_project_id', '18')->sole()->gef_focal_areas)->toBe([]);
+        ->and(Project::query()->where('gef_project_id', '18')->sole()->gef_focal_areas)->toBe(['Biodiversity']);
 });
 
 it('links or adds the agency GEF names', function () {
@@ -288,6 +300,7 @@ it('links or adds the agency GEF names', function () {
     [$first, $second] = SyncChange::query()->open()->where('kind', SyncChangeKind::UnknownAgency->value)->orderBy('id')->get()->all();
 
     reviewQueue()
+        ->filterTable('kind', SyncChangeKind::UnknownAgency->value)
         ->assertSee('Example Agency (IATI reference XM-EXAMPLE-1)')
         ->mountAction(TestAction::make('addAgency')->table($first))
         ->assertSchemaStateSet(['name' => 'Example Agency'])
@@ -331,6 +344,7 @@ it('shows a refusal and changes nothing', function () {
 
 it('acknowledges a project that left GEF’s feed', function () {
     $this->hosts->files['kenya'] = (string) preg_replace('#<iati-activity[^>]*>\s*<iati-identifier>XI-BRIDGE-6385676864-9708</iati-identifier>.*?</iati-activity>#s', '', $this->hosts->files['kenya'], 1);
+    $this->hosts->export = (string) preg_replace('/^".*?",9708,.*\R/m', '', $this->hosts->export, 1);
     queueSync();
     $left = queueItem('9708', SyncChangeKind::LeftFeed);
 

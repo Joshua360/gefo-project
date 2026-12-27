@@ -6,6 +6,7 @@ use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreaList;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldText;
 use App\Modules\ProjectPortfolio\Models\Agency;
@@ -18,13 +19,19 @@ final class ProjectText
 {
     public static function cycle(Project $project): ?string
     {
-        if ($project->cycle === null) {
+        $origin = self::cycleOrigin($project);
+
+        return $origin === null ? $project->cycle?->code : "{$project->cycle?->code} ({$origin})";
+    }
+
+    /** Where a cycle staff haven't confirmed came from; null once they have, or while there is none. */
+    public static function cycleOrigin(Project $project): ?string
+    {
+        if ($project->cycle === null || ! $project->cycle_is_derived) {
             return null;
         }
 
-        return $project->cycle_is_derived
-            ? "{$project->cycle->code} (derived from the approval date)"
-            : $project->cycle->code;
+        return $project->cycle_id === $project->gef_database_cycle_id ? 'from GEF’s project database' : 'derived from the approval date';
     }
 
     /** Such as "Biodiversity, Land Degradation"; null while none are set. */
@@ -33,6 +40,16 @@ final class ProjectText
         $areas = array_filter($project->gef_focal_areas ?? [], is_string(...));
 
         return $areas === [] ? null : implode(', ', $areas);
+    }
+
+    /** Where the focal areas the portal shows come from. */
+    public static function focalAreasSource(Project $project): string
+    {
+        return match (true) {
+            $project->gef_database_focal_areas === null => 'Set by staff from GEF’s page for the project.',
+            array_values($project->gef_focal_areas ?? []) === $project->gef_database_focal_areas => 'From GEF’s project database.',
+            default => 'Set by staff. GEF’s project database lists '.FocalAreaList::describe($project->gef_database_focal_areas).'.',
+        };
     }
 
     public static function agencies(Project $project): string
@@ -54,7 +71,12 @@ final class ProjectText
     /** Where the project came from, and whether GEF still lists it. */
     public static function source(Project $project): string
     {
-        $source = $project->source === ProjectSource::Manual ? 'Entered by hand' : 'GEF’s IATI files';
+        $source = match (true) {
+            $project->source === ProjectSource::Manual => 'Entered by hand',
+            $project->iati_identifier === null => 'GEF’s project database',
+            $project->gef_scope === null => 'GEF’s IATI files',
+            default => 'GEF’s IATI files and project database',
+        };
 
         return $project->gef_left_feed_at === null
             ? $source
@@ -115,8 +137,10 @@ final class ProjectText
             $notes[] = 'GEF’s feed no longer lists it.';
         }
 
-        if ($project->cycle_is_derived) {
-            $notes[] = 'Its cycle is derived from the approval date, not confirmed.';
+        $origin = self::cycleOrigin($project);
+
+        if ($origin !== null) {
+            $notes[] = "Its cycle is {$origin}, not confirmed.";
         }
 
         if ($project->overrides->isNotEmpty()) {

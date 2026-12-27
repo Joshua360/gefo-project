@@ -19,6 +19,9 @@ use App\Modules\MonitoringEvaluation\Models\ReportedDisbursement;
 use App\Modules\MonitoringEvaluation\Progress\ProgressUpdateApproval;
 use App\Modules\ProjectPortfolio\Corrections\ProjectCorrectionApproval;
 use App\Modules\ProjectPortfolio\Enums\AgencyRole;
+use App\Modules\ProjectPortfolio\Enums\FundingSource;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
@@ -41,9 +44,11 @@ use Illuminate\Support\Str;
 
 /**
  * A GEF project in Kenya. Columns starting with gef_ hold what the GEF
- * publishes; the others are local. The exception is gef_focal_areas: GEF's
- * files don't carry focal areas, so staff set them (step 10a), and the sync
- * leaves them alone.
+ * publishes, from its IATI files and its project database export (D21);
+ * the others are local. Staff set focal areas and the cycle too (step 10a,
+ * the review queue), so GEF's own values of those are kept apart, in
+ * gef_database_focal_areas and gef_database_cycle_id, while gef_focal_areas
+ * and cycle_id hold what the portal shows.
  *
  * Visibility and published_at are deliberately not fillable: a project is
  * published only through ProjectPublishing (step 6c, and the approval
@@ -55,7 +60,8 @@ use Illuminate\Support\Str;
     'gef_title', 'gef_description', 'gef_stage', 'gef_focal_areas', 'gef_sectors',
     'gef_grant_usd', 'gef_co_financing_usd', 'gef_kenya_share_percent',
     'gef_approval_date', 'gef_start_date', 'gef_end_date', 'gef_source_as_of',
-    'gef_executing_partners',
+    'gef_executing_partners', 'gef_scope', 'gef_countries', 'gef_project_type',
+    'gef_funding_source',
 ])]
 #[UseFactory(ProjectFactory::class)]
 #[UsePolicy(ProjectPolicy::class)]
@@ -71,12 +77,23 @@ final class Project extends Model implements NamedInAuditLog
         'gef_focal_areas' => '[]',
         'gef_sectors' => '[]',
         'gef_executing_partners' => '[]',
+        'gef_countries' => '[]',
     ];
 
     /** @return BelongsTo<Cycle, $this> */
     public function cycle(): BelongsTo
     {
         return $this->belongsTo(Cycle::class);
+    }
+
+    /**
+     * The cycle GEF's project database gives, beside the one the portal shows.
+     *
+     * @return BelongsTo<Cycle, $this>
+     */
+    public function gefDatabaseCycle(): BelongsTo
+    {
+        return $this->belongsTo(Cycle::class, 'gef_database_cycle_id');
     }
 
     /** @return BelongsToMany<Agency, $this> */
@@ -401,6 +418,11 @@ final class Project extends Model implements NamedInAuditLog
             'gef_focal_areas' => 'array',
             'gef_sectors' => 'array',
             'gef_executing_partners' => 'array',
+            'gef_scope' => ProjectScope::class,
+            'gef_countries' => 'array',
+            'gef_project_type' => GefProjectType::class,
+            'gef_funding_source' => FundingSource::class,
+            'gef_database_focal_areas' => 'array',
             'gef_kenya_share_percent' => 'decimal:4',
             'gef_approval_date' => 'immutable_date',
             'gef_left_feed_at' => 'immutable_datetime',

@@ -137,7 +137,7 @@ final class ProjectResource extends Resource
                     }),
                 TextColumn::make('cycle.code')
                     ->label('Cycle')
-                    ->description(fn (Project $record): ?string => $record->cycle_is_derived && $record->cycle !== null ? 'Derived' : null)
+                    ->description(fn (Project $record): ?string => with(ProjectText::cycleOrigin($record), static fn (?string $origin): ?string => $origin === null ? null : ucfirst($origin)))
                     ->placeholder('-'),
                 TextColumn::make('gef_stage')
                     ->label('Status')
@@ -225,7 +225,7 @@ final class ProjectResource extends Resource
                 SelectFilter::make('source')
                     ->label('Source')
                     ->options([
-                        ProjectSource::Iati->value => 'GEF’s IATI files',
+                        ProjectSource::Iati->value => 'GEF’s sources',
                         ProjectSource::Manual->value => 'Entered by hand',
                     ]),
             ])
@@ -300,13 +300,31 @@ final class ProjectResource extends Resource
                     TextEntry::make('focalAreas')
                         ->label('Focal areas')
                         ->state(fn (Project $record): ?string => ProjectText::focalAreas($record))
-                        ->placeholder('None set yet: GEF’s files don’t carry them')
-                        ->helperText('Set by staff from GEF’s page for the project.'),
+                        ->placeholder('None set yet')
+                        ->helperText(fn (Project $record): string => ProjectText::focalAreasSource($record)),
                     TextEntry::make('starUse')
                         ->label('STAR use')
                         ->state(fn (Project $record): string => StarText::use($record))
                         ->helperText(fn (Project $record): ?string => $record->starUse?->note === null ? null : "Source: {$record->starUse->note}")
                         ->visible(fn (): bool => self::seesStar()),
+                    TextEntry::make('gef_scope')
+                        ->label('Scope')
+                        ->state(fn (Project $record): ?string => $record->gef_scope?->label())
+                        ->placeholder('-')
+                        ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_scope'))
+                        ->hintColor('warning'),
+                    TextEntry::make('gef_project_type')
+                        ->label('Project type')
+                        ->state(fn (Project $record): ?string => $record->gef_project_type?->label())
+                        ->placeholder('-')
+                        ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_project_type'))
+                        ->hintColor('warning'),
+                    TextEntry::make('gef_funding_source')
+                        ->label('Funding source')
+                        ->state(fn (Project $record): ?string => $record->gef_funding_source?->label())
+                        ->placeholder('-')
+                        ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_funding_source'))
+                        ->hintColor('warning'),
                     TextEntry::make('gef_approval_date')
                         ->label('Approval date')
                         ->date('j M Y')
@@ -340,7 +358,16 @@ final class ProjectResource extends Resource
                     TextEntry::make('gef_co_financing_usd')
                         ->label('Co-financing (USD)')
                         ->numeric(2)
-                        ->placeholder('-'),
+                        ->placeholder('-')
+                        ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_co_financing_usd'))
+                        ->hintColor('warning'),
+                    TextEntry::make('gef_countries')
+                        ->label('Countries')
+                        ->state(fn (Project $record): string => implode(', ', $record->gef_countries))
+                        ->placeholder('-')
+                        ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_countries'))
+                        ->hintColor('warning')
+                        ->columnSpanFull(),
                     TextEntry::make('agencies')
                         ->label('Implementing agencies')
                         ->state(fn (Project $record): string => ProjectText::agencies($record))

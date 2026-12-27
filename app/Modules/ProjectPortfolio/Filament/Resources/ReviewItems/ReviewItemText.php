@@ -8,6 +8,7 @@ use App\Modules\ProjectPortfolio\GefSync\Enums\SyncChangeStatus;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncChange;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFields;
 use App\Modules\ProjectPortfolio\GefSync\Sync\SyncedFieldText;
+use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Models\ProjectOverride;
 use Illuminate\Support\Str;
 
@@ -36,6 +37,17 @@ final class ReviewItemText
             $item->kind === SyncChangeKind::NewProject => 'info',
             $item->kind === SyncChangeKind::LeftFeed => 'gray',
             default => 'warning',
+        };
+    }
+
+    /** Where the new project's cycle came from, for the clerk confirming it; empty when it has none. */
+    public static function cycleSource(Project $project): string
+    {
+        return match (true) {
+            $project->cycle === null => '',
+            $project->gef_database_cycle_id === $project->cycle_id => "GEF’s project database gives {$project->cycle->code}. ",
+            $project->cycle_is_derived => "The sync derived {$project->cycle->code} from the approval date. ",
+            default => '',
         };
     }
 

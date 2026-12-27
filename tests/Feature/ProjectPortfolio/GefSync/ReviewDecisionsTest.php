@@ -255,17 +255,13 @@ it('refuses to decide an item twice, or with the wrong kind of decision', functi
         ->and($new->fresh()?->isOpen())->toBeTrue();
 });
 
-it('refuses "keep ours" for the identifier and the cycle, which only GEF sets', function () {
+it('refuses "keep ours" for the identifier, which only GEF sets', function () {
     $manual = Project::factory()->create(['gef_project_id' => '18', 'source' => ProjectSource::Manual]);
-    $manual->forceFill(['cycle_id' => null])->save();
     runReviewSync();
 
-    foreach (['iati_identifier' => 'IATI identifier', 'cycle' => 'Cycle'] as $field => $label) {
-        expect(fn () => app(FieldDecisions::class)->keepOurs($this->clerk, openReviewItem('18', SyncChangeKind::FieldChanged, $field), 'Ours.'))
-            ->toThrow(DecisionRefused::class, "{$label} always comes from GEF, so the portal can’t keep its own.");
-    }
-
-    expect($manual->overrides()->count())->toBe(0);
+    expect(fn () => app(FieldDecisions::class)->keepOurs($this->clerk, openReviewItem('18', SyncChangeKind::FieldChanged, 'iati_identifier'), 'Ours.'))
+        ->toThrow(DecisionRefused::class, 'IATI identifier always comes from GEF, so the portal can’t keep its own.')
+        ->and($manual->overrides()->count())->toBe(0);
 });
 
 it('lets only active staff with sync.resolve decide', function (Closure $who) {
@@ -327,7 +323,7 @@ it('confirms a new project with the cycle the clerk checked, which later syncs k
         ->and(lewa()->visibility->value)->toBe('draft')
         ->and($item->fresh()?->resolution)->toBe(ReviewResolution::Confirmed)
         ->and(AuditEntry::details(lastReviewAudit(AuditEvent::GefProjectConfirmed)))
-        ->toBe("Item: #{$item->id}; Cycle: GEF-3; Reason: GEF website lists it under GEF-3.; Focal areas: Biodiversity; Derived cycle: GEF-2");
+        ->toBe("Item: #{$item->id}; Cycle: GEF-3; Reason: GEF website lists it under GEF-3.; Focal areas: Biodiversity; Derived cycle: GEF-2, from GEF’s project database");
 
     editGefFile($this->hosts, 'kenya', 'iso-date= "1999-07-19"', 'iso-date= "2019-07-19"');
     runReviewSync();
@@ -391,6 +387,7 @@ it('acknowledges a project that left GEF’s feed, which stays flagged', functio
     runReviewSync();
     $hosts = $this->hosts;
     $hosts->files['kenya'] = (string) preg_replace('#<iati-activity[^>]*>\s*<iati-identifier>XI-BRIDGE-6385676864-9708</iati-identifier>.*?</iati-activity>#s', '', $hosts->files['kenya'], 1);
+    $hosts->export = (string) preg_replace('/^".*?",9708,.*\R/m', '', $hosts->export, 1);
     runReviewSync();
     $item = openReviewItem('9708', SyncChangeKind::LeftFeed);
 

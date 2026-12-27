@@ -2,6 +2,9 @@
 
 namespace App\Modules\ProjectPortfolio\GefSync\Sync;
 
+use App\Modules\ProjectPortfolio\Enums\FundingSource;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
@@ -24,7 +27,13 @@ final class SyncedFieldText
         'gef_kenya_share_percent' => 'Kenya’s share',
         'gef_sectors' => 'Sectors',
         'gef_executing_partners' => 'Executing partners',
+        'gef_scope' => 'Scope',
+        'gef_countries' => 'Countries',
+        'gef_project_type' => 'Project type',
+        'gef_funding_source' => 'Funding source',
+        'gef_co_financing_usd' => 'Co-financing',
         SyncedFields::CYCLE => 'Cycle',
+        SyncedFields::FOCAL_AREAS => 'Focal areas',
         SyncedFields::IMPLEMENTING_AGENCIES => 'Implementing agencies',
         SyncedFields::LOCATIONS => 'Locations',
         GefDisbursementWriter::FIELD => 'GEF’s disbursements',
@@ -62,7 +71,10 @@ final class SyncedFieldText
 
         return match ($field) {
             'gef_stage' => ProjectStage::tryFrom($text)?->label() ?? $text,
-            'gef_grant_usd' => 'USD '.number_format((float) $text, 2),
+            'gef_scope' => ProjectScope::tryFrom($text)?->label() ?? $text,
+            'gef_project_type' => GefProjectType::tryFrom($text)?->label() ?? $text,
+            'gef_funding_source' => FundingSource::tryFrom($text)?->label() ?? $text,
+            'gef_grant_usd', 'gef_co_financing_usd' => 'USD '.number_format((float) $text, 2),
             'gef_kenya_share_percent' => rtrim(rtrim(number_format((float) $text, 4), '0'), '.').'%',
             'gef_approval_date', 'gef_start_date', 'gef_end_date' => self::date($text),
             default => $text,

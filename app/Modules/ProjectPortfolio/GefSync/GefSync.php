@@ -7,6 +7,7 @@ use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportFetcher;
 use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExports;
 use App\Modules\ProjectPortfolio\GefSync\Database\DatabaseExportSource;
 use App\Modules\ProjectPortfolio\GefSync\Database\GefDatabaseNormaliser;
+use App\Modules\ProjectPortfolio\GefSync\Database\GefDatabaseProject;
 use App\Modules\ProjectPortfolio\GefSync\Database\ReadDatabaseExport;
 use App\Modules\ProjectPortfolio\GefSync\Enums\FeedOrigin;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
@@ -29,6 +30,7 @@ use App\Modules\ProjectPortfolio\GefSync\Running\SyncRuns;
 use App\Modules\ProjectPortfolio\GefSync\Sync\LatestFeedFiles;
 use App\Modules\ProjectPortfolio\GefSync\Sync\ProjectReconciler;
 use App\Modules\ProjectPortfolio\GefSync\Uploads\UploadedFeedFetcher;
+use App\Modules\ProjectPortfolio\Models\Project;
 use Illuminate\Contracts\Events\Dispatcher;
 use LogicException;
 use Throwable;
@@ -115,9 +117,11 @@ final readonly class GefSync
             }
 
             [$activities, $idsInFeed, $warnings] = $this->readActivities($run, $this->downloadUnchanged($files));
-            // Step 3d applies what the export says; for now each run checks and records it.
             $read = $this->readExport($run, $export);
-            $warnings = [...$warnings, ...array_map(static fn (string $warning): string => DatabaseExportSource::KEY.": {$warning}", $read->warnings)];
+            $warnings = [
+                ...$warnings,
+                ...array_map(static fn (string $warning): string => DatabaseExportSource::KEY.": {$warning}", [...$read->warnings, ...$this->waitingForConcept($read, $activities)]),
+            ];
 
             $run->forceFill([
                 'activities' => count($activities),
@@ -125,7 +129,15 @@ final readonly class GefSync
                 'warnings' => array_slice($warnings, 0, self::MAX_WARNINGS),
             ]);
 
-            $this->reconciler->reconcile($run, $activities, $idsInFeed);
+            $this->reconciler->reconcile(
+                $run,
+                $activities,
+                $read->projects,
+                // A project is Kenya's when either source says so (G1).
+                array_values(array_unique([...$idsInFeed, ...$read->gefProjectIds])),
+                // gef.org prepares the export as the run asks; an upload's date is unknown.
+                $export->origin === FeedOrigin::GefWebsite ? now()->utc()->toDateString() : null,
+            );
 
             return $this->finish($run, SyncStatus::Succeeded);
         } catch (GefSyncException $failure) {
@@ -279,6 +291,25 @@ final readonly class GefSync
         }
 
         return [$activities, array_values(array_unique($idsInFeed)), $warnings];
+    }
+
+    /**
+     * The projects only GEF's database lists that the portal doesn't add yet,
+     * because GEF hasn't approved their concept (G2), so the run says why
+     * they're missing.
+     *
+     * @param  array<string, GefActivity>  $activities
+     * @return list<string>
+     */
+    private function waitingForConcept(ReadDatabaseExport $read, array $activities): array
+    {
+        $waiting = array_filter($read->projects, static fn (GefDatabaseProject $project): bool => $project->stage === null && ! isset($activities[$project->gefProjectId]));
+        $inPortal = Project::query()->whereIn('gef_project_id', array_map('strval', array_keys($waiting)))->pluck('gef_project_id')->flip();
+
+        return array_values(array_map(
+            static fn (GefDatabaseProject $project): string => "GEF project {$project->gefProjectId} waits: GEF’s database says “{$project->gefStatus}”, and the portal adds a project once GEF approves its concept.",
+            array_filter($waiting, static fn (GefDatabaseProject $project): bool => ! $inPortal->has($project->gefProjectId)),
+        ));
     }
 
     /** Reads GEF's project database export and records it with the run's files. */

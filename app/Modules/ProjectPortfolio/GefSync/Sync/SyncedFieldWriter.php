@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\GefSync\Sync;
 
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
+use App\Modules\ProjectPortfolio\FocalAreas\FocalAreaList;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -11,9 +12,10 @@ use InvalidArgumentException;
 
 /**
  * Puts one of SyncedFields' values on a project: a column, the cycle, the
- * implementing agencies or GEF's locations. The sync uses it for changes it
- * applies, and the review queue for GEF's values staff accept. Columns are
- * filled for the caller to save; agencies and locations are written at once.
+ * focal areas, the implementing agencies or GEF's locations. The sync uses
+ * it for changes it applies, and the review queue for GEF's values staff
+ * accept. Columns are filled for the caller to save; agencies and locations
+ * are written at once.
  */
 final readonly class SyncedFieldWriter
 {
@@ -23,6 +25,7 @@ final readonly class SyncedFieldWriter
     {
         match ($field) {
             SyncedFields::CYCLE => $this->cycle($project, $value),
+            SyncedFields::FOCAL_AREAS => $project->forceFill([SyncedFields::FOCAL_AREAS => FocalAreaList::from($value)->values()]),
             SyncedFields::IMPLEMENTING_AGENCIES => $this->agencies($project, $value),
             SyncedFields::LOCATIONS => $this->locations($project, $value),
             default => in_array($field, SyncedFields::COLUMNS, true)
@@ -31,13 +34,36 @@ final readonly class SyncedFieldWriter
         };
     }
 
-    /** A cycle from GEF's data is derived from the approval date until a clerk confirms it. */
+    /**
+     * GEF's database's own value of a field kept apart (SyncedFields::isKeptApart),
+     * beside the one the portal shows: null when it gives none. Filled for
+     * the caller to save.
+     */
+    public function writeGefDatabaseValue(Project $project, string $field, mixed $value): void
+    {
+        match ($field) {
+            SyncedFields::FOCAL_AREAS => $project->forceFill(['gef_database_focal_areas' => $value === null ? null : FocalAreaList::from($value)->values()]),
+            SyncedFields::CYCLE => $project->forceFill(['gef_database_cycle_id' => $this->findCycle($value)?->id])->unsetRelation('gefDatabaseCycle'),
+            default => throw new InvalidArgumentException("{$field} isn't kept apart from GEF's value."),
+        };
+    }
+
+    /**
+     * A cycle from GEF's data, from its database or derived from IATI's
+     * approval date, until a clerk confirms it: cycle_is_derived says the
+     * sync may change it.
+     */
     private function cycle(Project $project, mixed $code): void
     {
-        $cycle = is_string($code) ? Cycle::query()->where('code', $code)->first() : null;
+        $cycle = $this->findCycle($code);
 
         $project->forceFill(['cycle_id' => $cycle?->id, 'cycle_is_derived' => $cycle !== null]);
         $project->setRelation('cycle', $cycle);
+    }
+
+    private function findCycle(mixed $code): ?Cycle
+    {
+        return is_string($code) ? Cycle::query()->where('code', $code)->first() : null;
     }
 
     /** The agencies by code; executing partners are left alone. */

@@ -2,12 +2,18 @@
 
 namespace App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems\Pages;
 
+use App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems\ReviewItemActions;
 use App\Modules\ProjectPortfolio\Filament\Resources\ReviewItems\ReviewItemResource;
 use Filament\Resources\Pages\ListRecords;
 
 final class ListReviewItems extends ListRecords
 {
     protected static string $resource = ReviewItemResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [ReviewItemActions::confirmFilledFromGef()];
+    }
 
     public function getTitle(): string
     {
