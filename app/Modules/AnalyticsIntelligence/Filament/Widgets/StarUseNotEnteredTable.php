@@ -15,10 +15,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
- * The projects in STAR's cycles whose STAR use isn't entered (step 10e,
- * S12), on the dashboard below STAR, so the gaps behind what is left are in
- * plain view. Those who may enter it do so here, from the project's GEF
- * documents.
+ * The projects STAR counts (StarCycles::projects) whose STAR use isn't
+ * entered (step 10e, S12), on the dashboard below STAR, so the gaps behind
+ * what is left are in plain view. Those who may enter it do so here, from
+ * the project's GEF documents.
  */
 final class StarUseNotEnteredTable extends TableWidget
 {
@@ -32,7 +32,7 @@ final class StarUseNotEnteredTable extends TableWidget
     {
         return $table
             ->heading('STAR use not entered')
-            ->description('Projects in STAR’s cycles whose STAR use isn’t entered, so STAR counts them as programming nothing. Enter each from the project’s GEF documents, such as its CEO endorsement request, which give the resources by focal area.')
+            ->description('Projects in STAR’s cycles whose STAR use isn’t entered, so STAR counts them as programming nothing. Projects funded outside STAR, by GEF’s project database, and programmes aren’t listed. Enter each from the project’s GEF documents, such as its CEO endorsement request, which give the resources by focal area.')
             ->query(fn (): Builder => StarCycles::projects(Project::query()->visibleTo($this->viewer()))
                 ->whereDoesntHave('starUse')
                 ->with(['cycle:id,code,name', 'starUse']))

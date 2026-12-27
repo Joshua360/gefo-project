@@ -3,6 +3,8 @@
 namespace App\Modules\ProjectPortfolio\Filament\Resources\Projects;
 
 use App\Modules\BusinessProcesses\Enums\ApprovalStatus;
+use App\Modules\ProjectPortfolio\Enums\KenyaCount;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
@@ -13,6 +15,7 @@ use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Models\ProjectLocation;
 use App\Modules\ProjectPortfolio\Models\ProjectOverride;
+use App\Modules\ProjectPortfolio\Support\KenyasPart;
 
 /** A project in words, the same in the Projects list, its details and the publish buttons. */
 final class ProjectText
@@ -151,5 +154,18 @@ final class ProjectText
         }
 
         return implode(' ', $notes);
+    }
+
+    /** How the project's money counts in Kenya's totals on the home page and the dashboard (J2, G3, G4). */
+    public static function kenyasPart(Project $project): string
+    {
+        $part = KenyasPart::forProject($project);
+
+        return match ($part->count) {
+            KenyaCount::InFull => 'In full, as a national project.',
+            KenyaCount::ByShare => 'By Kenya’s share, '.SyncedFieldText::value('gef_kenya_share_percent', (string) $part->sharePercent).', from GEF’s IATI files.',
+            KenyaCount::Apart => 'Listed apart with its whole grant, not in the totals: GEF’s files don’t give Kenya’s share of this '.strtolower(($project->gef_scope ?? ProjectScope::Regional)->label()).' project.',
+            KenyaCount::Programme => 'Never: a programme’s projects carry its money.',
+        };
     }
 }

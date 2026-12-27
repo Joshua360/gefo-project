@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\PublicData;
 
 use App\Modules\ProjectPortfolio\Corrections\CorrectableFields;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -21,6 +22,7 @@ final class PublicProjectMapper
             ->sort()
             ->values()
             ->all();
+        $share = $project->gef_kenya_share_percent;
 
         return new PublicProjectData(
             gefId: $project->gef_project_id,
@@ -39,6 +41,8 @@ final class PublicProjectMapper
             sourceAsOf: $project->gef_source_as_of?->toDateString(),
             correctedFields: $this->correctedFields($project),
             inGefFeed: $project->source === ProjectSource::Iati && $project->gef_left_feed_at === null,
+            scope: ProjectScope::of($project->gef_scope, $share === null ? null : (string) $share)->value,
+            countries: array_values(array_map('strval', $project->gef_countries ?? [])),
         );
     }
 

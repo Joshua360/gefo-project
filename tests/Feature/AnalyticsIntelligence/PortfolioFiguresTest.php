@@ -10,6 +10,9 @@ use App\Modules\AnalyticsIntelligence\Totals\PortfolioRow;
 use App\Modules\AnalyticsIntelligence\Totals\PortfolioTotal;
 use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\MonitoringEvaluation\Tracking\ReportedDisbursements;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\KenyaCount;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Models\Agency;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
@@ -23,9 +26,9 @@ use Illuminate\Support\Facades\DB;
 
 /*
 | The dashboard's figures from the database (step 10b): each project's
-| amounts, its disbursed figure by the S4 rule, Kenya's share of a regional
-| grant, and only the projects the reader may reach. The published totals
-| match the home page's.
+| amounts, its disbursed figure by the S4 rule, how its money counts in
+| Kenya's totals (step 3e), and only the projects the reader may reach. The
+| published totals match the home page's.
 */
 
 uses(RefreshDatabase::class);
@@ -81,24 +84,54 @@ it('reads each project’s amounts, focal areas, agencies and cycle', function (
         // Implementing agencies only, not the executing partner.
         ->and($figure->agencyIds)->toBe(collect([$undp->id, $unep->id])->sort()->values()->all())
         ->and($figure->grantCents)->toBe(420_000_000)
-        ->and($figure->kenyaShareCents)->toBe(420_000_000)
-        ->and($figure->coFinancingCents)->toBe(1_250_000_050);
+        ->and($figure->coFinancingCents)->toBe(1_250_000_050)
+        ->and($figure->kenyasPart->count)->toBe(KenyaCount::InFull);
 });
 
-it('works out Kenya’s share of a regional grant to the cent, and leaves it unknown without GEF’s percentage', function () {
-    $regional = Project::factory()->create(['gef_grant_usd' => '4200000.00', 'gef_kenya_share_percent' => '7.6923']);
-    $unknown = Project::factory()->create(['gef_grant_usd' => '1000000.00', 'gef_kenya_share_percent' => null]);
+it('reads how each project counts in Kenya’s totals, from its share, scope and type (step 3e)', function () {
+    $byShare = Project::factory()->create(['gef_grant_usd' => '4200000.00', 'gef_kenya_share_percent' => '7.6923', 'gef_scope' => ProjectScope::Global]);
+    $byHand = Project::factory()->create(['gef_grant_usd' => '1000000.00', 'gef_kenya_share_percent' => null, 'gef_scope' => null]);
+    $apart = Project::factory()->create(['gef_grant_usd' => '3000000.00', 'gef_kenya_share_percent' => null, 'gef_scope' => ProjectScope::Regional]);
+    $programme = Project::factory()->create(['gef_kenya_share_percent' => '10', 'gef_project_type' => GefProjectType::Programme]);
     $noGrant = Project::factory()->create(['gef_grant_usd' => null, 'gef_co_financing_usd' => null, 'gef_kenya_share_percent' => '50']);
 
     $figures = $this->figures->reachableBy($this->approver, PortfolioScope::All);
 
     // 4,200,000.00 × 7.6923% = 323,076.60.
-    expect(figuresOf($figures, $regional)->kenyaShareCents)->toBe(32_307_660)
-        ->and(figuresOf($figures, $unknown)->kenyaShareCents)->toBeNull()
+    expect(figuresOf($figures, $byShare)->kenyasPart->count)->toBe(KenyaCount::ByShare)
+        ->and(figuresOf($figures, $byShare)->kenyasPart->part(420_000_000))->toBe(32_307_660)
+        ->and(figuresOf($figures, $byHand)->kenyasPart->count)->toBe(KenyaCount::InFull)
+        ->and(figuresOf($figures, $apart)->kenyasPart->count)->toBe(KenyaCount::Apart)
+        ->and(figuresOf($figures, $programme)->kenyasPart->count)->toBe(KenyaCount::Programme)
         ->and(figuresOf($figures, $noGrant))
         ->grantCents->toBeNull()
-        ->kenyaShareCents->toBeNull()
         ->coFinancingCents->toBeNull();
+});
+
+it('adds up Kenya’s money once, and counts the projects it leaves out apart (G3, G4)', function () {
+    $clerk = figuresStaff(Role::DataClerk);
+    $national = Project::factory()->create(['gef_grant_usd' => '4000000.00', 'gef_co_financing_usd' => '8000000.00', 'gef_kenya_share_percent' => '100', 'gef_scope' => ProjectScope::National]);
+    $shared = Project::factory()->create(['gef_grant_usd' => '2000000.00', 'gef_co_financing_usd' => null, 'gef_kenya_share_percent' => '12.5', 'gef_scope' => ProjectScope::Global]);
+    $noGrant = Project::factory()->create(['gef_grant_usd' => null, 'gef_co_financing_usd' => '100.00', 'gef_scope' => ProjectScope::National]);
+    Project::factory()->create(['gef_grant_usd' => '30000000.00', 'gef_scope' => ProjectScope::Regional]);
+    Project::factory()->create(['gef_grant_usd' => null, 'gef_scope' => ProjectScope::Global]);
+    Project::factory()->create(['gef_grant_usd' => '500000000.00', 'gef_kenya_share_percent' => '1.7474', 'gef_scope' => ProjectScope::Global, 'gef_project_type' => GefProjectType::Programme]);
+    app(ReportedDisbursements::class)->record($clerk, $national, '2026-09-30', '1000000');
+    gefPayment($shared, '2025-01-01', '800000.00');
+    app(ReportedDisbursements::class)->record($clerk, $noGrant, '2026-06-30', '50');
+
+    $total = PortfolioTotal::of($this->figures->reachableBy($this->approver, PortfolioScope::All));
+
+    expect([$total->projects, $total->counted, $total->byShare])->toBe([6, 3, 1])
+        // 4,000,000 in full and 12.5% of 2,000,000; one counted project has no grant figure.
+        ->and([$total->grantCents, $total->withoutGrant])->toBe([425_000_000, 1])
+        ->and([$total->coFinancingCents, $total->withoutCoFinancing])->toBe([800_010_000, 1])
+        // 1,000,000 from the agency, 12.5% of GEF's 800,000, and 50 for the project without a grant.
+        ->and($total->disbursedCents)->toBe(110_005_000)
+        // Of the grant: (1,000,000 + 100,000) of 4,250,000, the project without a grant left out.
+        ->and($total->disbursedShare())->toBe('25.9%')
+        ->and([$total->apart, $total->apartGrantCents, $total->apartWithoutGrant])->toBe([2, 3_000_000_000, 1])
+        ->and([$total->programmes, $total->programmeGrantCents, $total->programmesWithoutGrant])->toBe([1, 50_000_000_000, 0]);
 });
 
 it('takes the agency’s latest total, else the sum of GEF’s payments, else nothing', function () {
@@ -173,13 +206,17 @@ it('reads only the projects the reader may reach', function () {
 it('matches the home page’s totals for the published projects', function () {
     Project::factory()->count(3)->published()->create();
     Project::factory()->published()->create(['gef_grant_usd' => '1234567.89', 'gef_co_financing_usd' => '0.01']);
+    Project::factory()->published()->create(['gef_grant_usd' => '7654321.00', 'gef_co_financing_usd' => '333.33', 'gef_kenya_share_percent' => '33.3333', 'gef_scope' => ProjectScope::Global]);
+    Project::factory()->published()->create(['gef_scope' => ProjectScope::Regional]);
+    Project::factory()->published()->create(['gef_project_type' => GefProjectType::Programme, 'gef_scope' => ProjectScope::Global]);
     Project::factory()->count(2)->create();
 
     // The home page's own figures (tests bind Joshua's fixture data to the contract).
     $summary = app(EloquentPortfolioSummary::class)->getSummary();
     $published = PortfolioTotal::of($this->figures->reachableBy($this->approver, PortfolioScope::Published));
 
-    expect($published->projects)->toBe($summary->projectCount)
+    expect($published->projects)->toBe($summary->projectCount + $summary->regionalProjectCount)
+        ->and([$summary->projectCount, $summary->regionalProjectCount])->toBe([4, 3])
         ->and(Usd::amount($published->grantCents))->toBe($summary->gefGrantUsd)
         ->and(Usd::amount($published->coFinancingCents))->toBe($summary->coFinancingUsd);
 });

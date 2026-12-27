@@ -3,6 +3,7 @@
 namespace App\Modules\ProjectPortfolio\Support;
 
 use InvalidArgumentException;
+use RoundingMode;
 
 /**
  * US dollar amounts as the database gives them ("725000.00", "-2339893.00"),
@@ -51,6 +52,24 @@ final class Usd
         }
 
         return is_string($amount) && $amount !== '' ? self::format(self::cents($amount)) : '';
+    }
+
+    /**
+     * A percentage of an amount, in cents, rounded half away from zero as
+     * PostgreSQL's round() does: 7.6923% of USD 4,200,000.00 is
+     * USD 323,076.60. Worked out exactly, never in floating point.
+     *
+     * @param  string  $percent  from 0 to 100, with at most four decimals, as GEF gives Kenya's share ("7.6923")
+     *
+     * @throws InvalidArgumentException when it isn't such a percentage
+     */
+    public static function percentOf(int $cents, string $percent): int
+    {
+        if (preg_match('/^(?:100(?:\.0{1,4})?|\d{1,2}(?:\.\d{1,4})?)$/', $percent) !== 1) {
+            throw new InvalidArgumentException("\"{$percent}\" is not a percentage from 0 to 100.");
+        }
+
+        return (int) bcround(bcdiv(bcmul((string) $cents, $percent, 4), '100', 6), 0, RoundingMode::HalfAwayFromZero);
     }
 
     /**

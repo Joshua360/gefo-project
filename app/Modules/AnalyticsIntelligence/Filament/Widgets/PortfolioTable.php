@@ -22,7 +22,9 @@ use Filament\Widgets\TableWidget;
  * A breakdown of the portfolio on the dashboard (AP3, step 10b): one line
  * per group, with what its projects add up to. Each line opens the Projects
  * list with just those projects, for checking. Every project in the portal
- * counts by default; a filter keeps only the published ones.
+ * counts by default; a filter keeps only the published ones. The amounts are
+ * Kenya's money, and the last column the whole grants the totals leave out
+ * (step 3e, G3 and G4).
  */
 abstract class PortfolioTable extends TableWidget
 {
@@ -66,8 +68,7 @@ abstract class PortfolioTable extends TableWidget
                     ->label('Projects')
                     ->alignment(Alignment::End)
                     ->description(fn (array $record): ?string => $record['projects_note']),
-                self::amountColumn('grant', 'GEF grant'),
-                self::amountColumn('kenya_share', 'Kenya’s share'),
+                self::amountColumn('grant', 'GEF grant to Kenya'),
                 self::amountColumn('co_financing', 'Co-financing'),
                 TextColumn::make('disbursed')
                     ->label('Disbursed')
@@ -78,6 +79,9 @@ abstract class PortfolioTable extends TableWidget
                     ->label('Of the grant')
                     ->alignment(Alignment::End)
                     ->description(fn (array $record): ?string => $record['share_note']),
+                self::amountColumn('apart', 'Listed apart')
+                    ->tooltip('Whole grants of the regional or global projects without Kenya’s share, and of the programmes: not in the totals.')
+                    ->wrap(),
             ])
             ->filters([
                 SelectFilter::make('scope')

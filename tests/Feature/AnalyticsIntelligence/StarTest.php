@@ -13,6 +13,9 @@ use App\Modules\IdentityAdministration\Audit\AuditEntry;
 use App\Modules\IdentityAdministration\Audit\AuditEvent;
 use App\Modules\IdentityAdministration\Enums\Permission;
 use App\Modules\IdentityAdministration\Enums\Role;
+use App\Modules\ProjectPortfolio\Enums\FundingSource;
+use App\Modules\ProjectPortfolio\Enums\GefProjectType;
+use App\Modules\ProjectPortfolio\Enums\ProjectScope;
 use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
 use Database\Seeders\AgencySeeder;
@@ -67,6 +70,19 @@ function starProject(string $gefId, ?Cycle $cycle, array $focalAreas, ?string $g
         'gef_grant_usd' => $grant,
         'gef_kenya_share_percent' => $kenyaShare,
     ]);
+}
+
+/**
+ * A national GEF-8 project in Climate Change, with what GEF's project database says.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function starProjectWith(string $gefId, Cycle $cycle, array $attributes): Project
+{
+    $project = starProject($gefId, $cycle, ['Climate Change'], '1000000.00', '100');
+    $project->forceFill($attributes)->save();
+
+    return $project;
 }
 
 /** @return array<string, string> by StarArea value */
@@ -184,6 +200,8 @@ it('refuses STAR use outside STAR’s cycles, or without every amount', function
         'GEF-4' => starProject('3000', $this->gef4, ['Biodiversity'], '1000000.00', '100'),
         'no cycle' => starProject('3001', null, ['Biodiversity'], '1000000.00', '100'),
         'GEF-8' => $this->lake,
+        'LDCF' => starProjectWith('3002', $this->gef8, ['gef_funding_source' => FundingSource::Ldcf]),
+        'programme' => starProjectWith('3003', $this->gef8, ['gef_project_type' => GefProjectType::Programme]),
     };
 
     expect(fn () => $this->uses->set($this->approver, $project, $amounts, null))->toThrow(StarRefused::class, $why)
@@ -193,7 +211,45 @@ it('refuses STAR use outside STAR’s cycles, or without every amount', function
     'a project without a cycle' => ['no cycle', starAmounts('1000', '0', '0'), 'The project has no GEF cycle yet, so its STAR use can’t count against an allocation. Set its cycle first. Nothing was changed.'],
     'an amount left out' => ['GEF-8', starAmounts('1000', ' ', '0'), 'Give the Climate Change STAR use, or 0 if the project uses none. Nothing was changed.'],
     'a negative amount' => ['GEF-8', starAmounts('1000', '0', '-1'), 'Give the Land Degradation STAR use in US dollars'],
+    'an LDCF project (G5)' => ['LDCF', starAmounts('0', '0', '0'), 'GEF’s project database lists it as funded from the Least Developed Countries Fund (LDCF), which STAR doesn’t allocate, so it has no STAR use. Nothing was changed.'],
+    'a programme (G3)' => ['programme', starAmounts('0', '0', '0'), 'A programme’s STAR use is its projects’, so the programme itself has none. Nothing was changed.'],
 ]);
+
+it('leaves out of STAR the projects from funds STAR doesn’t allocate, and programmes, on its own (G3, G5)', function () {
+    $fund = function (string $gefId, ?FundingSource $source, ?GefProjectType $type = null): Project {
+        $project = starProjectWith($gefId, $this->gef8, ['gef_funding_source' => $source, 'gef_project_type' => $type]);
+        // Written straight to the table, as if entered before GEF's database said which fund.
+        DB::table('star_uses')->insert(['project_id' => $project->id, 'biodiversity_usd' => '0', 'climate_change_usd' => '100', 'land_degradation_usd' => '0', 'recorded_by' => $this->approver->id, 'updated_by' => $this->approver->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        return $project;
+    };
+    $trustFund = $fund('8000', FundingSource::GefTrustFund);
+    $several = $fund('8001', FundingSource::MultiTrustFund);
+    $unknown = $fund('8002', null);
+    // G5's five funds, named here rather than read from StarCycles, so a fund dropped from its list is caught.
+    $outsideFunds = [FundingSource::Ldcf, FundingSource::Sccf, FundingSource::Cbit, FundingSource::Gbff, FundingSource::Npif];
+    $outside = array_map(fn (int $i, FundingSource $source): Project => $fund("810{$i}", $source), array_keys($outsideFunds), $outsideFunds);
+    $programme = $fund('8200', FundingSource::GefTrustFund, GefProjectType::Programme);
+    $lake = $this->lake->fresh();
+
+    $gef8 = app(StarProgramme::class)->forUser($this->approver)[$this->gef8->id];
+
+    // The trust fund, several funds and an unknown fund count; the five outside STAR and the programme don't.
+    expect($gef8->programmed(StarArea::ClimateChange))->toBe(30_000)
+        ->and([$gef8->projects, $gef8->notEntered])->toBe([6, 3])
+        ->and(StarCycles::whyNone($trustFund))->toBeNull()
+        ->and(StarCycles::whyNone($several))->toBeNull()
+        ->and(StarCycles::whyNone($unknown))->toBeNull()
+        ->and(StarCycles::whyNone($lake))->toBeNull()
+        ->and(array_map(fn (Project $project): bool => StarCycles::whyNone($project) !== null, $outside))->each->toBeTrue()
+        ->and(StarCycles::whyNone($programme))->toBe('A programme’s STAR use is its projects’, so the programme itself has none.');
+
+    // The list and the refusal agree for every project.
+    $listed = StarCycles::projects(Project::query())->pluck('gef_project_id')->sort()->values()->all();
+    $allowed = Project::query()->with('cycle')->get()->filter(fn (Project $project): bool => StarCycles::whyNone($project) === null)->pluck('gef_project_id')->sort()->values()->all();
+
+    expect($listed)->toBe($allowed);
+});
 
 it('checks the note too', function () {
     expect(fn () => $this->uses->set($this->approver, $this->lake, starAmounts('1000', '0', '0'), str_repeat('a', 1001)))
@@ -219,7 +275,13 @@ it('lets only those with star.manage enter STAR use, on projects they reach', fu
 it('starts the form from the grant only for a national project in one STAR focal area', function () {
     $waters = starProject('6000', $this->gef8, ['International Waters'], '1000000.00', '100');
     $noGrant = starProject('6001', $this->gef8, ['Biodiversity'], null, '100');
-    $noShare = starProject('6002', $this->gef8, ['Land Degradation'], '1000000.00', null);
+    // Only GEF's project database lists these, so IATI gives no share: its scope decides (step 3e).
+    $exportNational = starProject('6002', $this->gef8, ['Land Degradation'], '1000000.00', null);
+    $exportNational->forceFill(['gef_scope' => ProjectScope::National])->save();
+    $exportRegional = starProject('6003', $this->gef8, ['Land Degradation'], '1000000.00', null);
+    $exportRegional->forceFill(['gef_scope' => ProjectScope::Regional])->save();
+    // Entered by hand, with neither: national, as J1's default says.
+    $byHand = starProject('6004', $this->gef8, ['Climate Change'], '500000.00', null);
     $none = ['biodiversity' => null, 'climate_change' => null, 'land_degradation' => null];
 
     expect(StarUses::startingValues($this->lake))->toBe(['biodiversity' => '4000000.00', 'climate_change' => '0.00', 'land_degradation' => '0.00'])
@@ -227,7 +289,9 @@ it('starts the form from the grant only for a national project in one STAR focal
         ->and(StarUses::startingValues($this->regional))->toBe($none)
         ->and(StarUses::startingValues($waters))->toBe($none)
         ->and(StarUses::startingValues($noGrant))->toBe($none)
-        ->and(StarUses::startingValues($noShare))->toBe($none);
+        ->and(StarUses::startingValues($exportNational))->toBe(['biodiversity' => '0.00', 'climate_change' => '0.00', 'land_degradation' => '1000000.00'])
+        ->and(StarUses::startingValues($exportRegional))->toBe($none)
+        ->and(StarUses::startingValues($byHand))->toBe(['biodiversity' => '0.00', 'climate_change' => '500000.00', 'land_degradation' => '0.00']);
 
     $this->uses->set($this->approver, $this->tana, starAmounts('1000000', '0', '2000000'), null);
 

@@ -59,7 +59,7 @@ final class StarUseAction
     private static function description(Project $project): string
     {
         $cycle = $project->cycle->name ?? '';
-        $description = "How much of Kenya’s {$cycle} STAR allocation the project uses, by focal area, from its GEF documents, agency fees and project preparation grants included. Enter 0 where it uses none, and 0 everywhere for a project funded outside STAR, such as by the LDCF or SCCF.";
+        $description = "How much of Kenya’s {$cycle} STAR allocation the project uses, by focal area, from its GEF documents, agency fees and project preparation grants included. Enter 0 where it uses none, and 0 everywhere for a project funded outside STAR, such as by the LDCF or SCCF, where GEF’s project database doesn’t say so.";
 
         if ($project->starUse === null && array_filter(StarUses::startingValues($project)) !== []) {
             $description .= ' As a national project in one focal area, its GEF grant is filled in to start with: check it against the documents.';

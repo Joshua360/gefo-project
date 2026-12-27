@@ -7,7 +7,9 @@ use App\Modules\AnalyticsIntelligence\Models\StarUse;
 use App\Modules\IdentityAdministration\Audit\AuditEvent;
 use App\Modules\IdentityAdministration\Audit\AuditTrail;
 use App\Modules\ProjectPortfolio\Enums\FocalArea;
+use App\Modules\ProjectPortfolio\Enums\KenyaCount;
 use App\Modules\ProjectPortfolio\Models\Project;
+use App\Modules\ProjectPortfolio\Support\KenyasPart;
 use App\Modules\ProjectPortfolio\Support\Usd;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Access\Gate;
@@ -23,9 +25,6 @@ use Illuminate\Database\DatabaseManager;
  */
 final readonly class StarUses
 {
-    /** Kenya's share of a national project, as GEF's files give it. */
-    private const string WHOLE_SHARE = '100.0000';
-
     public function __construct(
         private AuditTrail $audit,
         private Gate $gate,
@@ -75,7 +74,8 @@ final readonly class StarUses
     /**
      * What the form starts with (S12): the STAR use entered; else, for a
      * national project in one STAR focal area, its GEF grant there and 0
-     * elsewhere, to confirm; else nothing.
+     * elsewhere, to confirm; else nothing. A project is national here when
+     * its whole grant is Kenya's (KenyasPart), as for the dashboard.
      *
      * @return array<string, string|null> by StarArea value, as "4000000.00"
      */
@@ -94,7 +94,7 @@ final readonly class StarUses
 
         $only = self::onlyStarArea($project);
 
-        if ($only === null || $project->gef_grant_usd === null || (string) $project->gef_kenya_share_percent !== self::WHOLE_SHARE) {
+        if ($only === null || $project->gef_grant_usd === null || KenyasPart::forProject($project)->count !== KenyaCount::InFull) {
             return $values;
         }
 

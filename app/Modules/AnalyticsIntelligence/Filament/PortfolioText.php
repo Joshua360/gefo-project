@@ -10,7 +10,9 @@ use App\Modules\ProjectPortfolio\Support\Usd;
 
 /**
  * How the dashboard words its figures. Amounts are exact, to the cent, so
- * they can be checked against the master list, and every gap is said.
+ * they can be checked against the master list, and every gap is said. The
+ * totals are Kenya's money (PortfolioTotal); what they leave out is said
+ * beside them.
  */
 final class PortfolioText
 {
@@ -34,20 +36,66 @@ final class PortfolioText
             'detail' => $row->detail,
             'projects' => number_format($total->projects),
             'projects_note' => $scope === PortfolioScope::All && $total->projects > 0 ? number_format($total->published).' published' : null,
-            'grant' => self::amount($total->grantCents, $total->withoutGrant, $total->projects),
-            'grant_note' => self::without($total->withoutGrant, $total->projects),
-            'kenya_share' => self::amount($total->kenyaShareCents, $total->withoutKenyaShare, $total->projects),
-            'kenya_share_note' => self::without($total->withoutKenyaShare, $total->projects),
-            'co_financing' => self::amount($total->coFinancingCents, $total->withoutCoFinancing, $total->projects),
-            'co_financing_note' => self::without($total->withoutCoFinancing, $total->projects),
-            'disbursed' => self::amount($total->disbursedCents, $total->withoutDisbursement, $total->projects),
+            'grant' => self::amount($total->grantCents, $total->withoutGrant, $total->counted),
+            'grant_note' => self::join(self::byShare($total), self::without($total->withoutGrant, $total->counted)),
+            'co_financing' => self::amount($total->coFinancingCents, $total->withoutCoFinancing, $total->counted),
+            'co_financing_note' => self::without($total->withoutCoFinancing, $total->counted),
+            'disbursed' => self::amount($total->disbursedCents, $total->withoutDisbursement, $total->counted),
             'disbursed_note' => self::sources($total),
             'share' => $total->disbursedShare() ?? self::NOTHING,
             'share_note' => self::shareNote($total),
+            'apart' => self::amount(
+                $total->apartGrantCents + $total->programmeGrantCents,
+                $total->apartWithoutGrant + $total->programmesWithoutGrant,
+                $total->apart + $total->programmes,
+            ),
+            'apart_note' => self::join(
+                self::apart($total->apart),
+                self::programmes($total->programmes),
+                self::without($total->apartWithoutGrant + $total->programmesWithoutGrant, $total->apart + $total->programmes),
+            ),
         ];
     }
 
-    /** "USD 1,234.50"; NO_FIGURES when no project has the amount, and NOTHING when there is no project. */
+    /** "Kenya’s share of 2 regional or global projects"; null when every counted project is national. */
+    public static function byShare(PortfolioTotal $total): ?string
+    {
+        return match ($total->byShare) {
+            0 => null,
+            1 => 'Kenya’s share of 1 regional or global project',
+            default => 'Kenya’s share of '.number_format($total->byShare).' regional or global projects',
+        };
+    }
+
+    /** "3 regional or global, Kenya’s share unknown"; null when there is none. */
+    public static function apart(int $apart): ?string
+    {
+        return $apart === 0 ? null : number_format($apart).' regional or global, Kenya’s share unknown';
+    }
+
+    /** "1 programme"; null when there is none. */
+    public static function programmes(int $programmes): ?string
+    {
+        return match ($programmes) {
+            0 => null,
+            1 => '1 programme',
+            default => number_format($programmes).' programmes',
+        };
+    }
+
+    /** The parts that aren't empty, joined with " · "; null when every part is. */
+    public static function join(?string ...$parts): ?string
+    {
+        $parts = array_filter($parts, static fn (?string $part): bool => $part !== null && $part !== '');
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
+
+    /**
+     * "USD 1,234.50"; NO_FIGURES when no project has the amount, and NOTHING
+     * when there is no project. $projects is how many projects the amount
+     * counts: for Kenya's totals, PortfolioTotal::$counted.
+     */
     public static function amount(int $cents, int $without, int $projects): string
     {
         return match (true) {
@@ -57,13 +105,16 @@ final class PortfolioText
         };
     }
 
-    /** "2 projects without a figure"; null when every project has one, or none has (the amount says so). */
-    public static function without(int $without, int $projects): ?string
+    /**
+     * "2 projects without a figure"; null when every project has one, or none
+     * has (the amount says so). $noun names what is counted, such as "programme".
+     */
+    public static function without(int $without, int $projects, string $noun = 'project'): ?string
     {
         return match (true) {
             $without === 0, $without === $projects => null,
-            $without === 1 => '1 project without a figure',
-            default => number_format($without).' projects without a figure',
+            $without === 1 => "1 {$noun} without a figure",
+            default => number_format($without)." {$noun}s without a figure",
         };
     }
 
@@ -84,7 +135,7 @@ final class PortfolioText
         $parts = array_values(array_filter([
             $total->fromAgency > 0 ? 'agency figures for '.number_format($total->fromAgency) : null,
             $total->fromGef > 0 ? 'GEF’s payments for '.number_format($total->fromGef) : null,
-            $total->withoutDisbursement > 0 && $total->withoutDisbursement < $total->projects ? 'neither for '.number_format($total->withoutDisbursement) : null,
+            $total->withoutDisbursement > 0 && $total->withoutDisbursement < $total->counted ? 'neither for '.number_format($total->withoutDisbursement) : null,
         ]));
 
         if ($parts === []) {

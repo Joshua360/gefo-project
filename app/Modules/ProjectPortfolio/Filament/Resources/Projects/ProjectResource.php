@@ -17,6 +17,7 @@ use App\Modules\MonitoringEvaluation\Filament\RelationManagers\PirRatingsRelatio
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ProgressUpdatesRelationManager;
 use App\Modules\MonitoringEvaluation\Filament\RelationManagers\ReportedDisbursementsRelationManager;
 use App\Modules\ProjectPortfolio\Enums\FocalArea;
+use App\Modules\ProjectPortfolio\Enums\KenyaCount;
 use App\Modules\ProjectPortfolio\Enums\ProjectSource;
 use App\Modules\ProjectPortfolio\Enums\ProjectStage;
 use App\Modules\ProjectPortfolio\Enums\ProjectVisibility;
@@ -32,6 +33,7 @@ use App\Modules\ProjectPortfolio\Models\Cycle;
 use App\Modules\ProjectPortfolio\Models\Project;
 use App\Modules\ProjectPortfolio\Models\ProjectOverride;
 use App\Modules\ProjectPortfolio\Support\GefWebsite;
+use App\Modules\ProjectPortfolio\Support\KenyasPart;
 use Closure;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
@@ -222,6 +224,16 @@ final class ProjectResource extends Resource
                             default => null,
                         };
                     }),
+                SelectFilter::make('counts')
+                    ->label('In Kenya’s totals')
+                    ->options(KenyaCount::options())
+                    ->query(function (Builder $query, array $data): void {
+                        $count = is_string($data['value'] ?? null) ? KenyaCount::tryFrom($data['value']) : null;
+
+                        if ($count !== null) {
+                            $query->whereRaw('('.KenyasPart::sql().') = ?', [$count->value]);
+                        }
+                    }),
                 SelectFilter::make('source')
                     ->label('Source')
                     ->options([
@@ -361,6 +373,9 @@ final class ProjectResource extends Resource
                         ->placeholder('-')
                         ->hint(fn (Project $record): ?string => self::correctedHint($record, 'gef_co_financing_usd'))
                         ->hintColor('warning'),
+                    TextEntry::make('kenyasPart')
+                        ->label('In Kenya’s totals')
+                        ->state(fn (Project $record): string => ProjectText::kenyasPart($record)),
                     TextEntry::make('gef_countries')
                         ->label('Countries')
                         ->state(fn (Project $record): string => implode(', ', $record->gef_countries))
