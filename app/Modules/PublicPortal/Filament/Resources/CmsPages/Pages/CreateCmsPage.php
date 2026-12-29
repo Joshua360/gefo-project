@@ -33,5 +33,8 @@ final class CreateCmsPage extends CreateRecord
     }
 
     protected function getCreatedNotificationTitle(): ?string { return 'Draft page created'; }
-    protected function getRedirectUrl(): string { return CmsPageResource::getUrl('index'); }
+    protected function getRedirectUrl(): string
+    {
+        return CmsPageResource::getUrl('edit', ['record' => $this->getRecord()]);
+    }
 }

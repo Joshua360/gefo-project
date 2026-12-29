@@ -68,8 +68,10 @@ final class CheckCmsReadiness extends Command
         }
         $this->check('Publication endpoint is a protected POST (no GET release)', function (): bool {
             $route = Route::getRoutes()->getByName('gef.cms.release');
-            return $this->hasRoute('gef.cms.release','POST','admin/cms-publication/{kind}/{record}',[DemoAuthOnly::class,'web','auth:web','can:gef-demo-cms','throttle:30,1']) && $route->methods() === ['POST'];
+            return $this->hasRoute('gef.cms.release','POST','admin/cms-publication/{kind}/{record}',[DemoAuthOnly::class,'web','auth:web','can:gef-cms-publish','throttle:10,1']) && $route->methods() === ['POST'];
         });
+        $this->check('Page review endpoint is protected and rate-limited', fn (): bool => $this->hasRoute('gef.cms.pages.review','POST','admin/cms-page-review/{page}',[DemoAuthOnly::class,'web','auth:web','can:gef-demo-cms','throttle:15,1']));
+        $this->check('Shared content review endpoint is protected and rate-limited', fn (): bool => $this->hasRoute('gef.cms.content.review','POST','admin/cms-content-review/{kind}/{record}',[DemoAuthOnly::class,'web','auth:web','can:gef-demo-cms','throttle:15,1']));
         $this->check('Audit route has no create or edit endpoints', fn (): bool => !Route::has('filament.admin.resources.cms-activity.create') && !Route::has('filament.admin.resources.cms-activity.edit'));
 
         $this->newLine(); $this->line('Database schema and history protection');
@@ -83,6 +85,12 @@ final class CheckCmsReadiness extends Command
         $this->check('Rich content and visual block columns present', fn (): bool => $schema->hasColumns('cms_page_revisions',['body_format','content_blocks']) && $schema->hasColumn('cms_article_revisions','body_format'));
         $this->check('Audit target constraint and reference columns present', fn (): bool => $schema->hasColumns('cms_activity_logs',['id','actor_id','action','created_at','page_revision_id','article_revision_id','category_id','banner_revision_id','menu_revision_id','setting_revision_id']) && $this->hasConstraint('cms_activity_logs','cms_activity_one_target','c'));
         $this->check('Audit append-only trigger enabled', fn (): bool => $this->hasHistoryTrigger('cms_activity_logs'));
+        foreach (['cms_page_review_events', 'cms_content_review_events', 'cms_media_metadata_revisions',
+            'cms_media_lifecycle_events', 'cms_staff_access_events'] as $history) {
+            $this->check($history.' append-only history is protected',
+                fn (): bool => $schema->hasTable($history) && $this->hasHistoryTrigger($history));
+        }
+
 
         $this->newLine(); $this->line('Local permission checks (no accounts modified)');
         $admin = $member = null;

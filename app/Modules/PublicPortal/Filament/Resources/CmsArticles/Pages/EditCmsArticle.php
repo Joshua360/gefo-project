@@ -56,5 +56,10 @@ final class EditCmsArticle extends EditRecord
     }
 
     protected function getSavedNotificationTitle(): ?string { return 'New draft revision saved'; }
-    protected function getRedirectUrl(): string { return CmsArticleResource::getUrl('index'); }
+    protected function getSaveFormAction(): Action
+    {
+        return parent::getSaveFormAction()->label('Save draft');
+    }
+
+    protected function getRedirectUrl(): string { return CmsArticleResource::getUrl('edit', ['record' => $this->getRecord()]); }
 }

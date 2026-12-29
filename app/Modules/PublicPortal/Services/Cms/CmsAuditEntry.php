@@ -80,13 +80,15 @@ final class CmsAuditEntry
         foreach (['page','article','banner','menu','setting'] as $kind) {
             $actions[$kind.'.demo.published'] = self::TARGETS[$kind].' published (local demo)';
             $actions[$kind.'.demo.withdrawn'] = self::TARGETS[$kind].' withdrawn (local demo)';
+            $actions[$kind.'.cms.published'] = self::TARGETS[$kind].' published (CMS)';
+            $actions[$kind.'.cms.withdrawn'] = self::TARGETS[$kind].' withdrawn (CMS)';
         }
         return $actions;
     }
 
     public static function pointerChange(CmsActivityLog $entry): ?string
     {
-        if (!str_ends_with($entry->action, '.demo.published') && !str_ends_with($entry->action, '.demo.withdrawn')) return null;
+        if (!preg_match('/\.(?:demo|cms)\.(?:published|withdrawn)\z/', $entry->action)) return null;
         $data = $entry->details ?? [];
         $from = $data['previous_published_revision_id'] ?? null;
         $to = $data['new_published_revision_id'] ?? null;

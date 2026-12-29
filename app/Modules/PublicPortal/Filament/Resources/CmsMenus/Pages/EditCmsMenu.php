@@ -33,5 +33,10 @@ final class EditCmsMenu extends EditRecord
     }
     protected function getHeaderActions(): array { return [Action::make('history')->label('Preview saved revisions')->url(fn (): string => route('gef.cms.menus.history',['menu'=>$this->getRecord()->getKey()]))]; }
     protected function getSavedNotificationTitle(): ?string { return 'Configuration draft revision saved'; }
-    protected function getRedirectUrl(): string { return CmsMenuResource::getUrl('index'); }
+    protected function getSaveFormAction(): Action
+    {
+        return parent::getSaveFormAction()->label('Save draft');
+    }
+
+    protected function getRedirectUrl(): string { return CmsMenuResource::getUrl('edit', ['record' => $this->getRecord()]); }
 }

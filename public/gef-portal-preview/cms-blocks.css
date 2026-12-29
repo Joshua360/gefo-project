@@ -1,0 +1,59 @@
+/* Approved GEF editorial blocks. Only content/order may be edited in Filament. */
+.gef-cms-preview-notice{padding:14px 18px;margin:0 0 20px;border-radius:9px;border:2px solid #c38b28;background:#fff5df;color:#5d420d;font-weight:700}
+.gef-cms-content{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:clamp(22px,3vw,42px);box-shadow:var(--shadow)}
+.gef-cms-content h2{margin:0 0 16px;color:var(--green)}
+.gef-cms-content .rich-body{max-width:850px;line-height:1.75}
+.gef-cms-content .rich-body img{max-width:100%}
+.gef-cms-split{display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.gef-cms-split .gef-cms-media{background:#e9f0e9;min-height:280px}
+.gef-cms-split img{width:100%;height:100%;object-fit:cover}
+.gef-cms-split-copy{padding:clamp(24px,4vw,55px);align-self:center}
+.gef-cms-split-copy h2{color:var(--green);margin-top:0}
+.gef-cms-split-copy p{line-height:1.8;color:var(--muted);white-space:pre-wrap}
+.gef-cms-added-hero{margin-top:36px}
+.gef-cms-video h2,.gef-cms-social h2{margin-bottom:20px}
+.gef-cms-video-frame{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:var(--radius);background:#17382d}
+.gef-cms-video-frame iframe{display:block;width:100%;height:100%;border:0}
+.gef-cms-social-links{display:flex;flex-wrap:wrap;gap:12px}
+.gef-cms-social-links a{display:inline-flex;gap:10px;align-items:center;padding:10px 16px;border:1px solid var(--line);border-radius:8px;color:var(--green);background:#fff;font-weight:650}
+.gef-cms-social-links a:hover{background:var(--green-soft);text-decoration:none}
+@media(max-width:680px){.gef-cms-split{grid-template-columns:1fr}.gef-cms-split .gef-cms-media{min-height:210px;max-height:330px}}
+/* Fixed-layout inner portal templates; generic blocks and native sections share GEF spacing. */
+.gef-cms-page-sections > .section:first-child {margin-top:0}
+.gef-cms-dynamic-section {padding-top:6px}
+.gef-cms-dynamic-title {margin:0 0 22px;color:var(--green)}
+.gef-cms-inner-intro {margin-top:0}
+.gef-cms-page-contact {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;margin:20px 0}
+.gef-cms-page-contact > :not(.gef-cms-contact-panel) {grid-column:1/-1}
+.gef-cms-page-contact .gef-cms-contact-panel {min-width:0;height:100%}
+@media(max-width:760px){.gef-cms-page-contact{grid-template-columns:1fr}.gef-cms-page-contact > *{grid-column:1/-1}}
+.gef-cms-legacy-intro{padding:24px clamp(22px,4vw,48px)}
+
+/* Phase 5: Additional predesigned, editor-configurable GEF sections. */
+.gef-cms-text-hero{border-radius:var(--radius);padding:clamp(30px,5vw,70px);background:linear-gradient(115deg,var(--green-dark),var(--green) 75%);color:#fff;overflow:hidden;position:relative;isolation:isolate}
+.gef-cms-text-hero::after{content:"";position:absolute;inset:0 0 0 auto;width:42%;background:radial-gradient(ellipse at 100% 10%,rgba(244,179,51,.19),transparent 70%);pointer-events:none}
+.gef-cms-text-hero-content{position:relative;z-index:1;max-width:850px}
+.gef-cms-text-hero h2{color:#fff;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.2rem,4vw,4rem);line-height:1.13;letter-spacing:-.035em;margin:12px 0 20px}
+.gef-cms-text-hero-lead{white-space:pre-line;max-width:740px;font-size:clamp(1rem,1.5vw,1.16rem);line-height:1.8;color:#e2eee5;margin:0 0 26px}
+.gef-cms-image-section > h2,.gef-cms-columns-section > h2,.gef-cms-features-section > h2{margin:0 0 20px;color:var(--green)}
+.gef-cms-image-figure{margin:0;overflow:hidden;border-radius:var(--radius);border:1px solid var(--line);background:#e9f0e9;box-shadow:var(--shadow)}
+.gef-cms-image-figure > img{display:block;width:100%;height:auto;max-height:650px;object-fit:cover}
+.gef-cms-image-figure figcaption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;padding:15px 20px;background:#fff;color:var(--muted);font-size:.88rem;line-height:1.5}
+.gef-cms-image-figure figcaption small{font-size:.78rem;opacity:.9}
+.gef-cms-quote-section{padding:clamp(28px,5vw,56px);border-radius:var(--radius);border-left:6px solid var(--gold);background:#fff;box-shadow:var(--shadow)}
+.gef-cms-quote-section > .kicker{margin:0 0 14px}
+.gef-cms-quote-section blockquote{margin:0;max-width:930px}
+.gef-cms-quote-section blockquote > p{font-family:Georgia,"Times New Roman",serif;white-space:pre-line;font-size:clamp(1.35rem,2.8vw,2.1rem);line-height:1.4;color:var(--ink);margin:0}
+.gef-cms-quote-section blockquote footer{margin-top:22px;color:var(--green);font-weight:650;font-size:.88rem}
+.gef-cms-two-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,38px)}
+.gef-cms-two-columns article{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,2.8vw,32px);min-width:0;box-shadow:var(--shadow)}
+.gef-cms-two-columns h3{color:var(--green);font-size:1.25rem;margin:0 0 12px}
+.gef-cms-two-columns p{color:var(--muted);line-height:1.75;white-space:pre-line;margin:0}
+.gef-cms-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.gef-cms-feature-card{border-top:4px solid var(--green);min-width:0}
+.gef-cms-feature-index{font-size:.75rem;letter-spacing:.12em;font-weight:750;color:var(--green)}
+.gef-cms-feature-card h3{color:var(--ink);margin:14px 0 8px}
+.gef-cms-feature-card p{color:var(--muted);line-height:1.75;white-space:pre-line}
+@media(max-width:760px){.gef-cms-two-columns{grid-template-columns:1fr}.gef-cms-feature-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.gef-cms-feature-grid{grid-template-columns:1fr}.gef-cms-text-hero{padding:28px 23px}.gef-cms-image-figure figcaption{flex-direction:column}}
+@media print{.gef-cms-text-hero{color:#111;background:#fff}.gef-cms-text-hero h2,.gef-cms-text-hero-lead{color:#111}.gef-cms-quote-section{box-shadow:none}}

@@ -109,11 +109,14 @@ final class CmsMediaLibraryTest extends TestCase
         $this->actingAs($admin,'web')->get(route('gef.cms.media.preview',['asset'=>$asset->getKey()]))->assertNotFound();
     }
 
-    public function test_asset_metadata_is_read_only_for_administrator(): void
+    public function test_asset_binary_is_immutable_but_description_can_be_versioned(): void
     {
         $admin = $this->account(); $asset = $this->uploaded($admin);
         $gate = Gate::forUser($admin);
         $this->assertTrue($gate->allows('view',$asset));
-        foreach (['update','delete','replicate','forceDelete'] as $ability) $this->assertTrue($gate->denies($ability,$asset));
+        $this->assertTrue($gate->allows('update',$asset));
+        $this->assertTrue($gate->allows('delete', $asset));
+        $this->assertTrue($gate->allows('restore', $asset));
+        foreach (['deleteAny','replicate','forceDelete'] as $ability) $this->assertTrue($gate->denies($ability,$asset));
     }
 }

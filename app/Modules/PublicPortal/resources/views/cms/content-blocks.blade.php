@@ -9,7 +9,7 @@
                     <h2>{{ $data['heading'] }}</h2>
                     @php($image = !empty($data['media_asset_id']) ? route('gef.cms.media.preview', ['asset' => $data['media_asset_id']]) : \App\Modules\PublicPortal\Services\Cms\CmsBlockContent::imageUrl($data['image_key'] ?? ''))
                     @if ($image)
-                        <img src="{{ $image }}" alt="{{ $data['image_alt'] }}" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px">
+                        <img src="{{ $image }}" alt="{{ \App\Modules\PublicPortal\Services\Cms\EditorialMediaMetadata::publicAlt($data['image_alt'] ?? null) }}" style="width:100%;max-height:260px;object-fit:cover;border-radius:6px">
                     @endif
                     @if ($block['type'] === 'text')
                         <div class="rich-body">{{ \App\Modules\PublicPortal\Services\Cms\CmsBody::render($data['body'], 'html') }}</div>

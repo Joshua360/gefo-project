@@ -13,7 +13,7 @@ final class CmsMediaLibraryServiceProvider extends ServiceProvider
     {
         // Dedicated private disk, independent of the application's public disk.
         config(['filesystems.disks.'.EditorialMediaLibrary::DISK=>[
-            'driver'=>'local', 'root'=>storage_path('app/private/gef-f06-media'),
+            'driver'=>'local', 'root'=>\App\Modules\PublicPortal\Services\Cms\CmsAccess::configuredMediaRoot() ?? storage_path('app/private/gef-f06-media'),
             'visibility'=>'private', 'serve'=>false, 'throw'=>true,
         ]]);
     }
@@ -21,7 +21,7 @@ final class CmsMediaLibraryServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(CmsMediaAsset::class, CmsMediaAssetPolicy::class);
-        if (! $this->app->environment(['local','testing'])) return;
+        if (!\App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled()) return;
         $this->loadRoutesFrom(dirname(__DIR__).'/routes/cms-media.php');
     }
 }

@@ -5,6 +5,7 @@ use App\Modules\PublicPortal\Filament\Resources\CmsArticles\Pages\CreateCmsArtic
 use App\Modules\PublicPortal\Filament\Resources\CmsArticles\Pages\EditCmsArticle;
 use App\Modules\PublicPortal\Filament\Resources\CmsArticles\Pages\ListCmsArticles;
 use App\Modules\PublicPortal\Models\Cms\CmsArticle;
+use App\Modules\PublicPortal\Services\Cms\CmsContentReviewWorkflow;
 use App\Modules\PublicPortal\Filament\Forms\CmsRichBody;
 use App\Modules\PublicPortal\Filament\Forms\CmsMediaSelect;
 use Filament\Actions\Action;
@@ -15,6 +16,7 @@ use App\Modules\PublicPortal\Models\Cms\CmsCategory;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
@@ -34,21 +36,31 @@ final class CmsArticleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('slug')->label('Article slug')->required()->maxLength(160)
-                ->regex('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/')
-                ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create')
-                ->helperText('Lowercase letters, numbers and hyphens. Fixed after creation.'),
-            TextInput::make('title')->required()->maxLength(200),
-            Select::make('category_id')->label('News category')->options(fn (): array => CmsCategory::query()->orderBy('name')->pluck('name', 'id')->all())->searchable()->helperText('Optional. Create categories in News categories.'),
-            CmsMediaSelect::make('media_asset_id', 'Featured photograph'),
-            Textarea::make('summary')->rows(3)->maxLength(1000)->columnSpanFull(),
-            CmsRichBody::make('Article content'),
-        ])->columns(2);
+            Section::make('Article details')
+                ->description('Set a permanent URL, write the headline and select a category.')
+                ->schema([
+                    TextInput::make('slug')->label('Article slug')->required()->maxLength(160)
+                        ->regex('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/')
+                        ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create')
+                        ->helperText('Lowercase letters, numbers and hyphens. Fixed after creation.'),
+                    TextInput::make('title')->label('Headline')->required()->maxLength(200),
+                    Select::make('category_id')->label('News category')
+                        ->options(fn (): array => CmsCategory::query()->orderBy('name')->pluck('name', 'id')->all())
+                        ->searchable()->helperText('Optional. Categories can be added under News categories.'),
+                    Textarea::make('summary')->label('Article summary')->rows(3)->maxLength(1000)->columnSpanFull(),
+                ])->columns(2)->columnSpanFull(),
+            Section::make('Featured image')
+                ->description('Choose an existing reviewed image from the media library. You can manage uploads in another tab.')
+                ->schema([CmsMediaSelect::make('media_asset_id', 'Featured photograph')])->columnSpanFull(),
+            Section::make('Article body')
+                ->description('Edit your story. Saving creates a private revision, not a public article.')
+                ->schema([CmsRichBody::make('Article content')])->columnSpanFull(),
+        ]);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('latestRevision.category');
+        return parent::getEloquentQuery()->with(['latestRevision.category', 'latestRevision.latestReviewEvent']);
     }
 
     public static function table(Table $table): Table
@@ -57,6 +69,13 @@ final class CmsArticleResource extends Resource
             TextColumn::make('latestRevision.title')->label('Latest title')->searchable()->wrap(),
             TextColumn::make('latestRevision.category.name')->label('Category')->placeholder('Uncategorised'),
             TextColumn::make('slug')->searchable()->sortable(),
+            TextColumn::make('editorial_handoff')->label('Editorial handoff')->badge()
+                ->state(fn (CmsArticle $record): string => $record->latestRevision
+                    ? app(CmsContentReviewWorkflow::class)->state($record->latestRevision)['label'] : 'Not submitted')
+                ->color(fn (string $state): string => match ($state) {
+                    'Approved' => 'success', 'Awaiting review' => 'info',
+                    'Changes requested' => 'danger', default => 'gray',
+                }),
             TextColumn::make('latestRevision.revision_number')->label('Revision')->placeholder('-'),
             TextColumn::make('publication')->label('Publication')->badge()
                 ->state(fn (CmsArticle $record): string => self::publicationLabel($record))

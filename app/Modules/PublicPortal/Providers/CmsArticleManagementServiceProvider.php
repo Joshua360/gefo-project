@@ -14,7 +14,7 @@ final class CmsArticleManagementServiceProvider extends ServiceProvider
     {
         Gate::policy(CmsArticle::class, CmsArticlePolicy::class);
         Gate::policy(CmsCategory::class, CmsCategoryPolicy::class);
-        if (! $this->app->environment(['local', 'testing'])) {
+        if (!\App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled()) {
             return;
         }
         $module = dirname(__DIR__);

@@ -42,5 +42,10 @@ final class EditCmsBanner extends EditRecord
         return [Action::make('history')->label('Preview saved revisions')->url(fn (): string => route('gef.cms.banners.history', ['banner'=>$this->getRecord()->getKey()]))];
     }
     protected function getSavedNotificationTitle(): ?string { return 'Banner draft revision saved'; }
-    protected function getRedirectUrl(): string { return CmsBannerResource::getUrl('index'); }
+    protected function getSaveFormAction(): Action
+    {
+        return parent::getSaveFormAction()->label('Save draft');
+    }
+
+    protected function getRedirectUrl(): string { return CmsBannerResource::getUrl('edit', ['record' => $this->getRecord()]); }
 }

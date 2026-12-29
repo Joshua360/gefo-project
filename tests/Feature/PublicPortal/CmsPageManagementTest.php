@@ -70,7 +70,7 @@ final class CmsPageManagementTest extends TestCase
         $this->assertDatabaseHas('cms_activity_logs', ['action' => 'draft.created', 'page_revision_id' => $page->latestRevision->getKey()]);
     }
 
-    public function test_filament_edit_appends_revision_without_replacing_published_pointer(): void
+    public function test_filament_publisher_save_appends_revision_and_updates_published_pointer(): void
     {
         $actor = $this->account();
         $page = $this->page($actor);
@@ -81,10 +81,11 @@ final class CmsPageManagementTest extends TestCase
         Livewire::test(EditCmsPage::class, ['record' => $page->getRouteKey()])
             ->fillForm($this->content('Revised title'))->call('save')->assertHasNoFormErrors();
         $page->refresh();
-        $this->assertSame($original, $page->published_revision_id);
-        $this->assertSame('First title', $page->publishedRevision->title);
+        $this->assertSame((int) $page->latestRevision->getKey(), (int) $page->published_revision_id);
+        $this->assertSame('Revised title', $page->publishedRevision->title);
         $this->assertSame('Revised title', $page->latestRevision->title);
         $this->assertSame(2, $page->revisions()->count());
+        $this->assertDatabaseHas('cms_activity_logs', ['action' => 'page.demo.direct_published', 'page_revision_id' => $page->latestRevision->getKey()]);
     }
 
     public function test_stale_filament_edit_is_rejected(): void

@@ -12,7 +12,7 @@ final class CmsSiteConfigurationServiceProvider extends ServiceProvider
     {
         Gate::policy(CmsMenu::class,CmsMenuPolicy::class);
         Gate::policy(CmsSetting::class,CmsSettingPolicy::class);
-        if (!$this->app->environment(['local','testing'])) return;
+        if (!\App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled()) return;
         $module=dirname(__DIR__);
         $this->loadViewsFrom($module.'/resources/views/cms','gef-cms');
         $this->loadRoutesFrom($module.'/routes/cms-configuration.php');

@@ -10,7 +10,7 @@ final class CmsPublishedMediaController
 {
     public function __invoke(CmsMediaAsset $asset, PublishedMediaAccess $access): StreamedResponse
     {
-        abort_unless(app()->environment(['local','testing']) && $access->permits($asset), 404);
+        abort_unless(\App\Modules\PublicPortal\Services\Cms\CmsAccess::publicMediaEnabled() && $access->permits($asset), 404);
         $extension = EditorialImageFormat::EXTENSIONS[$asset->mime_type] ?? null;
         abort_unless($extension && preg_match('/\A[0-9a-f]{32}\.'.preg_quote($extension,'/').'\z/', $asset->storage_path), 404);
         $disk = Storage::disk(EditorialMediaLibrary::DISK);

@@ -9,7 +9,7 @@ final class AuthenticateGefAdmin extends Authenticate
 {
     protected function authenticate($request, array $guards): void
     {
-        abort_unless(app()->environment('local'), 404);
+        abort_unless(\App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled(), 404);
 
         parent::authenticate($request, $guards);
 

@@ -9,7 +9,7 @@ final class PublishedMediaAccess
 {
     public function permits(CmsMediaAsset $asset): bool
     {
-        if (! app()->environment(['local','testing'])) return false;
+        if (! CmsAccess::publicMediaEnabled() || $asset->isTrashed()) return false;
         $id = (int) $asset->getKey();
         if (CmsBanner::query()->published()->whereHas('publishedRevision',
             fn ($q) => $q->where('media_asset_id', $id)->where('enabled', true)
@@ -23,7 +23,7 @@ final class PublishedMediaAccess
             ->join('cms_page_revisions as r', 'p.published_revision_id', '=', 'r.id')
             ->whereNotNull('p.published_at')
             ->where('p.published_at', '<=', now())
-            ->whereRaw("EXISTS (SELECT 1 FROM jsonb_array_elements(r.content_blocks) AS block WHERE (block->>'type') IN ('hero', 'image_text') AND (block->'data'->>'visible') = 'true' AND (block->'data'->>'media_asset_id') = ?)", [(string) $id])
+            ->whereRaw("EXISTS (SELECT 1 FROM jsonb_array_elements(r.content_blocks) AS block WHERE (block->>'type') IN ('hero', 'image_text', 'image', 'home_hero', 'home_cycles', 'portal_intro') AND (block->'data'->>'visible') = 'true' AND (block->'data'->>'media_asset_id') = ?)", [(string) $id])
             ->exists();
     }
 }

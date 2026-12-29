@@ -1,0 +1,16 @@
+/* F06 editorial handoff on private revision-history pages only. */
+.review-panel { background:#fff; border:1px solid #dbe5de; border-radius:12px; padding:20px 24px; margin:20px 0; }
+.review-panel h2 { color:#005833; font-size:20px; margin:0 0 10px; }
+.review-panel h3 { font-size:17px; margin:18px 0 8px; }
+.review-panel .meta { color:#526b5c; font-size:13px; }
+.review-panel .review-checks { background:#f3f7f4; border:1px solid #dae6de; border-radius:8px; padding:10px 16px; margin:14px 0; }
+.review-panel .review-checks ul { padding-left:22px; }
+.review-panel label { display:block; font-weight:600; margin-top:8px; }
+.review-panel textarea { display:block; max-width:650px; width:100%; min-height:70px; border:1px solid #9ab5a2; border-radius:6px; padding:9px; margin:8px 0 10px; font:inherit; }
+.review-panel button { background:#005833; color:#fff; padding:10px 16px; border:0; border-radius:6px; cursor:pointer; font:inherit; }
+.review-panel button.secondary { background:#465b4d; }
+.review-panel button:focus-visible { outline:3px solid #efa500; outline-offset:3px; }
+.review-panel .review-actions { display:flex; gap:16px; flex-wrap:wrap; }
+.review-panel .review-actions form { flex:1 1 280px; }
+.review-panel ol { padding-left:22px; }
+.review-panel li { margin:5px 0; overflow-wrap:anywhere; }

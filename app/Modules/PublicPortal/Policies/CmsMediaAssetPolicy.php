@@ -9,7 +9,7 @@ final class CmsMediaAssetPolicy
 {
     private function allowed(User $user): bool
     {
-        if (!app()->environment(['local', 'testing']) || !$user->exists) return false;
+        if (!\App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled() || !$user->exists) return false;
         $current = User::query()->find($user->getKey());
         return $current !== null && Gate::forUser($current)->allows('gef-demo-cms');
     }
@@ -17,12 +17,12 @@ final class CmsMediaAssetPolicy
     public function viewAny(User $user): bool { return $this->allowed($user); }
     public function view(User $user, CmsMediaAsset $asset): bool { return $this->allowed($user); }
     public function create(User $user): bool { return $this->allowed($user); }
-    public function update(User $user, CmsMediaAsset $asset): bool { return false; }
-    public function delete(User $user, CmsMediaAsset $asset): bool { return false; }
+    public function update(User $user, CmsMediaAsset $asset): bool { return $this->allowed($user); }
+    public function delete(User $user, CmsMediaAsset $asset): bool { return $this->allowed($user); }
     public function deleteAny(User $user): bool { return false; }
     public function forceDelete(User $user, CmsMediaAsset $asset): bool { return false; }
     public function forceDeleteAny(User $user): bool { return false; }
-    public function restore(User $user, CmsMediaAsset $asset): bool { return false; }
+    public function restore(User $user, CmsMediaAsset $asset): bool { return $this->allowed($user); }
     public function restoreAny(User $user): bool { return false; }
     public function replicate(User $user, CmsMediaAsset $asset): bool { return false; }
     public function reorder(User $user): bool { return false; }

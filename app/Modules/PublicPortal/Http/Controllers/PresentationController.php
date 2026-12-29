@@ -5,6 +5,8 @@ namespace App\Modules\PublicPortal\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\PublicPortal\Services\PresentationContent;
 use App\Modules\PublicPortal\Services\Cms\PublishedPortalContent;
+use App\Modules\PublicPortal\Services\Cms\PortalPageTemplates;
+use App\Modules\PublicPortal\Models\Cms\CmsPageRevision;
 use App\Shared\Contracts\PortfolioSummary;
 use App\Shared\Contracts\PublicDocumentCatalog;
 use App\Shared\Contracts\PublicInsightsService;
@@ -45,39 +47,91 @@ final class PresentationController extends Controller
 
     public function home(): View
     {
+        return $this->homeView($this->published->page('home'));
+    }
+
+    /** Only called by the separately authenticated, local-only CMS preview controller. */
+    public function homePreview(CmsPageRevision $revision): View
+    {
+        return $this->homeView($revision, true);
+    }
+
+    private function homeView(?CmsPageRevision $revision, bool $preview = false): View
+    {
         return $this->page('home', [
             'summary' => $this->summary->getSummary(),
             'projects' => array_slice($this->catalog->listPublished(), 0, 3),
             'articles' => array_slice($this->published->articles(), 0, 3),
+            'blockArticles' => array_slice($this->published->articles(), 0, 6),
             'banners' => $this->published->banners(),
-            'cmsPage' => $this->published->page('home'),
+            'cmsPage' => $revision,
             'blockProjects' => array_slice($this->catalog->listPublished(), 0, 6),
+            'cmsPreview' => $preview,
         ]);
     }
 
     public function about(): View { return $this->editorialPage('about'); }
 
-    private function editorialPage(string $slug): View
+    /** Page editor preview uses a saved revision, never the public publication pointer. */
+    public function pagePreview(CmsPageRevision $revision, string $slug): View
     {
-        $revision = $this->published->page($slug);
-        if ($revision === null) {
-            abort_unless(in_array($slug,['about','contact','help'],true),404);
-            return $this->page($slug);
+        return match ($slug) {
+            'home' => $this->homeView($revision, true),
+            'about', 'contact', 'help' => $this->editorialPage($slug, $revision, true),
+            'cycles' => $this->cyclesView($revision, true),
+            'projects' => $this->directory(request(), null, $revision, true),
+            'news' => $this->newsView($revision, true),
+            'gallery' => $this->innerPage('gallery', [], $revision, true),
+            'documents' => $this->documentsView(request(), $revision, true),
+            'community' => $this->innerPage('community', [], $revision, true),
+            default => $this->page('cms-page', ['cmsPage' => $revision, 'pageSlug' => $slug,
+                'blockProjects' => array_slice($this->catalog->listPublished(), 0, 6), 'cmsPreview' => true]),
+        };
+    }
+
+    /** Page-specific templates apply only to explicitly published or selected revisions. */
+    private function innerPage(string $slug, array $data = [], ?CmsPageRevision $selected = null, bool $preview = false): View
+    {
+        $revision = $selected ?? $this->published->page($slug);
+        $data += ['blockProjects' => array_slice($this->catalog->listPublished(), 0, 6),
+            'blockArticles' => $this->published->articles()];
+        if ($revision !== null && $revision->template_key === PortalPageTemplates::keyFor($slug)) {
+            return $this->page($slug, array_merge($data, ['cmsPage' => $revision, 'cmsPreview' => $preview]));
         }
-        return $this->page('cms-page', ['cmsPage'=>$revision,'pageSlug'=>$slug,'blockProjects'=>array_slice($this->catalog->listPublished(),0,6)]);
+        // Preserve previous behavior on legacy published About/Contact revisions.
+        if ($revision !== null && in_array($slug, ['about', 'contact', 'help'], true)) {
+            return $this->page('cms-page', array_merge($data, [
+                'cmsPage' => $revision, 'pageSlug' => $slug, 'cmsPreview' => $preview,
+            ]));
+        }
+        // Until the first explicit publication, fixed pages retain their existing designs.
+        return $this->page($slug, $data);
+    }
+
+    private function editorialPage(string $slug, ?CmsPageRevision $selected = null, bool $preview = false): View
+    {
+        if (!in_array($slug, ['about', 'contact', 'help'], true)) {
+            abort(404);
+        }
+        return $this->innerPage($slug, [], $selected, $preview);
     }
 
     public function customPage(string $slug): View
     {
-        // Canonical URLs remain /portal, /portal/about, /portal/contact and /portal/help.
-        abort_if(in_array($slug,['home','about','contact','help'],true),404);
-        return $this->editorialPage($slug);
+        // Standard pages retain /portal/pages/{slug}; fixed pages use canonical routes.
+        abort_if(in_array($slug, ['home', 'help', ...array_keys(PortalPageTemplates::KEYS)], true), 404);
+        $revision = $this->published->page($slug);
+        abort_if($revision === null, 404);
+        return $this->page('cms-page', ['cmsPage' => $revision, 'pageSlug' => $slug,
+            'blockProjects' => array_slice($this->catalog->listPublished(), 0, 6)]);
     }
 
-    public function cycles(): View
+    public function cycles(): View { return $this->cyclesView(); }
+
+    private function cyclesView(?CmsPageRevision $selected = null, bool $preview = false): View
     {
         $counts = array_count_values(array_map(static fn (PublicProjectData $p): string => $p->cycle, $this->catalog->listPublished()));
-        return $this->page('cycles', ['cycles' => $this->content->cycles(), 'counts' => $counts]);
+        return $this->innerPage('cycles', ['cycles' => $this->content->cycles(), 'counts' => $counts], $selected, $preview);
     }
 
     public function cycle(Request $request, string $cycle): View
@@ -87,7 +141,7 @@ final class PresentationController extends Controller
 
     public function projects(Request $request): View { return $this->directory($request); }
 
-    private function directory(Request $request, ?string $fixedCycle = null): View
+    private function directory(Request $request, ?string $fixedCycle = null, ?CmsPageRevision $selected = null, bool $preview = false): View
     {
         $q = $this->query($request, 'q');
         $cycle = $fixedCycle ?? $this->query($request, 'cycle');
@@ -106,11 +160,13 @@ final class PresentationController extends Controller
             static fn (PublicProjectData $p): bool => ($focal === '' || in_array($focal, $p->focalAreas, true))
                 && ($agency === '' || in_array($agency, $p->implementingAgencies, true))
                 && ($status === '' || ($p->implementationStatus ?? 'Unavailable') === $status)));
-        return $this->page('projects', [
+        $data = [
             'projects' => $projects, 'q' => $q, 'cycle' => $cycle, 'fixedCycle' => $fixedCycle,
             'cycles' => $this->content->cycles(), 'focal' => $focal, 'agency' => $agency, 'status' => $status,
             'focals' => $choices($focals), 'agencies' => $choices($agencies), 'statuses' => $choices($statuses),
-        ]);
+        ];
+        return $fixedCycle !== null ? $this->page('projects', $data)
+            : $this->innerPage('projects', $data, $selected, $preview);
     }
 
     public function project(string $gefId): View
@@ -125,7 +181,12 @@ final class PresentationController extends Controller
         ]);
     }
 
-    public function news(): View { return $this->page('news', ['articles' => $this->published->articles()]); }
+    public function news(): View { return $this->newsView(); }
+
+    private function newsView(?CmsPageRevision $selected = null, bool $preview = false): View
+    {
+        return $this->innerPage('news', ['articles' => $this->published->articles()], $selected, $preview);
+    }
 
     public function article(string $slug): View
     {
@@ -135,17 +196,19 @@ final class PresentationController extends Controller
         abort(404);
     }
 
-    public function gallery(): View { return $this->page('gallery'); }
+    public function gallery(): View { return $this->innerPage('gallery'); }
 
-    public function documents(Request $request): View
+    public function documents(Request $request): View { return $this->documentsView($request); }
+
+    private function documentsView(Request $request, ?CmsPageRevision $selected = null, bool $preview = false): View
     {
         $q = $this->query($request, 'q');
         $documents = array_values(array_filter($this->documents->listPublicDocuments(),
             static fn ($d): bool => $q === '' || stripos($d->title.' '.$d->category, $q) !== false));
-        return $this->page('documents', ['documents' => $documents, 'q' => $q]);
+        return $this->innerPage('documents', ['documents' => $documents, 'q' => $q], $selected, $preview);
     }
 
-    public function community(): View { return $this->page('community'); }
+    public function community(): View { return $this->innerPage('community'); }
     public function contact(): View { return $this->editorialPage('contact'); }
     public function sitemap(): View { return $this->page('sitemap',['publishedPages'=>$this->published->pages()]); }
     public function help(): View { return $this->editorialPage('help'); }

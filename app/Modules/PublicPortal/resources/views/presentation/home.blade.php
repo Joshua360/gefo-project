@@ -1,6 +1,14 @@
 @extends('gef-portal-preview::layout')
 @section('title',$cmsPage->title ?? 'Home')
 @section('content')
+@if(!empty($cmsPreview))
+    <div class="gef-cms-preview-notice" role="status">PRIVATE DRAFT PREVIEW · This homepage revision is not the public version.</div>
+@endif
+@if(!empty($cmsPage) && ($cmsPage->template_key ?? 'standard') === \App\Modules\PublicPortal\Services\Cms\HomePageTemplate::KEY)
+    @foreach($cmsPage->content_blocks ?? [] as $block)
+        @include('gef-portal-preview::partials.home-block', ['block' => $block])
+    @endforeach
+@else
 @if(!empty($banners))
     @foreach($banners as $banner)
         @include('gef-portal-preview::partials.cms-banner',['banner'=>$banner,'firstBanner'=>$loop->first])
@@ -19,4 +27,5 @@
 <section class="cycle-banner gef-photo-cycle"><img class="gef-cycle-image" src="{{ \App\Shared\BrandAssets::image('photo-sustainability') }}" alt="" loading="lazy" decoding="async"><div><p class="kicker light">PROJECT CYCLES</p><h2>Follow the portfolio across GEF cycles.</h2><p>Explore the eight cycle labels in the implementation plan, and the project information available in each.</p></div><a class="btn gold" href="{{ route('gef.portal.cycles.index') }}">Browse cycles <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></section>
 <section class="section"><div class="section-head"><div><p class="kicker">LATEST FROM THE PLATFORM</p><h2>News &amp; media</h2><p>Preview of programme updates, stories and announcements.</p></div><a class="text-link" href="{{ route('gef.portal.news.index') }}">All news <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></div><div class="grid three">@foreach($articles as $article) @include('gef-portal-preview::partials.article-card') @endforeach</div></section>
 <section class="resource-band"><div><p class="kicker">PUBLIC RESOURCES</p><h2>Information at your fingertips</h2><p>Find project records, report metadata and help navigating the portal.</p></div><div class="actions"><a class="btn" href="{{ route('gef.portal.documents') }}">Browse documents <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a><a class="btn subtle" href="{{ route('gef.portal.help') }}">Get help</a></div></section>
+@endif
 @endsection

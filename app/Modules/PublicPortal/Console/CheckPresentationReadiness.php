@@ -138,16 +138,18 @@ final class CheckPresentationReadiness extends Command
             $path = '/cms-preview/pages/'.$slug.'/edit';
             $this->check($path, fn () => $this->matches('GET', $path, 'gef.cms.pages.edit', $cms));
         }
-        $this->check('All CMS preview routes are read-only', function (): bool {
+        $this->check('CMS preview GET routes are read-only (editorial POST endpoints excluded)', function (): bool {
             foreach (Route::getRoutes() as $route) {
-                if (str_starts_with($route->getName() ?? '', 'gef.cms.') && $route->getName() !== 'gef.cms.release' && array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
+                if (str_starts_with($route->getName() ?? '', 'gef.cms.')
+                    && !in_array($route->getName(), ['gef.cms.release', 'gef.cms.pages.review', 'gef.cms.content.review'], true)
+                    && array_diff($route->methods(), ['GET', 'HEAD']) !== []) {
                     return false;
                 }
             }
             return true;
         });
 
-        $this->check('Local CMS release uses authenticated administrator POST', fn () => $this->matches('POST', '/admin/cms-publication/page/1', 'gef.cms.release', [...$cms, 'throttle:30,1']));
+        $this->check('Local CMS release uses authenticated administrator POST', fn () => $this->matches('POST', '/admin/cms-publication/page/1', 'gef.cms.release', [...$member, 'can:gef-cms-publish', 'throttle:10,1']));
         $this->check('Custom published page route', fn () => $this->matches('GET', '/portal/pages/example', 'gef.portal.pages.show', ['web', PresentationOnly::class]));
         $this->check('CMS content and revision tables exist', function (): bool {
             foreach (['cms_pages','cms_page_revisions','cms_articles','cms_article_revisions','cms_categories','cms_banners','cms_banner_revisions','cms_menus','cms_menu_revisions','cms_settings','cms_setting_revisions','cms_activity_logs'] as $table) {

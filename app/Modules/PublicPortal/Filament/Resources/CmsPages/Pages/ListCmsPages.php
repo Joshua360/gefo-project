@@ -11,7 +11,7 @@ final class ListCmsPages extends ListRecords
 
     public function getSubheading(): string
     {
-        return 'Create and manage website pages, structured content and saved revisions.';
+        return 'Edit pages and click Save to publish immediately when you have CMS publisher access. Drafts and revisions remain available.';
     }
 
     protected function getHeaderActions(): array

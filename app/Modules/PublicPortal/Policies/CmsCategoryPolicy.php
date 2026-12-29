@@ -9,7 +9,7 @@ final class CmsCategoryPolicy
 {
     private function allowed(User $user): bool
     {
-        if (! app()->environment(['local', 'testing']) || ! $user->exists) {
+        if (! \App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled() || ! $user->exists) {
             return false;
         }
         $current = User::query()->find($user->getKey());

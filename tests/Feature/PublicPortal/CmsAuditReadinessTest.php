@@ -64,6 +64,12 @@ final class CmsAuditReadinessTest extends TestCase
 
     public function test_audit_records_exact_revisions_and_publication_transitions(): void
     {
+        // This test checks historical publication audit transitions, not approval enforcement.
+        // Developers may have enabled either review gate in their local .env.
+        config([
+            'gef_cms.require_editorial_approval' => false,
+            'gef_cms.require_page_review_approval' => false,
+        ]);
         $actor = $this->account(); $page = $this->page($actor);
         $first = $page->latestRevision->getKey();
         $service = app(LocalPublicationService::class);

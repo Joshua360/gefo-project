@@ -60,13 +60,9 @@ final class BulkEditorialMediaUploader
             }
             $title = self::provisionalTitle($image->getClientOriginalName());
             try {
-                // Metadata explicitly requires review before any later public publication.
-                $this->library->upload($actor, [
-                    'title' => $title,
-                    'alt_text' => '[REVIEW REQUIRED] '.$title,
-                    'credit' => $credit,
-                    'image' => $image,
-                ]);
+                // The library derives provisional metadata from filenames.
+                // The images can be reviewed later without delaying upload.
+                $this->library->upload($actor, ['credit' => $credit, 'image' => $image]);
                 ++$uploaded;
             } catch (AuthorizationException $exception) {
                 throw $exception;

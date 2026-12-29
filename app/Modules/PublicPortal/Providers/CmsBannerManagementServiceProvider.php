@@ -12,7 +12,7 @@ final class CmsBannerManagementServiceProvider extends ServiceProvider
     {
         // Register even outside local/testing so the policy denies access there.
         Gate::policy(CmsBanner::class, CmsBannerPolicy::class);
-        if (! $this->app->environment(['local', 'testing'])) {
+        if (!\App\Modules\PublicPortal\Services\Cms\CmsAccess::enabled()) {
             return;
         }
         $module = dirname(__DIR__);

@@ -14,13 +14,12 @@ final class DemoAuthServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        Gate::define('gef-demo-cms', static function (User $user): bool {
-            return in_array(
-                strtolower(trim($user->email)),
-                config('gef_demo_auth.cms_admin_emails', []),
-                true,
-            );
-        });
+        Gate::define('gef-demo-cms', static fn (User $user): bool =>
+            \App\Modules\PublicPortal\Services\Cms\CmsAccess::canEdit($user)
+        );
+        Gate::define('gef-cms-publish', static fn (User $user): bool =>
+            \App\Modules\PublicPortal\Services\Cms\CmsAccess::canPublish($user)
+        );
 
         RateLimiter::for('gef-demo-login', static function (Request $request): array {
             $input = $request->input('email');

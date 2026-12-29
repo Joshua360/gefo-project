@@ -9,6 +9,7 @@ use App\Modules\PublicPortal\Models\Cms\CmsArticleRevision;
 use App\Modules\PublicPortal\Models\Cms\CmsCategory;
 use App\Modules\PublicPortal\Models\Cms\CmsPage;
 use App\Modules\PublicPortal\Models\Cms\CmsPageRevision;
+use App\Modules\PublicPortal\Models\Cms\CmsMediaAsset;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -22,8 +23,18 @@ final class DraftContentService
     public function createPage(User $actor, string $slug, array $content): CmsPage
     {
         $this->authorize($actor);
-        $data = $this->validateContent($content, false);
         $slug = $this->validateSlug($slug, 'cms_pages');
+        // A newly created Home page starts with the complete approved template.
+        // Existing programmatic legacy home revisions with explicit blocks stay legacy.
+        if ($slug === 'home' && empty($content['content_blocks'])) {
+            $content['content_blocks'] = HomePageTemplate::defaults();
+            $content['template_key'] = HomePageTemplate::KEY;
+        }
+        if (PortalPageTemplates::keyFor($slug) !== null && empty($content['content_blocks'])) {
+            $content['content_blocks'] = PortalPageTemplates::defaults($slug);
+            $content['template_key'] = PortalPageTemplates::keyFor($slug);
+        }
+        $data = $this->validateContent($content, false, $slug);
         $data['content_blocks'] ??= [];
 
         return DB::transaction(function () use ($actor, $slug, $data): CmsPage {
@@ -69,11 +80,15 @@ final class DraftContentService
     public function revisePage(User $actor, CmsPage $page, int $expectedRevision, array $content): CmsPageRevision
     {
         $this->authorize($actor);
-        $data = $this->validateContent($content, false);
+        // Service-level edits without an explicit template preserve the active draft mode.
+        $content['template_key'] ??= $page->revisions()->orderByDesc('revision_number')->value('template_key') ?? 'standard';
+        $data = $this->validateContent($content, false, $page->slug);
         return DB::transaction(function () use ($actor, $page, $expectedRevision, $data): CmsPageRevision {
             $locked = CmsPage::query()->lockForUpdate()->findOrFail($page->getKey());
             $number = $this->nextRevision($locked, $expectedRevision);
-            $data['content_blocks'] ??= $locked->revisions()->where('revision_number', $expectedRevision)->firstOrFail()->content_blocks;
+            $previous = $locked->revisions()->where('revision_number', $expectedRevision)->firstOrFail();
+            $data['content_blocks'] ??= $previous->content_blocks;
+            $data['template_key'] ??= $previous->template_key ?? 'standard';
             return $this->append($locked, $actor, $data, $number, 'draft.revised');
         });
     }
@@ -126,8 +141,8 @@ final class DraftContentService
 
     private function authorize(User $actor): void
     {
-        if (! app()->environment(['local', 'testing']) || ! $actor->exists) {
-            throw new AuthorizationException('Local CMS administration only.');
+        if (!CmsAccess::enabled() || ! $actor->exists) {
+            throw new AuthorizationException('CMS administration is not available.');
         }
         // Resolve a fresh account so an unsaved change to email cannot bypass the gate.
         $current = User::query()->find($actor->getKey());
@@ -145,33 +160,82 @@ final class DraftContentService
         return $data['slug'];
     }
 
-    private function validateContent(array $content, bool $article): array
+    private function validateContent(array $content, bool $article, string $slug = ''): array
     {
         // Explicit fields only. A caller cannot inject publication, actor, or revision values.
         $input = [
             'title' => is_string($content['title'] ?? null) ? trim($content['title']) : ($content['title'] ?? null),
             'summary' => $content['summary'] ?? null,
-            'body' => $content['body'] ?? null,
+            'body' => $content['body'] ?? ($article ? null : ''),
             'body_format' => $content['body_format'] ?? 'plain',
         ];
         $rules = [
             'title' => ['required', 'string', 'max:200'],
             'summary' => ['nullable', 'string', 'max:1000'],
-            'body' => ['required', 'string', 'max:500000'],
+            'body' => [$article ? 'required' : 'nullable', 'string', 'max:500000'],
             'body_format' => ['required', Rule::in(['plain', 'html'])],
         ];
         if ($article) {
             $input['category_id'] = $content['category_id'] ?? null;
             $input['media_asset_id'] = $content['media_asset_id'] ?? null;
             $rules['category_id'] = ['nullable', 'integer', 'exists:cms_categories,id'];
-            $rules['media_asset_id'] = ['nullable', 'integer', 'exists:cms_media_assets,id'];
+            $rules['media_asset_id'] = ['nullable', 'integer', new AvailableMediaAsset()];
         }
         $data = Validator::make($input, $rules)->validate();
-        if ($data['body_format'] === 'html') {
-            $data['body'] = CmsBody::validateHtml($data['body']);
+        if ($article) {
+            // Snapshot the reviewed description in each article revision. Later media
+            // corrections cannot silently change an already-published article.
+            $asset = !empty($data['media_asset_id'])
+                ? CmsMediaAsset::query()->with('latestMetadata')->findOrFail($data['media_asset_id'])
+                : null;
+            $data['media_image_alt'] = $asset ? app(EditorialMediaMetadata::class)->current($asset)['alt_text'] : null;
         }
-        if (! $article && array_key_exists('content_blocks', $content)) {
-            $data['content_blocks'] = CmsBlockContent::validate($content['content_blocks']);
+        $data['body'] ??= '';
+        if ($data['body_format'] === 'html') {
+            // Page introductions may be empty when approved sections carry the content.
+            // An empty RichEditor can submit <p><br></p> or non-breaking spaces.
+            $clean = CmsBody::sanitize($data['body']);
+            $readable = html_entity_decode(strip_tags($clean), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (! $article && preg_match('/[^\p{Z}\s\x{200B}\x{FEFF}]/u', $readable) !== 1) {
+                $data['body'] = '';
+            } else {
+                $data['body'] = CmsBody::validateHtml($clean);
+            }
+        }
+        if (! $article) {
+            $template = $content['template_key'] ?? 'standard';
+            if (! in_array($template, ['standard', HomePageTemplate::KEY, ...array_values(PortalPageTemplates::KEYS)], true)
+                || ($template === HomePageTemplate::KEY && $slug !== 'home')
+                || (PortalPageTemplates::slugFor($template) !== null && PortalPageTemplates::slugFor($template) !== $slug)) {
+                throw ValidationException::withMessages(['content_blocks' => 'Unsupported page template.']);
+            }
+            $data['template_key'] = $template;
+            if (array_key_exists('content_blocks', $content)) {
+                $data['content_blocks'] = CmsBlockContent::validate($content['content_blocks'], $slug);
+                if ($template !== HomePageTemplate::KEY) {
+                    foreach ($data['content_blocks'] as $block) {
+                        if (in_array($block['type'], HomePageTemplate::TYPES, true)) {
+                            throw ValidationException::withMessages(['content_blocks' => 'Choose the Home template for homepage-specific sections.']);
+                        }
+                        if (in_array($block['type'], PortalPageTemplates::TYPES, true) && $template !== PortalPageTemplates::keyFor($slug)) {
+                            throw ValidationException::withMessages(['content_blocks' => 'Choose the matching GEF page template for its native sections.']);
+                        }
+                    }
+                }
+                // Operational page components remain present exactly once; editors may reorder them.
+                $requiredNative = [
+                    'cycles' => 'portal_cycles_grid', 'projects' => 'portal_project_directory',
+                    'news' => 'portal_news_grid', 'gallery' => 'portal_gallery',
+                    'documents' => 'portal_document_directory',
+                ];
+                if ($template === PortalPageTemplates::keyFor($slug) && isset($requiredNative[$slug])) {
+                    $count = count(array_filter($data['content_blocks'],
+                        static fn (array $block): bool => $block['type'] === $requiredNative[$slug]));
+                    if ($count !== 1) {
+                        throw ValidationException::withMessages(['content_blocks' => 'Keep exactly one '.str_replace('_', ' ', $requiredNative[$slug]).' block; it can be reordered or hidden.']);
+                    }
+                }
+            }
         }
         return $data;
     }

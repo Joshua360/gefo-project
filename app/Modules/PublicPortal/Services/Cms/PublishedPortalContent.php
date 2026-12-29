@@ -28,8 +28,11 @@ final class PublishedPortalContent
 
     public function pageUrl(string $slug): string
     {
-        return in_array($slug,['home','about','contact','help'],true)
-            ? route('gef.portal.'.$slug) : route('gef.portal.pages.show',['slug'=>$slug]);
+        $known = ['home'=>'home', 'about'=>'about', 'cycles'=>'cycles.index', 'projects'=>'projects.index',
+            'news'=>'news.index', 'gallery'=>'gallery', 'documents'=>'documents', 'community'=>'community',
+            'contact'=>'contact', 'help'=>'help'];
+        return isset($known[$slug]) ? route('gef.portal.'.$known[$slug])
+            : route('gef.portal.pages.show',['slug'=>$slug]);
     }
 
     public function articles(): array
@@ -38,7 +41,7 @@ final class PublishedPortalContent
         $articles = Schema::hasTable('cms_articles')
             ? CmsArticle::query()->published()->with('publishedRevision.category','publishedRevision.mediaAsset')->orderByDesc('published_at')->orderByDesc('id')->get()->filter(fn ($a)=>$a->publishedRevision !== null)->map(function ($a) {
                 $r=$a->publishedRevision;
-                return ['slug'=>$a->slug,'title'=>$r->title,'summary'=>$r->summary ?? '', 'category'=>$r->category?->name ?? 'News','body'=>$r->body,'body_format'=>$r->body_format,'media_asset_id'=>$r->media_asset_id,'image_alt'=>$r->mediaAsset?->alt_text,'published_at'=>$a->published_at->format('d M Y'),'fixture'=>false];
+                return ['slug'=>$a->slug,'title'=>$r->title,'summary'=>$r->summary ?? '', 'category'=>$r->category?->name ?? 'News','body'=>$r->body,'body_format'=>$r->body_format,'media_asset_id'=>$r->media_asset_id,'image_alt'=>$r->media_image_alt ?? $r->mediaAsset?->alt_text,'published_at'=>$a->published_at->format('d M Y'),'fixture'=>false];
             })->values()->all() : [];
         return $this->cache['articles'] = $articles ?: array_map(fn ($a)=>$a+['fixture'=>true,'body_format'=>'plain','published_at'=>null],$this->fixtures->articles());
     }
@@ -57,7 +60,16 @@ final class PublishedPortalContent
         $links=[];
         foreach ($menu->publishedRevision->content['items'] ?? [] as $item) {
             if (!($item['enabled'] ?? false)) continue;
-            $url=CmsSiteConfiguration::targetUrl($item['target'],$item['external_url'] ?? null);
+            if (($item['target'] ?? null) === 'page') {
+                $slug = $item['page_slug'] ?? null;
+                // Never expose draft-only, withdrawn or missing pages through navigation.
+                $url = is_string($slug) && preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)
+                    && !in_array($slug, ['home', 'help', 'about', 'cycles', 'projects', 'news', 'gallery', 'documents', 'community', 'contact'], true)
+                    && $this->page($slug) !== null
+                    ? $this->pageUrl($slug) : null;
+            } else {
+                $url = CmsSiteConfiguration::targetUrl($item['target'] ?? '', $item['external_url'] ?? null);
+            }
             if ($url!==null) $links[]=['label'=>$item['label'],'url'=>$url,'new_tab'=>(bool)($item['new_tab'] ?? false)];
         }
         return $this->cache['menu_'.$location]=$links;

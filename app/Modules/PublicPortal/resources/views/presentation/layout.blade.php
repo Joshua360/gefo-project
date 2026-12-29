@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Urbanist:wght@400;500;600;700;800&amp;display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('gef-portal-preview/presentation-refresh.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('gef-portal-preview/cms-blocks.css') }}?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

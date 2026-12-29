@@ -1,6 +1,9 @@
 @extends('gef-portal-preview::layout')
-@section('title','Gallery')
+@section('title',$cmsPage->title ?? 'Gallery')
 @section('content')
+@if(isset($cmsPage) && ($cmsPage->template_key ?? null) === 'gallery_v1')
+    @include('gef-portal-preview::partials.portal-page-sections')
+@else
 @include('gef-portal-preview::partials.heading',['title'=>'Media gallery','subtitle'=>'Explore illustrative environmental imagery across the platform’s focus areas.'])
 <p class="callout"><strong>Illustrative gallery:</strong> these images are for visual context; they do not document verified GEF projects or events.</p>
 <div class="grid three gallery-grid">
@@ -20,4 +23,5 @@
     @endforeach
 </div>
 <dialog id="gallery-dialog" class="gallery-dialog" aria-labelledby="gallery-caption"><div class="dialog-top"><strong id="gallery-caption">Image</strong><button type="button" class="btn subtle" data-gallery-close>Close ×</button></div><img id="gallery-image" alt=""><p>Illustrative image, not project evidence.</p></dialog>
+@endif
 @endsection

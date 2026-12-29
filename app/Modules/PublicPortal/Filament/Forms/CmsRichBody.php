@@ -15,6 +15,6 @@ final class CmsRichBody
             ->fileAttachments(false)
             ->getFileAttachmentUrlUsing(static fn (): ?string => null)
             ->minHeight('280px')->columnSpanFull()
-            ->helperText('Saving adds a private revision. Images and files will be managed through F03.');
+            ->helperText('Save as a private draft. Use the F06 Media library for images; publishing is a separate reviewed action.');
     }
 }

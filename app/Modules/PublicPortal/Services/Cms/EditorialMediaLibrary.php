@@ -17,19 +17,23 @@ final class EditorialMediaLibrary
     {
         Gate::forUser($actor)->authorize('create', CmsMediaAsset::class);
         $validated = Validator::make($data, [
-            'title'=>['required','string','max:200'],
-            'alt_text'=>['required','string','max:300'],
+            'title'=>['nullable','string','max:200'],
+            'alt_text'=>['nullable','string','max:300'],
             'credit'=>['nullable','string','max:300'],
             'image'=>['required'],
         ])->validate();
-        foreach (['title','alt_text'] as $key) {
-            if (trim($validated[$key]) === '') throw ValidationException::withMessages([$key=>'Enter a non-empty value.']);
-        }
         $file = $validated['image'];
         // Filament returns a temporary UploadedFile, never an existing storage path.
         if (!$file instanceof UploadedFile || !$file->isValid() || $file->getSize() < 1 || $file->getSize() > EditorialImageFormat::MAX_UPLOAD) {
             throw ValidationException::withMessages(['image'=>'Select a valid image upload no larger than 8 MiB.']);
         }
+        // Editors may upload immediately and complete metadata later.
+        // Provisional values preserve the append-only media schema. Page
+        // publication treats them as warnings; other content policies may differ.
+        $title = trim((string) ($validated['title'] ?? ''));
+        $title = $title !== '' ? $title : BulkEditorialMediaUploader::provisionalTitle($file->getClientOriginalName());
+        $altText = trim((string) ($validated['alt_text'] ?? ''));
+        $altText = $altText !== '' ? $altText : EditorialMediaMetadata::REVIEW_MARKER.' '.$title;
         try {
             $bytes = $file->get();
             $info = EditorialImageFormat::inspect($bytes);
@@ -51,7 +55,7 @@ final class EditorialMediaLibrary
             if (!$disk->put($path, $stream, ['visibility'=>'private'])) throw new \RuntimeException('Could not store the processed image.');
             $asset = new CmsMediaAsset();
             $asset->forceFill([
-                'title'=>trim($validated['title']), 'alt_text'=>trim($validated['alt_text']),
+                'title'=>$title, 'alt_text'=>$altText,
                 'credit'=>isset($validated['credit']) ? (trim($validated['credit']) ?: null) : null,
                 'storage_path'=>$path, 'mime_type'=>$info['mime'], 'size_bytes'=>$size,
                 'width'=>$info['width'], 'height'=>$info['height'], 'sha256'=>$digest,

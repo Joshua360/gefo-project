@@ -12,6 +12,7 @@ trait MapsDraftValidation
         foreach ($error->errors() as $key => $errors) {
             $field = match ($key) {
                 'slug', 'title', 'summary', 'body', 'content_blocks' => $key,
+                'release' => 'content_blocks',
                 default => 'body',
             };
             $path = 'data.'.$field;
