@@ -1,0 +1,287 @@
+/* GEF Land & Light — 60px identity and new headline typography. */
+:root {
+  --gef-headline-font: 'Manrope', 'Segoe UI', Arial, sans-serif;
+  --gef-serif: var(--gef-headline-font);
+}
+/* Respect saved Site Editor headers and the standard theme header alike. */
+.wp-site-blocks .gef-site-header .gef-branding .wp-block-site-logo,
+.wp-site-blocks .gef-site-header .gef-branding .gef-site-logo-runtime,
+.wp-site-blocks .gef-site-header .gef-branding .wp-block-site-logo a {
+  width: 60px !important;
+  max-width: 60px !important;
+  min-width: 60px;
+  flex: 0 0 60px;
+}
+.wp-site-blocks .gef-site-header .gef-branding .wp-block-site-logo img {
+  width: 60px !important;
+  max-width: 60px !important;
+  height: auto !important;
+  max-height: 60px !important;
+  object-fit: contain;
+}
+/* These headings previously used Georgia through separate component styles. */
+:where(.wp-site-blocks, .editor-styles-wrapper) :is(h1,h2,h3,h4,h5,h6):not(.wp-block-site-title) {
+  font-family: var(--gef-headline-font) !important;
+  letter-spacing: -.027em;
+}
+:where(.wp-site-blocks, .editor-styles-wrapper) :is(h1,h2):not(.wp-block-site-title) {
+  font-weight: 600 !important;
+}
+/* Keep the brand wordmark readable beside the smaller Site Logo. */
+.wp-site-blocks .gef-site-header .gef-branding { column-gap: .7rem; }
+@media (max-width: 600px) {
+  .wp-site-blocks .gef-site-header .gef-branding .wp-block-site-logo img {
+    width: 60px !important;
+    max-width: 60px !important;
+  }
+}
+
+/* GEF layout refinement — use the available 90% canvas for standalone headings.
+   Only explicitly paired photo/text columns retain a split composition. */
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-inner {
+  width: 100% !important;
+  max-width: none !important;
+  flex-basis: auto;
+  margin-inline: 0 !important;
+}
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-title {
+  display: block;
+  width: 100%;
+  max-width: 100% !important;
+  margin-inline: 0;
+  font-size: clamp(3rem, 5.3vw, 6.25rem);
+  line-height: 1.045;
+  text-wrap: balance;
+}
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-description {
+  width: 100%;
+  max-width: min(900px, 100%);
+}
+/* Keep contrast readable now that the headline can extend farther right. */
+.wp-site-blocks .gef-home-hero > .wp-block-cover__background {
+  background: linear-gradient(90deg, rgba(6,38,28,.92) 0%, rgba(8,44,31,.8) 48%, rgba(9,41,30,.45) 82%, rgba(9,41,30,.31) 100%),
+    linear-gradient(0deg,rgba(3,33,22,.57),transparent 36%) !important;
+}
+/* Full-width standalone focus-area heading: explanation goes BELOW, not beside. */
+.wp-site-blocks .gef-home-page .gef-home-focus .gef-home-section-intro {
+  display: block !important;
+  width: 100%;
+  max-width: none;
+}
+.wp-site-blocks .gef-home-page .gef-home-focus .gef-home-section-intro > .wp-block-group {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+.wp-site-blocks .gef-home-page .gef-home-focus .gef-home-section-intro .gef-home-section-heading {
+  display: block;
+  width: 100%;
+  max-width: none !important;
+  margin: 0;
+  font-size: clamp(2.1rem, 3.2vw, 4rem);
+  letter-spacing: -.04em;
+}
+.wp-site-blocks .gef-home-page .gef-home-focus .gef-home-section-intro .gef-home-focus-lead {
+  width: 100%;
+  max-width: 740px;
+  margin: 1.35rem 0 0;
+}
+/* Other sections with no two-column pairing should use the available width. */
+.wp-site-blocks .gef-home-page .gef-home-news .gef-home-section-intro > .wp-block-group,
+.wp-site-blocks .gef-home-page .gef-home-news .gef-home-section-intro .gef-home-section-heading,
+.wp-site-blocks .gef-home-page .gef-home-closing h2,
+.wp-site-blocks .gef-editorial-page .gef-ep-section > .gef-ep-section-heading {
+  max-width: none !important;
+}
+@media (min-width: 1100px) {
+  .wp-site-blocks .gef-home-page .gef-home-focus .gef-home-section-intro .gef-home-section-heading {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 800px) {
+  .wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-title {
+    font-size: clamp(2.7rem, 8.4vw, 5rem);
+    text-wrap: pretty;
+  }
+}
+@media (max-width: 480px) {
+  .wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-title {
+    font-size: clamp(2.25rem, 10vw, 3.25rem);
+    letter-spacing: -.035em;
+    overflow-wrap: normal;
+  }
+}
+/* Immediate visual removal for any Contact page still holding the old legacy CTA.
+   The accompanying one-time cleanup script removes the saved Gutenberg block. */
+.wp-site-blocks .gef-contact-page .gef-dcc-bottom { display: none !important; }
+
+/* Local read-only Laravel portfolio bridge: explicit demonstration styling. */
+.wp-site-blocks .gef-bridge-region { width: 90%; max-width: none; margin: clamp(3rem, 5vw, 5rem) auto; }
+.wp-site-blocks .gef-bridge-panel { background: #f1f4ee; border: 1px solid #d6e1d6; padding: clamp(1.5rem, 3.5vw, 3.25rem); }
+.wp-site-blocks .gef-bridge-panel h2 { margin: 0 0 1rem; color: #103e2f; font-size: clamp(1.9rem, 3.2vw, 3.3rem); max-width: none; }
+.wp-site-blocks .gef-bridge-message,
+.wp-site-blocks .gef-bridge-demo { color: #4c6754; line-height: 1.65; margin: 0 0 1.6rem; }
+.wp-site-blocks .gef-bridge-demo { border-left: 4px solid #b69157; background: #fff8e8; padding: .8rem 1rem; color: #694b29; }
+.wp-site-blocks .gef-bridge-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1.2rem 0 1rem; }
+.wp-site-blocks .gef-bridge-filters label { flex: 1 1 210px; font-weight: 700; font-size: .8rem; color: #234c35; }
+.wp-site-blocks .gef-bridge-filters input,
+.wp-site-blocks .gef-bridge-filters select { display: block; box-sizing: border-box; min-height: 44px; width: 100%; border: 1px solid #bccbbd; background: #fff; padding: .65rem .8rem; margin-top: .45rem; font: inherit; }
+.wp-site-blocks .gef-bridge-filters button { min-height: 44px; border: 0; border-radius: 3px; padding: .7rem 1.3rem; background: #174832; color: #fff; font-weight: 750; cursor: pointer; }
+.wp-site-blocks .gef-bridge-filters :is(input,select,button):focus-visible { outline: 3px solid #b69157; outline-offset: 2px; }
+.wp-site-blocks .gef-bridge-count { color: #587060; font-size: .82rem; margin: 0 0 1rem; }
+.wp-site-blocks .gef-bridge-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.1rem; }
+.wp-site-blocks .gef-bridge-card { background: #fff; border: 1px solid #d6e1d6; padding: 1.7rem; min-width: 0; }
+.wp-site-blocks .gef-bridge-card h3 { font-size: clamp(1.25rem,1.7vw,1.8rem); line-height: 1.25; margin: 0 0 .8rem; color: #174832; overflow-wrap: anywhere; }
+.wp-site-blocks .gef-bridge-card p { line-height: 1.65; color: #4a6351; }
+.wp-site-blocks .gef-bridge-card .gef-bridge-card-meta { color: #4e7659; font-size: .69rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .85rem; }
+.wp-site-blocks .gef-bridge-card .gef-bridge-tags { color: #537258; border-top: 1px solid #dce4d8; padding-top: .85rem; font-size: .8rem; margin: 1rem 0 0; }
+@media (max-width: 850px) { .wp-site-blocks .gef-bridge-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .wp-site-blocks .gef-bridge-grid { grid-template-columns: 1fr; } }
+
+/* GEF refinement: modest masthead typography, not a logo-size reset. */
+.wp-site-blocks .gef-site-header .gef-branding .wp-block-site-title {
+  font-size: clamp(1.16rem, 1.48vw, 1.53rem) !important;
+  line-height: 1.18;
+  letter-spacing: -.023em;
+}
+.wp-site-blocks .gef-site-header .gef-branding .wp-block-site-tagline {
+  font-size: clamp(.53rem, .64vw, .64rem) !important;
+  letter-spacing: .08em;
+  line-height: 1.42;
+}
+@media (max-width: 600px) {
+  .wp-site-blocks .gef-site-header .gef-branding .wp-block-site-title { font-size: clamp(1.04rem, 4.15vw, 1.26rem) !important; }
+  .wp-site-blocks .gef-site-header .gef-branding .wp-block-site-tagline { font-size: .51rem !important; }
+}
+
+/* Hero content is centred vertically; the scrolldown cue is positioned
+   independently so it does not push the main copy above the midpoint. */
+.wp-site-blocks .gef-home-page .gef-home-hero {
+  display: grid !important;
+  place-items: center;
+  min-height: clamp(640px, 72vh, 820px) !important;
+}
+.wp-site-blocks .gef-home-page .gef-home-hero > .wp-block-cover__inner-container {
+  display: block !important;
+  /* A static grid item still supports z-index, while the foot cue can be
+     positioned against the full Cover instead of the centered text box. */
+  position: static !important;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  width: 100%;
+  max-width: none;
+  margin: 0 !important;
+  box-sizing: border-box;
+  padding: clamp(6.4rem, 9vw, 8.4rem) 5% !important;
+}
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-inner {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0;
+  text-align: left;
+}
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-title,
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-description,
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-actions {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  text-align: left;
+}
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-description {
+  max-width: min(76ch, 100%) !important;
+}
+/* A visual guarantee for older Gutenberg content until the safe one-time
+   updater removes the duplicate secondary button from post_content. */
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-button-ghost { display: none !important; }
+.wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-foot {
+  position: absolute;
+  bottom: clamp(1.15rem, 2.6vw, 2.2rem);
+  left: 5%;
+  right: 5%;
+  width: 90%;
+  padding: 0;
+  margin: 0;
+}
+
+/* Replace the textual north-east arrow with a local vector right-arrow
+   (no extra font, CDN, external request or visual-text glyph). */
+.wp-site-blocks .gef-home-page :is(.gef-home-text-link, .gef-home-card-link, .gef-home-pathway-link) a::after {
+  content: '' !important;
+  display: inline-block;
+  width: .95em;
+  height: .95em;
+  margin-left: .55em;
+  vertical-align: -.09em;
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+/* Muted but distinct button colours provide hierarchy without competing with
+   the primary homepage action. These styles respect the saved page content. */
+.wp-site-blocks .gef-home-page .gef-home-pathway-link a,
+.wp-site-blocks .gef-home-page .gef-home-card-link a,
+.wp-site-blocks .gef-home-page .gef-home-text-link a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: 1px solid #b9ccb9;
+  border-radius: 6px;
+  padding: .68rem 1.02rem;
+  line-height: 1.35;
+  background: #e7efe5;
+  color: #174832;
+  font-weight: 750;
+  box-shadow: none;
+}
+.wp-site-blocks .gef-home-page .gef-home-pathway-columns > .wp-block-column:nth-child(2) .gef-home-pathway-link a,
+.wp-site-blocks .gef-home-page .gef-home-news .gef-home-text-link a {
+  background: #efe7d9;
+  border-color: #d5c3a8;
+  color: #573e25;
+}
+.wp-site-blocks .gef-home-page .gef-home-pathway-columns > .wp-block-column:nth-child(3) .gef-home-pathway-link a,
+.wp-site-blocks .gef-home-page .gef-home-feature .gef-home-text-link a {
+  background: #e0ebed;
+  border-color: #adcbd0;
+  color: #244f59;
+}
+.wp-site-blocks .gef-home-page :is(.gef-home-text-link, .gef-home-card-link, .gef-home-pathway-link) a:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.14) brightness(.98);
+}
+
+/* Functional portfolio placeholders: full-width information panels and clear
+   sample labels, not fabricated institutional records. */
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-intro { margin-bottom: 1.5rem; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-intro p { max-width: 84ch; color: #526959; line-height: 1.7; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-metadata { border-top: 1px solid #dbe4da; margin: 1.4rem 0 0; padding-top: .6rem; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-metadata > div { display: flex; justify-content: space-between; gap: 1rem; padding-top: .65rem; font-size: .82rem; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-metadata dt { color: #63796b; font-weight: 700; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-metadata dd { margin: 0; text-align: right; color: #274c38; }
+.wp-site-blocks .gef-structured-placeholder .gef-cycle-period { font-size: 1.5rem; font-weight: 750; color: #1c6248; margin: -.2rem 0 1.2rem; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-followup { margin: 2rem 0 0; color: #4b6354; font-size: .88rem; line-height: 1.7; }
+.wp-site-blocks .gef-structured-placeholder .gef-placeholder-followup a { color: #165a40; }
+.wp-site-blocks .gef-structured-placeholder .gef-bridge-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wp-site-blocks .gef-structured-placeholder .gef-cycle-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .wp-site-blocks .gef-structured-placeholder .gef-cycle-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 830px) {
+  .wp-site-blocks .gef-structured-placeholder .gef-bridge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .wp-site-blocks .gef-home-page .gef-home-hero { min-height: 680px !important; }
+  .wp-site-blocks .gef-home-page .gef-home-hero > .wp-block-cover__inner-container { padding: 3.4rem 5% !important; }
+  .wp-site-blocks .gef-home-page .gef-home-hero .gef-home-hero-foot { display: none !important; }
+  .wp-site-blocks .gef-structured-placeholder .gef-bridge-grid,
+  .wp-site-blocks .gef-structured-placeholder .gef-cycle-overview { grid-template-columns: 1fr; }
+}

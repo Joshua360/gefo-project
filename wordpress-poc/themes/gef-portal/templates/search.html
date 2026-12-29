@@ -1,0 +1,23 @@
+<!-- wp:template-part {"slug":"header","area":"header"} /-->
+<!-- wp:group {"tagName":"main","align":"wide","className":"gef-search-results-page","layout":{"type":"constrained"}} -->
+<main class="wp-block-group alignwide gef-search-results-page">
+<!-- wp:paragraph {"className":"gef-ep-kicker"} --><p class="gef-ep-kicker">GEF KENYA / SEARCH</p><!-- /wp:paragraph -->
+<!-- wp:query-title {"type":"search","level":1,"className":"gef-search-title"} /-->
+<!-- wp:search {"label":"Search the portal","showLabel":false,"placeholder":"Search pages, posts and documents","buttonText":"Search","className":"gef-search-main-form"} /-->
+<!-- wp:query {"queryId":83,"query":{"perPage":10,"pages":0,"offset":0,"postType":"any","order":"desc","orderBy":"date","inherit":true},"className":"gef-search-results-query"} -->
+<div class="wp-block-query gef-search-results-query">
+<!-- wp:post-template -->
+<!-- wp:group {"className":"gef-search-result","layout":{"type":"constrained"}} -->
+<div class="wp-block-group gef-search-result">
+<!-- wp:post-terms {"term":"category"} /-->
+<!-- wp:post-title {"isLink":true,"level":2} /-->
+<!-- wp:post-excerpt {"moreText":"Read more"} /-->
+</div><!-- /wp:group -->
+<!-- /wp:post-template -->
+<!-- wp:query-no-results --><div class="wp-block-query-no-results"><!-- wp:paragraph --><p>No matching content found. Try a different search phrase.</p><!-- /wp:paragraph --></div><!-- /wp:query-no-results -->
+<!-- wp:query-pagination {"paginationArrow":"arrow","layout":{"type":"flex","justifyContent":"center"}} -->
+<!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+</div><!-- /wp:query -->
+</main><!-- /wp:group -->
+<!-- wp:template-part {"slug":"footer","area":"footer"} /-->

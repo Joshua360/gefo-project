@@ -1,0 +1,7 @@
+.env
+/backups/
+*.sql
+*.sql.gz
+
+# Guarded WordPress POC patch backups
+.gef-poc-backups/

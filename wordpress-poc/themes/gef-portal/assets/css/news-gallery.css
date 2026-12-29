@@ -1,0 +1,141 @@
+/*
+ * GEF Kenya / Land & Light: News archive, individual posts and editable gallery.
+ * Scopes everything to GEF templates to preserve unrelated pages and user-edited menus.
+ */
+:root {
+  --gef-journal-forest: #0c3025;
+  --gef-journal-green: #154631;
+  --gef-journal-cream: #f8f7f2;
+  --gef-journal-gold: #bb925d;
+  --gef-journal-muted: #566b5d;
+}
+.wp-site-blocks .gef-news-main,
+.wp-site-blocks .gef-story-main { width: 100%; max-width: none; margin: 0; min-width: 0; background: var(--gef-journal-cream); }
+.wp-site-blocks .gef-news-main > .alignwide,
+.wp-site-blocks .gef-news-hero .alignwide,
+.wp-site-blocks .gef-news-bottom .alignwide,
+.wp-site-blocks .gef-story-main > .alignwide,
+.wp-site-blocks .gef-gallery-page > .alignwide,
+.wp-site-blocks .gef-gallery-bottom .alignwide {
+  width: var(--gef-site-width, 90%);
+  max-width: none;
+  margin-left: auto;
+  margin-right: auto;
+}
+/* News archive: dark forest masthead and readable list of live posts. */
+.gef-news-hero { background: #0c3025; color: #fff; padding-block: clamp(3.7rem, 6.4vw, 7.2rem); position: relative; overflow: hidden; }
+.gef-news-hero::after { content: ''; width: min(38vw, 560px); aspect-ratio: 1; display: block; position: absolute; right: -11vw; top: -24vw; border-radius: 50%; border: 1px solid rgba(223,192,139,.23); box-shadow: 0 0 0 52px rgba(223,192,139,.035), 0 0 0 110px rgba(223,192,139,.025); pointer-events: none; }
+.gef-news-hero-inner { position: relative; z-index: 1; }
+.gef-news-kicker, .gef-news-label { color: #d9c08f; font-size: .72rem; letter-spacing: .19em; font-weight: 800; text-transform: uppercase; margin: 0 0 1.2rem; }
+.gef-news-kicker::before { content:''; width: 26px; height: 2px; display: inline-block; background: #d9c08f; margin-right: .75rem; vertical-align: middle; }
+.gef-news-hero-columns { gap: clamp(2rem,5vw,6rem); align-items: end; margin: 0; }
+.gef-news-display { font: 400 clamp(3.25rem,5.65vw,7.4rem)/.99 Georgia,'Times New Roman',serif; letter-spacing: -.064em; color: #fff !important; max-width: 1100px; margin: 0; text-wrap: balance; }
+.gef-news-lead { font-size: clamp(1rem,1.35vw,1.22rem); line-height: 1.82; color: #d5e6d7; max-width: 440px; margin: 0; }
+.gef-news-page-intro { margin-block: 2rem 0; }
+.gef-news-page-intro:empty { display:none; }
+.gef-news-content { padding-block: clamp(3rem, 5vw, 6rem) clamp(4rem, 6vw, 7rem); }
+.gef-news-section-top { display:flex; flex-wrap:wrap; align-items:flex-end; gap:1.5rem; justify-content:space-between; border-bottom:1px solid #c6d2c7; padding-bottom:1.5rem; margin-bottom:2.3rem; }
+.gef-news-label { color: #32654b; margin-bottom:.7rem; }
+.gef-news-heading { font: 400 clamp(2.2rem,3.3vw,4rem)/1.1 Georgia,serif; letter-spacing: -.052em; color:#123e30; margin: 0; }
+.gef-news-search { margin: 0; max-width: min(100%, 360px); }
+.gef-news-search .wp-block-search__inside-wrapper { display:flex; border:1px solid #cbd6c8; border-radius: 3px; background: #fff; overflow:hidden; min-width:0; }
+.gef-news-search input { min-width: 0; max-width: 100%; padding:.72rem 1rem; border: 0; background:transparent; font:inherit; }
+.gef-news-search button { margin:0; padding:.72rem 1.1rem; border:0; border-radius:0; background:#184c35; color:#fff; cursor:pointer; }
+.gef-news-query { margin:0; }
+.gef-news-query .wp-block-post-template { display:grid; gap: clamp(1.5rem, 2.4vw, 2.75rem); grid-template-columns: repeat(3, minmax(0,1fr)); padding:0; margin:0; }
+.gef-news-query .wp-block-post-template > li { min-width: 0; margin: 0; list-style:none; }
+.gef-news-card { display:flex; flex-direction:column; align-items:stretch; height:100%; border-top:1px solid #b9c7ba; padding-top:1.05rem; gap:0; }
+.gef-news-card-image { margin:0 0 1.35rem; overflow:hidden; background:#dbe5d9; }
+.gef-news-card-image img { display:block; width:100%; height: clamp(200px, 20vw, 325px); object-fit:cover; transition: transform 220ms ease; }
+.gef-news-card-image a:hover img { transform:scale(1.035); }
+.gef-news-card-meta { color:#65766b; font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; font-weight:700; gap:.6rem 1rem; margin:0 0 1.2rem; }
+.gef-news-card-meta .wp-block-post-date, .gef-news-card-meta .wp-block-post-terms { margin:0; }
+.gef-news-card-meta a { color:#1b6143; text-decoration:none; }
+.gef-news-card-title { font:400 clamp(1.5rem,1.95vw,2.35rem)/1.18 Georgia,serif; letter-spacing:-.035em; margin:0 0 1.05rem; color:#113d2d; }
+.gef-news-card-title a { color:inherit; text-decoration:none; }
+.gef-news-card-title a:hover { color:#2c7652; }
+.gef-news-card-excerpt { color:#57695d; line-height:1.72; font-size:.95rem; margin:0; }
+.gef-news-card-excerpt .wp-block-post-excerpt__more-text { font-size:.85rem; margin-top:1.2rem; }
+.gef-news-card-excerpt .wp-block-post-excerpt__more-link { font-weight:800; color:#1f6a4b; text-decoration:none; border-bottom:1px solid var(--gef-journal-gold); padding-bottom:3px; }
+.gef-news-empty { background:#e7efe5; padding:2.5rem; }
+.gef-news-empty h3 { margin-top:0; }
+.gef-news-pagination { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-top:3rem; padding-top:1.5rem; border-top:1px solid #c7d4c7; }
+.gef-news-pagination a { color:#184d37; font-weight:700; text-decoration:none; }
+.gef-news-bottom { background:#e3ebe0; padding-block:clamp(3.3rem,5.5vw,6rem); }
+.gef-news-bottom h2 { font:400 clamp(2.2rem,4vw,4.6rem)/1.08 Georgia,serif; letter-spacing:-.05em; margin:.4rem 0 1.2rem; color:#143f2d; }
+.gef-news-bottom p:not(.gef-news-kicker) { max-width:720px; line-height:1.75; color:#476451; }
+.gef-news-bottom .wp-block-button__link { border-radius: 3px; background:#153e2c; color:white; padding:.9rem 1.4rem; }
+/* Individual article: broad photo, narrow reading column for comfortable long-form content. */
+.gef-story-hero { padding-block:clamp(3.2rem,5vw,5.5rem) 2.5rem; border-bottom:1px solid #d6dfd4; }
+.gef-story-back a, .gef-story-footer a { color:#1b6846; text-decoration:none; font-size:.88rem; font-weight:750; }
+.gef-story-back { margin:0 0 3rem; }
+.gef-story-categories { color:#2b7354; text-transform:uppercase; font-size:.78rem; letter-spacing:.15em; font-weight:750; }
+.gef-story-categories a { text-decoration:none; color:inherit; }
+.gef-story-title { font:400 clamp(3rem,5.1vw,6.5rem)/1.04 Georgia,serif; color:#113e2e; letter-spacing:-.061em; max-width:1120px; margin:1rem 0 1.6rem; text-wrap:balance; }
+.gef-story-meta { color:#687b6c; font-size:.9rem; gap:.5rem 2rem; margin:0; }
+.gef-story-featured { padding-top:clamp(1.4rem,2.4vw,2.8rem); }
+.gef-story-featured .wp-block-post-featured-image { margin:0; }
+.gef-story-featured img { width:100%; max-height:610px; object-fit:cover; }
+.gef-story-reading { padding:clamp(2.5rem,5vw,5.5rem) 0; }
+.gef-story-reading .wp-block-post-content { max-width:min(780px,100%) !important; width:100%; margin-inline:auto; color:#2e4234; font-size:1.08rem; line-height:1.95; }
+.gef-story-reading .wp-block-post-content h2 { font:400 clamp(2rem,2.5vw,2.75rem)/1.2 Georgia,serif; margin-top:2.6rem; }
+.gef-story-reading .wp-block-post-content h3 { font:400 1.65rem/1.25 Georgia,serif; margin-top:2.3rem; }
+.gef-story-reading .wp-block-post-content img { max-width:100%; height:auto; }
+.gef-story-footer { border-top:1px solid #d0dcd0; padding:2rem 0 5rem; }
+/* Gallery: photography-led, editable blocks, centered on the shared 90% grid. */
+.gef-gallery-page { width:100%; max-width:none; overflow:clip; }
+.gef-gallery-page .gef-gallery-intro { padding-block:clamp(3.5rem,6vw,7rem) clamp(2rem,3.2vw,4rem); }
+.gef-gallery-intro-grid { gap:clamp(1.8rem,5vw,6rem); margin:0; }
+.gef-gallery-title { font:400 clamp(3.25rem,5.7vw,7.2rem)/1.02 Georgia,serif; color:#133f2e; letter-spacing:-.06em; margin:0; text-wrap:balance; }
+.gef-gallery-lede { color:#516c5a; font-size:clamp(1.05rem,1.4vw,1.27rem); line-height:1.8; max-width:460px; margin:0; }
+.gef-gallery-feature { padding:0; margin-bottom:clamp(3.3rem,5vw,6rem); }
+.gef-gallery-feature .gef-gallery-cover { margin:0; }
+.gef-gallery-feature .gef-gallery-cover img { display:block; width:100%; object-fit:cover; height:clamp(340px,42vw,670px); }
+.gef-gallery-feature-caption { margin:0; padding: .9rem 0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:.8rem; border-bottom:1px solid #b7c8b8; }
+.gef-gallery-feature-caption p { font-size:.73rem; text-transform:uppercase; color:#406147; letter-spacing:.14em; font-weight:800; margin:0; }
+.gef-gallery-collection { padding-bottom:clamp(3.5rem,6vw,6rem); }
+.gef-gallery-section-title { font:400 clamp(2.5rem,3.8vw,4.5rem)/1.08 Georgia,serif; color:#143f2d; letter-spacing:-.055em; margin:0 0 1.1rem; }
+.gef-gallery-section-description { max-width:770px; color:#516b5b; line-height:1.8; margin:0 0 2.7rem; }
+/* Respect the Gallery block's selected column count. */
+.gef-gallery-native { gap:clamp(.65rem,1.7vw,1.6rem) !important; display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
+.gef-gallery-native.columns-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.gef-gallery-native.columns-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.gef-gallery-native.columns-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.gef-gallery-native.columns-5 { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.gef-gallery-native.columns-6 { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.gef-gallery-native figure.wp-block-image { overflow:hidden; min-width:0; width:100% !important; margin:0; }
+.gef-gallery-native img { display:block; width:100%; height:clamp(220px,24vw,420px); object-fit:cover; transition:transform 240ms ease; }
+.gef-gallery-native figure.wp-block-image:hover img { transform:scale(1.025); }
+.gef-gallery-credit { font-size:.78rem; color:#687b6c; margin-top:1rem; }
+.gef-gallery-bottom { background:#0c3025; padding-block:clamp(3.5rem,6vw,6.5rem); }
+.gef-gallery-bottom .gef-ep-kicker { color:#dfc08b; }
+.gef-gallery-bottom h2 { font:400 clamp(2.5rem,4.2vw,5rem)/1.06 Georgia,serif; color:#fff; letter-spacing:-.055em; max-width:940px; margin:0 0 1.4rem; }
+.gef-gallery-bottom p:not(.gef-ep-kicker) { color:#d6e6d9; line-height:1.8; max-width:760px; }
+.gef-gallery-bottom .wp-block-buttons { gap:1rem; margin-top:2rem; }
+.gef-gallery-bottom .wp-block-button__link { border-radius:3px; background:#dfc08b; color:#193f2d; padding:1rem 1.5rem; font-weight:750; }
+.gef-gallery-bottom .wp-block-button.is-style-outline .wp-block-button__link { background:transparent; color:#fff; border:1px solid #9db69e; }
+@media (max-width:930px) {
+  .gef-news-hero-columns, .gef-gallery-intro-grid { flex-wrap:wrap; }
+  .gef-news-hero-columns > .wp-block-column, .gef-gallery-intro-grid > .wp-block-column { flex-basis:100% !important; }
+  .gef-news-lead, .gef-gallery-lede { max-width:720px; }
+  .gef-news-query .wp-block-post-template { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:620px) {
+  .gef-news-hero { padding-block:3.5rem; }
+  .gef-news-display, .gef-gallery-title { font-size:clamp(2.9rem,10.4vw,4.2rem); }
+  .gef-news-query .wp-block-post-template { grid-template-columns:1fr; }
+  .gef-news-search { max-width:100%; width:100%; }
+  .gef-news-search .wp-block-search__inside-wrapper { width:100%; }
+  .gef-news-card-image img { height:auto; aspect-ratio:1.55; }
+  .gef-news-pagination { flex-wrap:wrap; }
+  .gef-gallery-page .gef-gallery-intro { padding-block:3.2rem 2rem; }
+  .gef-gallery-feature .gef-gallery-cover img { height:clamp(260px,75vw,390px); }
+  .gef-gallery-native, .gef-gallery-native.columns-2, .gef-gallery-native.columns-3, .gef-gallery-native.columns-4, .gef-gallery-native.columns-5, .gef-gallery-native.columns-6 { display:grid !important; grid-template-columns:1fr; }
+  .gef-gallery-native figure.wp-block-image { width:100% !important; margin-bottom:.75rem; }
+  .gef-gallery-native img { height:auto; aspect-ratio:1.45; }
+  .gef-story-title { font-size:clamp(2.75rem,10vw,4rem); }
+  .gef-story-reading .wp-block-post-content { font-size:1rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .gef-news-card-image img, .gef-gallery-native img { transition:none; }
+}

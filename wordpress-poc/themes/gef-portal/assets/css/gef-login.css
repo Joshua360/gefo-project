@@ -1,0 +1,75 @@
+/* GEF CMS theme-owned sign in — no third-party login plugin or services. */
+:root {
+  --gef-dark: #103f32;
+  --gef-deep: #092f27;
+  --gef-moss: #21684c;
+  --gef-gold: #c9a16a;
+  --gef-cream: #f8f8f3;
+  --gef-ink: #203b34;
+  --gef-slate: #63786e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body.gef-login-screen {
+  background: var(--gef-cream);
+  font-family: 'Manrope','Segoe UI',system-ui,sans-serif;
+  color: var(--gef-ink);
+}
+.gef-login-shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(0,1.04fr) minmax(410px,.96fr); }
+.gef-login-story { position: relative; display: flex; align-items: stretch; color: #fff; background:
+  radial-gradient(ellipse 74% 62% at 96% 7%, rgba(114,157,106,.28), transparent 70%),
+  radial-gradient(ellipse 80% 80% at -15% 96%, rgba(208,182,130,.16), transparent 69%),
+  linear-gradient(146deg,#124535,#0a2e29 80%); overflow: hidden; }
+.gef-login-story::before { content: ''; position: absolute; width: 84%; aspect-ratio: 1; border: 1px solid rgba(223,238,212,.13); border-radius: 50%; top: -45%; left: 43%; box-shadow: 0 0 0 80px rgba(213,234,214,.035),0 0 0 160px rgba(213,234,214,.025); }
+.gef-login-story::after { content: ''; width: 43%; height: 1px; position: absolute; right: -3%; bottom: 17%; transform: rotate(-31deg); background: linear-gradient(90deg, transparent,rgba(216,205,161,.45),transparent); }
+.gef-login-story-inner { width: min(88%,760px); margin: auto; display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: 72px 24px; position: relative; z-index: 1; }
+.gef-login-eyebrow { font-size: .73rem; color: #dbd6b7; font-weight: 800; letter-spacing: .28em; margin-bottom: clamp(48px,10vh,124px); }
+.gef-login-story-heading { font-weight: 650; font-size: clamp(3.4rem,5.3vw,6.4rem); letter-spacing: -.069em; line-height: 1.08; max-width: 720px; }
+.gef-login-story-heading em { font-weight: 450; font-style: normal; color: #b5cbb4; }
+.gef-login-story p { max-width: 440px; margin: 31px 0 clamp(48px,9vh,120px); line-height: 1.8; color: #d7e4d9; font-size: 1.01rem; }
+.gef-login-story-footer { font-size: .72rem; letter-spacing: .2em; color: #c6caae; font-weight: 750; }
+.gef-login-panel { display: flex; align-items: center; justify-content: center; padding: clamp(32px,5vw,90px); }
+.gef-login-form-wrap { width: min(100%,485px); margin-inline: auto; }
+.gef-login-identity { display: flex; align-items: center; gap: 15px; min-height: 65px; margin-bottom: clamp(42px,7vh,78px); }
+.gef-login-logo, .gef-login-logo a { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 60px; width: 60px; }
+.gef-login-logo img { display: block; width: 60px; max-height: 60px; height: auto; object-fit: contain; }
+.gef-login-wordmark { font-size: 1.04rem; line-height: 1.35; font-weight: 800; color: #113f31; }
+.gef-login-section-label { color: #8d6b3f; font-size: .7rem; font-weight: 850; letter-spacing: .19em; margin-bottom: 12px; }
+.gef-login-panel h1 { font-size: clamp(2.1rem,3.4vw,3rem); letter-spacing: -.057em; line-height: 1.17; margin: 0 0 14px; color: #153a2d; }
+.gef-login-subtitle { color: #6b7e75; margin: 0 0 32px; line-height: 1.65; }
+.gef-login-form { display: flex; flex-direction: column; }
+.gef-login-form > label { margin: 0 0 9px; font-weight: 760; color: #254b3c; font-size: .85rem; }
+.gef-login-form > label span { color: #788b80; font-size: .78rem; font-weight: 500; }
+.gef-login-form > input:not([type="hidden"]) { border: 1px solid #c9d6ca; border-radius: 7px; padding: 14px 16px; width: 100%; background: #fff; color: #162f28; font: inherit; min-height: 50px; outline-offset: 3px; margin: 0 0 22px; }
+.gef-login-form > input:focus-visible { outline: 3px solid #e7c99f; border-color: #326c4d; }
+.gef-login-form-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 27px; align-items: center; }
+.gef-login-form-row a, .gef-login-back { color: #235e46; font-weight: 720; text-decoration: none; font-size: .83rem; }
+.gef-login-form-row a:hover, .gef-login-back:hover { text-decoration: underline; }
+.gef-login-remember { font-size: .83rem; display: inline-flex; align-items: center; gap: 9px; color: #526a5b; }
+.gef-login-remember input { width: 17px; height: 17px; accent-color: #245841; }
+.gef-login-submit { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 55px; border: 0; border-radius: 7px; padding: 13px 18px 13px 21px; color: white; background: #154938; font: inherit; font-weight: 800; cursor: pointer; transition: background .2s, transform .2s; }
+.gef-login-submit:hover { background: #26684e; transform: translateY(-1px); }
+.gef-login-submit:focus-visible { outline: 3px solid #b7935a; outline-offset: 3px; }
+.gef-login-submit span { font-size: 1.5rem; }
+.gef-login-help { color: #687a6f; font-size: .78rem; line-height: 1.6; margin: 25px 0 30px; }
+.gef-login-back { display: inline-block; border-top: 1px solid #dde4dc; padding-top: 24px; width: 100%; }
+.gef-login-error { background: #fff2ef; border-left: 3px solid #bd514b; padding: 13px 15px; color: #8a2c25; border-radius: 4px; font-size: .85rem; line-height: 1.6; margin-bottom: 20px; }
+@media (max-width: 1050px) { .gef-login-shell { grid-template-columns: minmax(0,.82fr) minmax(385px,1fr); } .gef-login-story-heading { font-size: clamp(2.8rem,5vw,4.5rem); } }
+@media (max-width: 760px) {
+  .gef-login-shell { grid-template-columns: minmax(0,1fr); }
+  .gef-login-story { min-height: 190px; }
+  .gef-login-story-inner { padding: 28px 5%; width: 100%; }
+  .gef-login-eyebrow { margin-bottom: 17px; font-size: .67rem; }
+  .gef-login-story-heading { font-size: clamp(2.1rem,7vw,3rem); line-height: 1.14; }
+  .gef-login-story-heading br { display: none; }
+  .gef-login-story-heading em::before { content: ' '; }
+  .gef-login-story p, .gef-login-story-footer { display: none; }
+  .gef-login-panel { padding: 30px 5% 55px; }
+  .gef-login-identity { margin-bottom: 32px; }
+}
+@media (max-width: 430px) {
+  .gef-login-form-row { gap: 16px; }
+  .gef-login-panel { padding: 25px 5% 40px; }
+  .gef-login-form > input:not([type="hidden"]) { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .gef-login-submit { transition: none; } }

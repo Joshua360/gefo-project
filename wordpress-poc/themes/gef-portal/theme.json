@@ -1,0 +1,207 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": {
+      "contentSize": "90vw",
+      "wideSize": "90vw"
+    },
+    "color": {
+      "palette": [
+        {
+          "slug": "gef-green",
+          "name": "GEF Green",
+          "color": "#176044"
+        },
+        {
+          "slug": "gef-dark",
+          "name": "Deep Green",
+          "color": "#0c3025"
+        },
+        {
+          "slug": "gef-pale",
+          "name": "Pale Background",
+          "color": "#f8f7f2"
+        },
+        {
+          "slug": "gef-white",
+          "name": "White",
+          "color": "#ffffff"
+        },
+        {
+          "slug": "gef-text",
+          "name": "Body Text",
+          "color": "#1e352c"
+        },
+        {
+          "slug": "gef-mist",
+          "name": "Mist Green",
+          "color": "#e8ede5"
+        },
+        {
+          "slug": "gef-gold",
+          "name": "GEF Gold",
+          "color": "#bb925d"
+        },
+        {
+          "slug": "gef-paper",
+          "name": "Warm Paper",
+          "color": "#f8f7f2"
+        },
+        {
+          "slug": "gef-sage",
+          "name": "Soft Sage",
+          "color": "#dfe8dc"
+        }
+      ]
+    },
+    "typography": {
+      "fontFamilies": [
+        {
+          "slug": "sans",
+          "name": "System Sans",
+          "fontFamily": "-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif"
+        },
+        {
+          "slug": "serif",
+          "name": "Editorial Serif",
+          "fontFamily": "Georgia,'Times New Roman',serif"
+        },
+        {
+          "slug": "gef-headline",
+          "name": "GEF Headline (Manrope)",
+          "fontFamily": "'Manrope', 'Segoe UI', Arial, sans-serif"
+        }
+      ],
+      "fontSizes": [
+        {
+          "slug": "small",
+          "size": "0.875rem",
+          "name": "Small"
+        },
+        {
+          "slug": "medium",
+          "size": "1rem",
+          "name": "Normal"
+        },
+        {
+          "slug": "large",
+          "size": "1.25rem",
+          "name": "Large"
+        },
+        {
+          "slug": "x-large",
+          "size": "2.3rem",
+          "name": "Heading"
+        },
+        {
+          "slug": "xx-large",
+          "size": "clamp(2.4rem, 4vw, 3.8rem)",
+          "name": "Display"
+        }
+      ]
+    },
+    "spacing": {
+      "units": [
+        "px",
+        "em",
+        "rem",
+        "%",
+        "vw"
+      ],
+      "spacingSizes": [
+        {
+          "name": "Tiny",
+          "slug": "20",
+          "size": "0.5rem"
+        },
+        {
+          "name": "Small",
+          "slug": "30",
+          "size": "0.9rem"
+        },
+        {
+          "name": "Medium",
+          "slug": "40",
+          "size": "1.5rem"
+        },
+        {
+          "name": "Large",
+          "slug": "50",
+          "size": "2.5rem"
+        },
+        {
+          "name": "XL",
+          "slug": "60",
+          "size": "4rem"
+        }
+      ]
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "var(--wp--preset--color--gef-paper)",
+      "text": "var(--wp--preset--color--gef-text)"
+    },
+    "typography": {
+      "fontFamily": "var(--wp--preset--font-family--sans)",
+      "lineHeight": "1.65",
+      "fontSize": "1rem"
+    },
+    "elements": {
+      "heading": {
+        "color": {
+          "text": "var(--wp--preset--color--gef-green)"
+        },
+        "typography": {
+          "fontFamily": "var(--wp--preset--font-family--gef-headline)",
+          "lineHeight": "1.14",
+          "fontWeight": "600"
+        }
+      },
+      "button": {
+        "color": {
+          "background": "var(--wp--preset--color--gef-green)",
+          "text": "#ffffff"
+        },
+        "border": {
+          "radius": "40px"
+        }
+      },
+      "link": {
+        "color": {
+          "text": "var(--wp--preset--color--gef-green)"
+        }
+      }
+    }
+  },
+  "templateParts": [
+    {
+      "name": "header",
+      "area": "header",
+      "title": "GEF Header"
+    },
+    {
+      "name": "footer",
+      "area": "footer",
+      "title": "GEF Footer"
+    }
+  ],
+  "customTemplates": [
+    {
+      "name": "page-home-gef",
+      "title": "GEF — Homepage (full-width)",
+      "postTypes": [
+        "page"
+      ]
+    },
+    {
+      "name": "page-gef-editorial",
+      "title": "GEF — Editorial landing (full-width)",
+      "postTypes": [
+        "page"
+      ]
+    }
+  ]
+}

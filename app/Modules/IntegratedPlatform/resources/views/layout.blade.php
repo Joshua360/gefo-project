@@ -74,7 +74,7 @@
 
             <a href="{{ route('gef.portal.home') }}">Public portal <span aria-hidden="true">↗</span></a>
             @if($isAdmin)
-                <a href="{{ url('/admin') }}">CMS <span aria-hidden="true">↗</span></a>
+                <a href="{{ app()->environment(['local', 'testing']) ? 'http://localhost:8075/portal/wp-admin/' : url('/admin') }}">CMS <span aria-hidden="true">↗</span></a>
             @endif
             <p>Frontend demonstration only. Production identity and workflow permissions remain pending.</p>
         </div>
