@@ -12,7 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Only trust forwarded headers when this Laravel service is PRIVATE to the gateway.
+        // Never set GEF_TRUST_PRIVATE_PROXY=1 on a directly public Laravel service.
+        if (getenv('GEF_TRUST_PRIVATE_PROXY') === '1') {
+            $middleware->trustProxies(
+                at: '*',
+                headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO
+            );
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
