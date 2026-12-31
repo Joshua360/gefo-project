@@ -1,0 +1,38 @@
+# Additive LOCAL-ONLY overlay. Never replace compose.yaml, .env or site_data.
+# Start with: docker compose -f compose.yaml -f compose.gateway.yaml up -d --force-recreate wordpress gateway
+services:
+  wordpress:
+    environment:
+      GEF_GATEWAY_PORT: "${GEF_GATEWAY_PORT:-8075}"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('DISALLOW_FILE_EDIT', true);
+        // Keep PHP variables escaped as $$ so Docker Compose does not interpolate them.
+        // Gateway requests are a second, temporary local URL for the SAME WordPress site.
+        // Direct localhost:8090 requests continue using the URLs saved in the database.
+        if (($$_SERVER['HTTP_X_GEF_LOCAL_GATEWAY'] ?? '') === '1') {
+            $$gef_gateway_port = (int) (getenv('GEF_GATEWAY_PORT') ?: 8075);
+            if ($$gef_gateway_port < 1024 || $$gef_gateway_port > 65535) {
+                $$gef_gateway_port = 8075;
+            }
+            $$_SERVER['HTTP_HOST'] = 'localhost:' . $$gef_gateway_port;
+            $$_SERVER['REQUEST_URI'] = '/portal' . ($$_SERVER['REQUEST_URI'] ?? '/');
+            define('WP_HOME', 'http://localhost:' . $$gef_gateway_port . '/portal');
+            define('WP_SITEURL', 'http://localhost:' . $$gef_gateway_port . '/portal');
+        }
+
+  gateway:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      - wordpress
+    ports:
+      - "127.0.0.1:${GEF_GATEWAY_PORT:-8075}:80"
+    environment:
+      NGINX_ENVSUBST_FILTER: "^GEF_"
+      GEF_LARAVEL_UPSTREAM: "${GEF_LARAVEL_UPSTREAM:-host.docker.internal:8000}"
+      GEF_GATEWAY_PORT: "${GEF_GATEWAY_PORT:-8075}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro

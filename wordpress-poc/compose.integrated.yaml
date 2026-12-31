@@ -1,0 +1,6 @@
+# GEF F06 LOCAL integrated entry point. Use AFTER compose.yaml and compose.gateway.yaml.
+# Docker Compose 2.24.4+ supports !override, which replaces the old published ports.
+# WordPress still listens privately on port 80 for the gateway container.
+services:
+  wordpress:
+    ports: !override []

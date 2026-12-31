@@ -1,0 +1,130 @@
+/* GEF WordPress: content-first repository, community and contact components. */
+:root { --gef-feature-forest:#103b2d; --gef-feature-ink:#18382a; --gef-feature-muted:#566c5f; --gef-feature-border:#cfdbd0; --gef-feature-gold:#b68b53; }
+.wp-site-blocks .gef-functional-page .gef-dcc-hero { width:90%; max-width:none; margin-inline:auto; padding:clamp(2.8rem,5vw,5.5rem) 0 clamp(2.3rem,4vw,4.7rem); }
+.wp-site-blocks .gef-functional-page .gef-dcc-display { max-width:1040px; font-size:clamp(3.15rem,5.6vw,6.5rem); }
+.wp-site-blocks .gef-functional-page .gef-dcc-lede { max-width:800px; }
+.wp-site-blocks .gef-functional-page > .gef-repository-region,
+.wp-site-blocks .gef-functional-page > .gef-community-region,
+.wp-site-blocks .gef-functional-page > .gef-contact-region,
+.wp-site-blocks .gef-functional-page > .gef-functional-footer { width:90%; max-width:none; margin-inline:auto; }
+.gef-functional-page .gef-repository-region, .gef-functional-page .gef-community-region,
+.gef-functional-page .gef-contact-region { margin-bottom:clamp(3.5rem,6vw,7rem); }
+.gef-functional-page .gef-functional-footer { border-top:1px solid var(--gef-feature-border); padding-block:clamp(2.8rem,5vw,5rem) clamp(4rem,7vw,8rem); }
+.gef-functional-page .gef-functional-footer h2 { font:400 clamp(2rem,3.4vw,4rem)/1.1 Georgia,serif; letter-spacing:-.045em; color:var(--gef-feature-forest); margin:0 0 1rem; }
+.gef-functional-page .gef-functional-footer > p { max-width:750px; color:var(--gef-feature-muted); }
+.gef-functional-page .gef-functional-footer .wp-block-buttons { margin-top:1.8rem; }
+.gef-functional-page .gef-functional-footer .is-style-outline .wp-block-button__link { background:transparent; border:1px solid #174731; color:#174731; }
+
+.gef-module-kicker { color:#2e7650; font-size:.73rem; letter-spacing:.16em; text-transform:uppercase; font-weight:800; margin:0 0 .85rem; }
+.gef-repository-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:2rem; margin-bottom:1.5rem; }
+.gef-repository-heading h2,.gef-contact-hub-heading h2,.gef-community-hub>h2 { color:var(--gef-feature-forest); font:400 clamp(2.1rem,3.2vw,3.65rem)/1.12 Georgia,serif; letter-spacing:-.045em; margin:0 0 .7rem; }
+.gef-repository-heading p:not(.gef-module-kicker),.gef-community-intro,.gef-contact-hub-heading p:not(.gef-module-kicker) { color:var(--gef-feature-muted); line-height:1.65; margin:0; }
+.gef-record-counter { flex-shrink:0; color:#2b684b; border:1px solid #b3cabb; padding:.6rem .9rem; border-radius:100px; font-size:.76rem; font-weight:750; }
+.gef-document-search { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(170px,1fr) auto auto; gap:1rem; align-items:end; background:#e5ece4; padding:clamp(1.2rem,2.7vw,2.3rem); border-radius:5px; }
+.gef-document-search label, .gef-contact-form label { display:flex; flex-direction:column; gap:.45rem; font-size:.86rem; font-weight:700; color:#234a35; }
+.gef-document-search input,.gef-document-search select,.gef-contact-form input,.gef-contact-form select,.gef-contact-form textarea { box-sizing:border-box; width:100%; min-height:48px; background:#fff; color:#1e392a; border:1px solid #b6cabc; border-radius:3px; padding:.72rem .9rem; font:inherit; font-weight:400; }
+.gef-document-search input:focus-visible,.gef-document-search select:focus-visible,.gef-contact-form :is(input,select,textarea):focus-visible { outline:3px solid #c99f67; outline-offset:2px; }
+.gef-document-search button,.gef-contact-form button,.gef-poll-panel button { min-height:48px; border:0; border-radius:3px; padding:.7rem 1.35rem; background:#124331; color:#fff; font-size:.86rem; font-weight:750; cursor:pointer; }
+.gef-document-search button:hover,.gef-contact-form button:hover { background:#27674a; }
+.gef-document-search .gef-search-clear { margin-bottom:.8rem; font-size:.84rem; color:#24553a; text-decoration:underline; }
+.gef-repository-note { margin:1.25rem 0 0; padding:.8rem 1.1rem; border-left:3px solid #b68b53; background:#fff; color:#516658; font-size:.87rem; }
+.gef-document-list { margin-top:1.35rem; border-top:1px solid var(--gef-feature-border); }
+.gef-document-item { display:grid; grid-template-columns:68px minmax(0,1fr) max-content; gap:clamp(1rem,2vw,2rem); align-items:center; padding:clamp(1.3rem,2vw,2rem) .2rem; border-bottom:1px solid var(--gef-feature-border); }
+.gef-document-icon { display:flex; align-items:center; justify-content:center; width:64px; height:76px; background:#e4eee4; border-radius:5px; color:#255c40; font-weight:800; letter-spacing:.1em; font-size:.65rem; }
+.gef-document-kind { font-size:.68rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:#25754e; }
+.gef-document-body h3 { font:400 clamp(1.35rem,2vw,1.9rem)/1.3 Georgia,serif; margin:.35rem 0; letter-spacing:-.02em; color:var(--gef-feature-ink); }
+.gef-document-body p { margin:.15rem 0; color:#68796d; font-size:.85rem; }
+.gef-document-body .gef-document-excerpt { margin:.7rem 0 0; font-size:.89rem; max-width:750px; }
+.gef-document-pending,.gef-document-download { font-size:.82rem; font-weight:700; padding:.65rem .9rem; border-radius:2px; text-align:center; }
+.gef-document-pending { background:#eae9e3; color:#6c7369; }
+.gef-document-download { background:#114c34; color:white; text-decoration:none; }
+.gef-document-download:hover { background:#26754f; color:white; }
+.gef-repository-empty { padding:2rem 0; }
+.gef-repository-empty h3 { font:400 1.55rem Georgia,serif; margin:0; color:var(--gef-feature-forest); }
+.gef-repository-empty p { color:#5a7162; }
+.gef-repository-pagination { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:2rem; }
+.gef-repository-pagination a { display:grid; place-items:center; min-width:38px; height:38px; border:1px solid #aec5b2; color:#164b33; text-decoration:none; }
+.gef-repository-pagination a[aria-current="page"] { background:#124331; color:white; }
+
+/* Community: actual topic rows and a plainly disabled poll, as in the original portal. */
+.gef-community-hub>h2 { max-width:880px; }
+.gef-community-intro { max-width:780px; margin-bottom:2rem; }
+.gef-community-tools-grid { display:grid; grid-template-columns:1fr 1fr; gap:clamp(1rem,2.5vw,2.5rem); align-items:stretch; }
+.gef-discussion-panel,.gef-poll-panel { background:#fff; border:1px solid var(--gef-feature-border); padding:clamp(1.5rem,3vw,3rem); min-width:0; }
+.gef-panel-heading h3 { color:var(--gef-feature-forest); font:400 clamp(1.8rem,2.5vw,2.7rem)/1.2 Georgia,serif; margin:0 0 .5rem; }
+.gef-panel-heading>p { font-size:.94rem; color:var(--gef-feature-muted); margin:.2rem 0 1.35rem; }
+.gef-discussion-topic { padding:1rem 0; border-bottom:1px solid #dae3d9; }
+.gef-discussion-topic:last-child { border:0; }
+.gef-discussion-topic h4 { font-weight:700; font-size:1rem; color:#173e2b; margin:0 0 .42rem; }
+.gef-discussion-topic a { color:inherit; }
+.gef-discussion-topic p { font-size:.77rem; margin:0; color:#738473; }
+.gef-poll-choice { display:flex; gap:.85rem; align-items:center; padding:.9rem 1rem; border:1px solid #d4ded2; margin:0 0 .7rem; color:#365744; font-size:.93rem; border-radius:3px; }
+.gef-poll-choice input { width:18px; height:18px; }
+.gef-poll-panel button[disabled] { opacity:.48; cursor:not-allowed; margin-top:.8rem; }
+.gef-poll-notice { color:#607769; font-size:.79rem; margin:1rem 0 0; }
+
+/* Contact: always display the original two core areas, details + enquiry fields. */
+.gef-contact-hub-heading { margin:0 0 2rem; }
+.gef-contact-hub-grid { display:grid; grid-template-columns:.9fr 1.1fr; align-items:stretch; gap:0; border:1px solid #c4d5c5; }
+.gef-contact-info { background:#123d2e; color:#fff; padding:clamp(1.6rem,3.5vw,4rem); }
+.gef-contact-info .gef-module-kicker { color:#d9bc84; }
+.gef-contact-info h3,.gef-contact-enquiry h3 { font:400 clamp(1.95rem,2.8vw,3.2rem)/1.14 Georgia,serif; letter-spacing:-.038em; margin:0 0 1.8rem; }
+.gef-contact-info h3 { color:#fff; }
+.gef-contact-line { border-top:1px solid #ffffff30; padding:1.35rem 0; display:flex; flex-direction:column; gap:.35rem; }
+.gef-contact-line span { color:#b1cfc1; font-size:.77rem; }
+.gef-contact-line :is(a,strong) { font-size:1rem; color:#fff; font-weight:650; overflow-wrap:anywhere; }
+.gef-contact-info a:hover { color:#e3c28e; }
+.gef-contact-admin-hint { font-size:.76rem; }
+.gef-contact-enquiry { background:#fff; padding:clamp(1.6rem,3.5vw,4rem); }
+.gef-contact-enquiry h3 { color:#123d2e; }
+.gef-contact-form { display:grid; gap:1.25rem; }
+.gef-contact-form fieldset { border:0; padding:0; margin:0; display:grid; gap:1.25rem; min-width:0; }
+.gef-contact-form textarea { resize:vertical; min-height:130px; }
+.gef-contact-form button { justify-self:start; }
+.gef-contact-form button:disabled { opacity:.52; cursor:not-allowed; }
+.gef-contact-disabled-note { background:#f6f5ee; border-left:3px solid #b68b53; color:#5c6d5e; padding:.9rem 1rem; font-size:.85rem; margin:0 0 1.5rem; }
+.gef-enquiry-message { background:#e9f3e9; border-left:3px solid #317f59; padding:.9rem 1.1rem; margin-bottom:1.4rem; color:#214632; }
+.gef-quiet-field { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.gef-form-privacy { color:#64776a; font-size:.76rem; line-height:1.5; }
+
+/* Header search stays inside the common 90%-centered site shell. */
+.gef-utility-bar .wp-block-group.alignwide { min-width:0; gap:1rem; }
+.gef-utility-bar .gef-header-search { display:flex; align-items:center; flex:0 1 360px; width:min(100%,360px); gap:.35rem; margin:0; }
+.gef-header-search .wp-block-search__inside-wrapper { display:flex; width:100%; gap:.35rem; }
+.gef-header-search label { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.gef-header-search input[type="search"],.gef-header-search .wp-block-search__input { border:1px solid #78988b; background:#fff; min-width:0; flex:1; width:100%; min-height:34px; border-radius:3px; padding:.4rem .75rem; color:#18392b; font-size:.8rem; }
+.gef-header-search button,.gef-header-search .wp-block-search__button { margin:0; border:1px solid #b3c7b8; border-radius:3px; background:#d5e5d6; color:#123d2f; min-height:34px; padding:.37rem .7rem; font-size:.75rem; font-weight:800; white-space:nowrap; }
+.gef-header-search-fallback { background:#0c3025; display:flex; justify-content:flex-end; padding:.4rem 5%; }
+.gef-header-search-fallback .gef-header-search { flex-basis:360px; }
+
+/* Dedicated search-results page, including document records. */
+.wp-site-blocks .gef-search-results-page { width:90%; max-width:none; margin:0 auto; padding:clamp(3rem,6vw,6rem) 0; }
+.gef-search-title { font:400 clamp(2.2rem,4vw,4.4rem)/1.12 Georgia,serif; color:#103b2d; margin:0 0 1.6rem; }
+.gef-search-main-form { max-width:650px; margin-bottom:2rem; }
+.gef-search-result { padding:1.8rem 0; border-top:1px solid #cfdbd0; }
+.gef-search-result h2 { font:400 1.75rem Georgia,serif; margin:0 0 .75rem; }
+.gef-search-result h2 a { color:#174b35; }
+.gef-search-result .wp-block-post-excerpt { color:#5b7063; }
+
+@media(max-width:1050px) {
+  .gef-document-search { grid-template-columns:minmax(0,1fr) minmax(160px,.65fr); }
+  .gef-document-search button,.gef-document-search .gef-search-clear { justify-self:start; }
+  .gef-document-search .gef-search-clear { align-self:center; margin:0; }
+}
+@media(max-width:800px) {
+  .gef-community-tools-grid,.gef-contact-hub-grid { grid-template-columns:1fr; }
+  .gef-contact-info,.gef-contact-enquiry { padding:2rem; }
+  .gef-utility-bar .gef-header-search { flex-basis:280px; }
+}
+@media(max-width:600px) {
+  .gef-document-search { grid-template-columns:1fr; }
+  .gef-document-item { grid-template-columns:50px minmax(0,1fr); align-items:start; }
+  .gef-document-icon { width:46px; height:58px; }
+  .gef-document-pending,.gef-document-download { grid-column:2; justify-self:start; }
+  .gef-repository-heading { align-items:flex-start; flex-direction:column; }
+  .gef-utility-bar .gef-header-search { flex:1 1 100%; width:100%; }
+  .gef-utility-bar .wp-block-group.alignwide { flex-wrap:wrap; }
+  .gef-header-search-fallback { justify-content:stretch; }
+  .gef-header-search-fallback .gef-header-search { flex-basis:100%; }
+  .gef-contact-info,.gef-contact-enquiry { padding:1.4rem; }
+}

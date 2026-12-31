@@ -1,0 +1,394 @@
+/*
+ * Land & Light / Documents, Community and Contact.
+ * All content is native Gutenberg and stays in the 90%-centered shell;
+ * chapter / statement backgrounds may extend edge to edge.
+ */
+.gef-dcc-page {
+  --gef-dcc-dark: #103c2d;
+  --gef-dcc-text: #20392e;
+  --gef-dcc-muted: #526a5c;
+  --gef-dcc-gold: #bb925d;
+  --gef-dcc-border: #d7e0d4;
+  background: #f8f7f2;
+  color: var(--gef-dcc-text);
+  min-width: 0;
+}
+.wp-site-blocks .gef-dcc-page > .alignwide,
+.wp-site-blocks .gef-dcc-page > .wp-block-group.alignwide,
+.gef-dcc-page .gef-dcc-bottom > .alignwide,
+.gef-dcc-page .gef-doc-statement > .alignwide,
+.gef-dcc-page .gef-community-statement > .alignwide {
+  width: var(--gef-site-width, 90%);
+  max-width: none;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+.gef-dcc-page .gef-dcc-hero {
+  padding-block: clamp(3.5rem, 6.7vw, 7.5rem);
+}
+.gef-dcc-page .gef-dcc-display {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(3.3rem, 6.1vw, 7rem);
+  line-height: 1.01;
+  letter-spacing: -.065em;
+  color: var(--gef-dcc-dark);
+  text-wrap: balance;
+  margin: 0;
+}
+.gef-dcc-page .gef-dcc-lede {
+  font-size: clamp(1.04rem, 1.4vw, 1.25rem);
+  line-height: 1.8;
+  color: var(--gef-dcc-muted);
+  max-width: 680px;
+  margin: 0;
+}
+.gef-dcc-page .gef-dcc-hero-grid {
+  gap: clamp(1.5rem, 4vw, 5.5rem);
+  margin-bottom: 0;
+}
+.gef-dcc-page .gef-dcc-hero .gef-ep-kicker,
+.gef-dcc-page .gef-dcc-hero .gef-dcc-display { margin-bottom: clamp(1.2rem, 2.7vw, 2.5rem); }
+.gef-dcc-page .gef-dcc-photo-grid {
+  gap: clamp(2.5rem, 5vw, 7rem);
+  margin: 0;
+}
+.gef-dcc-page .gef-dcc-photo-grid > .wp-block-column { min-width: 0; }
+.gef-dcc-page .gef-dcc-hero-image { margin: 0; overflow: hidden; }
+.gef-dcc-page .gef-dcc-hero-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 420px;
+  aspect-ratio: .98;
+  object-fit: cover;
+}
+.gef-dcc-page .gef-dcc-image-caption {
+  margin-top: .85rem;
+  font-size: .69rem;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--gef-dcc-muted);
+}
+.gef-dcc-page .wp-block-button__link,
+.gef-dcc-page .wp-block-button .wp-block-button__link {
+  border-radius: 4px;
+  background: var(--gef-dcc-dark);
+  color: #fff;
+  text-decoration: none;
+  font-size: .91rem;
+  font-weight: 750;
+  padding: .9rem 1.4rem;
+  transition: background 160ms ease, color 160ms ease;
+}
+.gef-dcc-page .wp-block-button__link:hover { background: #245b41; color: #fff; }
+.gef-dcc-page .wp-block-button__link:focus-visible,
+.gef-dcc-page a:focus-visible { outline: 3px solid #bf985c; outline-offset: 4px; }
+.gef-dcc-page .gef-dcc-hero .wp-block-buttons { margin-top: 2.1rem; }
+.gef-dcc-page .gef-dcc-section-title {
+  font: 400 clamp(2.45rem, 4vw, 5rem)/1.09 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.053em;
+  color: var(--gef-dcc-dark);
+  margin: 0 0 clamp(2rem, 4vw, 4rem);
+  max-width: 1050px;
+  text-wrap: balance;
+}
+.gef-dcc-page .gef-dcc-inline-link { margin-top: auto; }
+.gef-dcc-page .gef-dcc-inline-link a {
+  color: #145139;
+  font-weight: 750;
+  font-size: .92rem;
+  border-bottom: 1px solid var(--gef-dcc-gold);
+  text-decoration: none;
+  padding-bottom: .22rem;
+}
+.gef-dcc-page .gef-dcc-inline-link a:hover { color: #0a2c21; }
+
+/* Documents — type-led opening, separate chapter index, no fictitious files. */
+.gef-documents-page .gef-doc-hero { padding-bottom: clamp(2.5rem, 4vw, 5rem); }
+.gef-documents-page .gef-dcc-display { max-width: 1100px; }
+.gef-documents-page .gef-doc-jumplinks {
+  border-top: 1px solid #c6d2c5;
+  border-bottom: 1px solid #c6d2c5;
+  padding-block: 1.35rem;
+  margin-top: clamp(2.5rem, 5.5vw, 5.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(.75rem, 3vw, 3.5rem);
+}
+.gef-documents-page .gef-doc-jumplinks p { margin: 0; }
+.gef-documents-page .gef-doc-jumplinks a {
+  color: #1f4e39;
+  text-decoration: none;
+  font-size: .91rem;
+  font-weight: 750;
+}
+.gef-documents-page .gef-doc-jumplinks a:hover { color: #0c3025; text-decoration: underline; }
+.gef-documents-page .gef-doc-statement {
+  background: #e3eae0;
+  padding-block: clamp(3.5rem, 6.2vw, 7.5rem);
+  margin: 0;
+}
+.gef-documents-page .gef-doc-statement h2 {
+  font: 400 clamp(2.5rem, 4.4vw, 5.6rem)/1.13 Georgia,serif;
+  color: #103c2d;
+  letter-spacing: -.052em;
+  max-width: 1010px;
+  margin: 0 0 1.55rem;
+  text-wrap: balance;
+}
+.gef-documents-page .gef-doc-statement p:not(.gef-ep-kicker) {
+  max-width: 780px;
+  line-height: 1.8;
+  color: #526a5c;
+  margin-bottom: 0;
+}
+.gef-documents-page .gef-doc-index { padding-block: clamp(3.7rem, 6.8vw, 7rem); }
+.gef-documents-page .gef-doc-chapter {
+  border-top: 1px solid #bfcebe;
+  padding-block: clamp(2rem, 4vw, 4rem);
+  scroll-margin-top: 8rem;
+}
+.gef-documents-page .gef-doc-chapter:last-child { border-bottom: 1px solid #bfcebe; }
+.gef-documents-page .gef-doc-chapter-grid { gap: clamp(1.5rem, 4.4vw, 5rem); margin: 0; }
+.gef-documents-page .gef-doc-chapter-index {
+  color: #2d6a4c;
+  letter-spacing: .13em;
+  font-weight: 800;
+  font-size: .73rem;
+  margin-top: .95rem;
+}
+.gef-documents-page .gef-doc-chapter h2 {
+  color: #103c2d;
+  font: 400 clamp(2.3rem, 3.7vw, 4.5rem)/1.15 Georgia,serif;
+  letter-spacing: -.048em;
+  margin: 0 0 1.15rem;
+}
+.gef-documents-page .gef-doc-chapter p:not(.gef-doc-chapter-index) {
+  line-height: 1.75;
+  color: #526a5c;
+  max-width: 780px;
+  margin: 0 0 1.4rem;
+}
+.gef-documents-page .gef-doc-chapter .gef-doc-collection-note {
+  color: #2f6550 !important;
+  border-left: 3px solid #bb925d;
+  background: rgba(255, 255, 255, .65);
+  padding: 1rem 1.35rem;
+  font-size: .91rem;
+  max-width: 660px;
+  margin-top: 1.7rem !important;
+}
+.gef-documents-page .gef-doc-chapter .wp-block-file {
+  max-width: 800px;
+  margin-top: 1rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--gef-dcc-border);
+  background: #fff;
+  border-radius: 5px;
+}
+.gef-documents-page .gef-doc-chapter .wp-block-file a:not(.wp-block-file__button) {
+  color: #164c38;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.gef-documents-page .gef-doc-chapter .wp-block-file__button {
+  background: #103c2d;
+  color: #fff;
+  border-radius: 3px;
+}
+
+/* Community — photos, public pathways and two-tone statement. */
+.gef-community-page .gef-community-hero { padding-top: clamp(4rem, 7vw, 8rem); }
+.gef-community-page .gef-community-statement {
+  background: #123f31;
+  padding-block: clamp(4rem, 7vw, 8rem);
+}
+.gef-community-page .gef-community-statement .gef-ep-kicker { color: #e5c89a; }
+.gef-community-page .gef-community-statement h2 {
+  font: 400 clamp(2.65rem, 4.8vw, 6rem)/1.1 Georgia,serif;
+  color: #fff;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+  max-width: 1190px;
+  margin: 0;
+}
+.gef-community-page .gef-community-pathways { padding-block: clamp(4.5rem, 7.2vw, 8rem); }
+.gef-community-page .gef-community-steps {
+  border-top: 1px solid #b8c7b5;
+  gap: 0;
+  margin: 0;
+}
+.gef-community-page .gef-community-steps > .wp-block-column { min-width: 0; }
+.gef-community-page .gef-community-step {
+  padding: clamp(1.7rem, 3vw, 3rem);
+  border-right: 1px solid var(--gef-dcc-border);
+  min-height: 325px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.gef-community-page .gef-community-steps > .wp-block-column:first-child .gef-community-step { padding-left: 0; }
+.gef-community-page .gef-community-steps > .wp-block-column:last-child .gef-community-step { border-right: 0; }
+.gef-community-page .gef-community-step-number,
+.gef-contact-page .gef-contact-card-label {
+  color: #2d7651;
+  font-weight: 800;
+  font-size: .73rem;
+  letter-spacing: .13em;
+  margin: 0 0 2rem;
+}
+.gef-community-page .gef-community-step h3 {
+  font: 400 clamp(1.75rem, 2.3vw, 2.65rem)/1.2 Georgia,serif;
+  color: #103c2d;
+  letter-spacing: -.035em;
+  margin: 0 0 1rem;
+}
+.gef-community-page .gef-community-step p:not(.gef-community-step-number):not(.gef-dcc-inline-link) {
+  color: #53675c;
+  line-height: 1.8;
+  font-size: .95rem;
+  margin: 0 0 1.2rem;
+}
+.gef-community-page .gef-community-feature {
+  background: #e6ece3;
+  padding: clamp(1rem, 2.8vw, 3rem);
+  margin-bottom: clamp(3.5rem, 7vw, 7rem);
+}
+.gef-community-page .gef-dcc-feature-grid { gap: clamp(2.3rem, 4.6vw, 5.5rem); margin: 0; }
+.gef-community-page .gef-community-feature-image { margin: 0; }
+.gef-community-page .gef-community-feature-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: .91;
+  min-height: 355px;
+  object-fit: cover;
+}
+.gef-community-page .gef-community-feature h2 {
+  font: 400 clamp(2.2rem, 3.5vw, 4.35rem)/1.13 Georgia,serif;
+  color: #103c2d;
+  letter-spacing: -.05em;
+  margin: 0 0 1.5rem;
+}
+.gef-community-page .gef-community-feature p:not(.gef-ep-kicker) { color: #526b5b; line-height: 1.85; }
+
+/* Contact — practical directions without publishing unverified details. */
+.gef-contact-page .gef-contact-hero { padding-block: clamp(4rem, 7vw, 8rem); }
+.gef-contact-page .gef-contact-directions { padding-block: clamp(3.5rem, 6.2vw, 7rem); }
+.gef-contact-page .gef-contact-cards { gap: clamp(.85rem, 2.2vw, 2rem); margin: 0; }
+.gef-contact-page .gef-contact-cards > .wp-block-column { min-width: 0; }
+.gef-contact-page .gef-contact-card {
+  min-height: 335px;
+  padding: clamp(1.65rem, 2.6vw, 2.8rem);
+  background: #fff;
+  border: 1px solid #d5dfd4;
+  border-top: 3px solid #bb925d;
+  display: flex;
+  flex-direction: column;
+}
+.gef-contact-page .gef-contact-card h3 {
+  font: 400 clamp(1.7rem, 2.35vw, 2.65rem)/1.17 Georgia,serif;
+  letter-spacing: -.035em;
+  color: #103c2d;
+  margin: 0 0 1rem;
+}
+.gef-contact-page .gef-contact-card p:not(.gef-contact-card-label):not(.gef-dcc-inline-link) {
+  color: #54685b;
+  line-height: 1.78;
+  margin: 0 0 1.5rem;
+  font-size: .95rem;
+}
+.gef-contact-page .gef-contact-inquiries {
+  background: #e3eae0;
+  padding: clamp(2rem, 4.7vw, 5rem);
+  margin-block: clamp(1rem, 3vw, 3rem) clamp(4rem, 7vw, 7rem);
+}
+.gef-contact-page .gef-contact-inquiries-grid { gap: clamp(2rem, 5vw, 6rem); margin: 0; }
+.gef-contact-page .gef-contact-inquiries h2 {
+  color: #103c2d;
+  font: 400 clamp(2.35rem, 3.8vw, 4.4rem)/1.13 Georgia,serif;
+  letter-spacing: -.05em;
+  margin: 0 0 1.35rem;
+}
+.gef-contact-page .gef-contact-inquiries p:not(.gef-ep-kicker) { color: #52695a; line-height: 1.8; }
+.gef-contact-page .gef-contact-details-note {
+  background: #fff;
+  border-left: 3px solid #bb925d;
+  padding: clamp(1.5rem, 2.8vw, 3rem);
+}
+.gef-contact-page .gef-contact-note-label {
+  letter-spacing: .16em;
+  font-weight: 800;
+  font-size: .72rem;
+  color: #276a4a !important;
+}
+.gef-contact-page .gef-contact-note-sub { font-size: .86rem; color: #74877a !important; }
+
+/* Shared closing chapter. */
+.gef-dcc-page .gef-dcc-bottom { background: #0c3025; padding-block: clamp(4rem, 6.2vw, 7rem); margin: 0; }
+.gef-dcc-page .gef-dcc-bottom .gef-ep-kicker { color: #e1c898; }
+.gef-dcc-page .gef-dcc-bottom h2 {
+  font: 400 clamp(2.6rem, 4.6vw, 5.5rem)/1.1 Georgia,serif;
+  color: #fff;
+  letter-spacing: -.053em;
+  max-width: 1000px;
+  text-wrap: balance;
+  margin: 0 0 1.5rem;
+}
+.gef-dcc-page .gef-dcc-bottom p:not(.gef-ep-kicker) {
+  color: #d4e4d8;
+  line-height: 1.8;
+  max-width: 770px;
+}
+.gef-dcc-page .gef-dcc-bottom .wp-block-buttons { gap: 1rem; margin-top: 2rem; }
+.gef-dcc-page .gef-dcc-bottom .wp-block-button__link { background: #d9bc8d; color: #183c2c; }
+.gef-dcc-page .gef-dcc-bottom .wp-block-button__link:hover { background: #f1d4a6; color: #123e30; }
+.gef-dcc-page .gef-dcc-bottom .wp-block-button.is-style-outline .wp-block-button__link {
+  background: transparent;
+  color: #fff;
+  border: 1px solid #9cb69e;
+}
+
+@media (max-width: 930px) {
+  .gef-dcc-page .gef-dcc-hero-grid,
+  .gef-dcc-page .gef-dcc-photo-grid,
+  .gef-dcc-page .gef-dcc-feature-grid,
+  .gef-contact-page .gef-contact-inquiries-grid { flex-wrap: wrap; }
+  .gef-dcc-page .gef-dcc-hero-grid > .wp-block-column,
+  .gef-dcc-page .gef-dcc-photo-grid > .wp-block-column,
+  .gef-dcc-page .gef-dcc-feature-grid > .wp-block-column,
+  .gef-contact-page .gef-contact-inquiries-grid > .wp-block-column { flex-basis: 100% !important; }
+  .gef-dcc-page .gef-dcc-display { max-width: 850px; }
+  .gef-dcc-page .gef-dcc-photo-grid .gef-dcc-hero-image img { min-height: 320px; aspect-ratio: 1.5; }
+  .gef-dcc-page .gef-dcc-lede { max-width: 710px; }
+  .gef-documents-page .gef-doc-chapter-grid { flex-wrap: wrap; gap: .5rem; }
+  .gef-documents-page .gef-doc-chapter-grid > .wp-block-column { flex-basis: 100% !important; }
+  .gef-community-page .gef-community-steps { flex-wrap: wrap; }
+  .gef-community-page .gef-community-steps > .wp-block-column { flex-basis: 100% !important; }
+  .gef-community-page .gef-community-step,
+  .gef-community-page .gef-community-steps > .wp-block-column:first-child .gef-community-step {
+    border-right: 0;
+    border-bottom: 1px solid var(--gef-dcc-border);
+    padding: 1.8rem 0 2.3rem;
+    min-height: 0;
+  }
+  .gef-contact-page .gef-contact-cards { flex-wrap: wrap; }
+  .gef-contact-page .gef-contact-cards > .wp-block-column { flex-basis: 100% !important; }
+  .gef-contact-page .gef-contact-card { min-height: 0; }
+  .gef-community-page .gef-community-feature-image img { min-height: 260px; aspect-ratio: 1.55; }
+}
+@media (max-width: 600px) {
+  .gef-dcc-page .gef-dcc-display { font-size: clamp(2.75rem, 10.3vw, 4.2rem); }
+  .gef-dcc-page .gef-dcc-hero { padding-block: 3.1rem 4rem; }
+  .gef-dcc-page .gef-dcc-photo-grid .gef-dcc-hero-image img { min-height: 260px; }
+  .gef-documents-page .gef-doc-jumplinks { gap: 1.1rem; }
+  .gef-documents-page .gef-doc-jumplinks p { width: 100%; }
+  .gef-dcc-page .gef-dcc-section-title { font-size: clamp(2.3rem, 9vw, 3.8rem); }
+  .gef-contact-page .gef-contact-inquiries { padding: 2rem 1.25rem; }
+  .gef-dcc-page .gef-dcc-bottom { padding-block: 3.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gef-dcc-page .wp-block-button__link { transition: none; }
+}

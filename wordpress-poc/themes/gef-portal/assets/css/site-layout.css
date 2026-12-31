@@ -1,0 +1,105 @@
+/*
+ * GEF WordPress local proof of concept — sitewide 90% centered content shell.
+ * Backgrounds may fill the screen; their content, including navigation, does not.
+ * Applies to site-edited templates as long as they retain their GEF class names.
+ */
+:root { --gef-site-width: 90%; }
+
+/* Standard pages and all Gutenberg alignwide blocks. */
+.wp-site-blocks .gef-page-main {
+  width: var(--gef-site-width);
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+  margin-left: auto;
+  margin-right: auto;
+}
+.wp-site-blocks .gef-page-main > .wp-block-group,
+.wp-site-blocks .gef-page-main > .wp-block-post-content {
+  width: 100%;
+  max-width: none;
+}
+.wp-site-blocks .gef-page-main .alignwide {
+  max-width: none;
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* Utility, logo/title and navigation each use the same 90% shell. */
+.wp-site-blocks .gef-site-header .gef-utility-bar,
+.wp-site-blocks .gef-site-header .gef-navigation-band {
+  padding-inline: 0;
+}
+.wp-site-blocks .gef-site-header .gef-utility-bar > .wp-block-group,
+.wp-site-blocks .gef-site-header .gef-masthead,
+.wp-site-blocks .gef-site-header .gef-navigation-band > .wp-block-navigation {
+  width: var(--gef-site-width);
+  max-width: none;
+  margin-inline: auto;
+}
+.wp-site-blocks .gef-site-header .gef-masthead {
+  padding-inline: 0;
+  flex-wrap: wrap;
+}
+.wp-site-blocks .gef-site-header .gef-masthead-flag {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  font-size: clamp(.58rem, .75vw, .7rem);
+  letter-spacing: clamp(.025em, .10vw, .13em);
+  padding-left: clamp(.65rem, 1.25vw, 1.1rem);
+}
+.wp-site-blocks .gef-site-header .gef-navigation-band > .wp-block-navigation {
+  min-width: 0;
+}
+.wp-site-blocks .gef-primary-navigation .wp-block-navigation__container {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: clamp(.35rem, .9vw, 1rem);
+  row-gap: 0;
+}
+
+/* Footer backgrounds span the window; all footer content is centered at 90%. */
+.wp-site-blocks .gef-site-footer { padding-inline: 0; }
+.wp-site-blocks .gef-site-footer .gef-footer-columns,
+.wp-site-blocks .gef-site-footer .gef-footer-bottom {
+  width: var(--gef-site-width);
+  max-width: none;
+  margin-inline: auto;
+}
+
+/* Homepage: image background remains full-bleed, content remains at 90%. */
+.wp-site-blocks .gef-home-page .alignwide,
+.wp-site-blocks .gef-home-page .wp-block-group.alignwide,
+.wp-site-blocks .gef-home-page .gef-home-closing {
+  width: var(--gef-site-width);
+  max-width: none;
+  margin-inline: auto;
+}
+.wp-site-blocks .gef-home-hero .wp-block-cover__inner-container {
+  box-sizing: border-box;
+  padding-left: 5%;
+  padding-right: 5%;
+}
+
+/* Respect the same shell at tablet and phone widths. */
+@media (max-width: 840px) {
+  .wp-site-blocks .gef-site-header .gef-masthead-flag {
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    font-size: .59rem;
+    letter-spacing: .035em;
+  }
+  .wp-site-blocks .gef-primary-navigation .wp-block-navigation-item__content {
+    font-size: clamp(.72rem, 1.5vw, .88rem);
+    padding-inline: .1rem;
+  }
+}
+@media (max-width: 600px) {
+  /* Native WordPress mobile menu remains intact. */
+  .wp-site-blocks .gef-site-header .gef-masthead-flag { display: none; }
+  .wp-site-blocks .gef-home-hero .wp-block-cover__inner-container { padding-inline: 5%; }
+}

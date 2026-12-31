@@ -1,0 +1,56 @@
+name: gef-wordpress-poc
+
+services:
+  database:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: gefwordpress
+      MARIADB_PASSWORD: ${WP_DB_PASSWORD:?Set WP_DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD:?Set WP_DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  # Local development only: Mailpit captures contact-form mail without sending externally.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GEF_MAILPIT_UI_PORT:-18025}:8025"
+    environment:
+      MP_MAX_MESSAGES: "200"
+
+  wordpress:
+    image: wordpress:7.2-php8.4-apache
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WP_PORT:-8090}:80"
+    environment:
+      WORDPRESS_DB_HOST: database:3306
+      WORDPRESS_DB_USER: gefwordpress
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?Set WP_DB_PASSWORD in .env}
+      WORDPRESS_DB_NAME: wordpress
+      GEF_PORTAL_LOCAL_MAIL_CAPTURE: "1"
+      GEF_LARAVEL_PREVIEW_BASE: "${GEF_LARAVEL_PREVIEW_BASE:-}"
+      GEF_MAILPIT_UI_PORT: "${GEF_MAILPIT_UI_PORT:-18025}"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('DISALLOW_FILE_EDIT', true);
+    volumes:
+      - site_data:/var/www/html
+      - ./themes/gef-portal:/var/www/html/wp-content/themes/gef-portal:ro
+      - ./mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+      - ./config/gef-uploads.ini:/usr/local/etc/php/conf.d/gef-uploads.ini:ro
+
+volumes:
+  db_data:
+  site_data:
