@@ -1,0 +1,44 @@
+# GEF staging gateway: Laravel and WordPress private upstreams on one HTTPS origin.
+# Railway terminates public HTTPS; this container listens on HTTP port 8080.
+# Staging access MUST be protected by a separate bcrypt-hashed preview password.
+:{$PORT:8080} {
+    encode zstd gzip
+
+    header {
+        X-Robots-Tag "noindex, nofollow, noarchive"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    basic_auth {
+        {$GEF_STAGE_USER} {$GEF_STAGE_PASSWORD_HASH}
+    }
+
+    @cms path /cms/admin /cms/admin/
+    redir @cms /portal/sign-in/ 302
+
+    @barePortal path /portal
+    redir @barePortal /portal/ 308
+
+    # Strip /portal from upstream request paths, then WordPress regenerates
+    # its public /portal URLs via WP_HOME and WP_SITEURL.
+    handle_path /portal/* {
+        reverse_proxy {$GEF_WORDPRESS_UPSTREAM} {
+            header_up Host {host}
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-Prefix /portal
+            # Stage gateway auth is separate from WordPress authentication.
+            header_up -Authorization
+        }
+    }
+
+    # All non-WordPress routes retain their existing Laravel paths.
+    handle {
+        reverse_proxy {$GEF_LARAVEL_UPSTREAM} {
+            header_up Host {host}
+            header_up X-Forwarded-Proto https
+            header_up -Authorization
+        }
+    }
+}
