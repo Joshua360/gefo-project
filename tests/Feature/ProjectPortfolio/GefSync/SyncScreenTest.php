@@ -4,6 +4,8 @@ use App\Models\User;
 use App\Modules\IdentityAdministration\Audit\AuditEntry;
 use App\Modules\IdentityAdministration\Enums\Role;
 use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\Pages\ListSyncRuns;
+use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunResource;
+use App\Modules\ProjectPortfolio\Filament\Resources\SyncRuns\SyncRunText;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncStatus;
 use App\Modules\ProjectPortfolio\GefSync\Enums\SyncTrigger;
 use App\Modules\ProjectPortfolio\GefSync\Models\SyncRun;
@@ -100,12 +102,24 @@ it('lists each run with who started it and why, the date of GEF’s files, and w
 
     expect([$loaded->status, $failed->status, $unchanged->status])->toBe([SyncStatus::Succeeded, SyncStatus::Failed, SyncStatus::UpToDate]);
 
+    $generatedFiles = SyncRunText::gefFiles(
+        $loaded->load('files'),
+        SyncRunResource::displayTimezone(),
+    );
+
+    // The IATI feeds were generated on 20 October; the database export on 25 October.
+    // File retrieval order is not guaranteed, so allow either display order.
+    expect($generatedFiles)->toBeIn([
+        'Generated 20 Oct 2026 and 25 Oct 2026',
+        'Generated 25 Oct 2026 and 20 Oct 2026',
+    ]);
+
     syncScreen()
         ->assertCanSeeTableRecords([$unchanged, $failed, $loaded], inOrder: true)
         ->assertSee('Wanjiru Clerk')
         ->assertSee('Fetch latest from GEF')
         ->assertSee('First load')
-        ->assertSee('Generated 20 Oct 2026')
+        ->assertTableColumnStateSet('gefFiles', $generatedFiles, record: $loaded)
         ->assertSee('13 new · 0 applied · 13 to review · 0 conflicts · 2 skipped')
         ->assertSee('Failed')
         ->assertSee('The kenya file could not be downloaded')

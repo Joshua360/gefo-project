@@ -1,0 +1,49 @@
+# GEF F06 LOCAL routing acceptance gateway.
+# Public WordPress /portal; CMS entry /cms/admin; all other routes remain Laravel.
+server {
+    listen 80;
+    server_name localhost;
+    server_tokens off;
+    client_max_body_size 40m;
+
+    # A stable, easy-to-remember CMS entry. WordPress retains its own wp-admin URLs.
+    location = /cms/admin  { return 302 http://localhost:${GEF_GATEWAY_PORT}/portal/sign-in/; }
+    location = /cms/admin/ { return 302 http://localhost:${GEF_GATEWAY_PORT}/portal/sign-in/; }
+    location = /portal     { return 308 http://localhost:${GEF_GATEWAY_PORT}/portal/; }
+    location = /portal/wp-admin { return 308 http://localhost:${GEF_GATEWAY_PORT}/portal/wp-admin/; }
+
+    # The trailing slash on proxy_pass STRIPS the public /portal/ prefix.
+    # wp-config.php adds it back for WordPress URL/cookie generation only.
+    location ^~ /portal/ {
+        proxy_pass http://wordpress:80/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port ${GEF_GATEWAY_PORT};
+        proxy_set_header X-Forwarded-Prefix /portal;
+        proxy_set_header X-GEF-Local-Gateway 1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
+        proxy_redirect off;
+    }
+
+    # Laravel keeps its own routes and authentication: /platform, /admin, APIs, etc.
+    # Laravel must be reachable from Docker at GEF_LARAVEL_UPSTREAM.
+    location / {
+        proxy_pass http://${GEF_LARAVEL_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port ${GEF_GATEWAY_PORT};
+        proxy_set_header Connection "";
+        proxy_read_timeout 90s;
+        proxy_redirect off;
+    }
+}
